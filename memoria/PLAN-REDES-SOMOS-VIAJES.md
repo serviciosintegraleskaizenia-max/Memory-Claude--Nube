@@ -1,0 +1,59 @@
+# Plan: redes de Somos Viajes en una sola bandeja (28 nov)
+
+Pedido del dueño: que Somos Viajes vea y conteste en un solo lugar los mensajes de WhatsApp, Instagram, Facebook y TikTok.
+
+## Decisiones del dueño (checklist)
+- **Dónde:** Chatwoot ya (redes.kaizenia.app, un usuario por asesor) y, después, pestaña «💬 Mensajes» dentro de su panel de Zentralia conectada a Chatwoot.
+- **WhatsApp:** los números se usan hoy en la app WhatsApp Business del celular y quieren seguir usándola → **coexistencia** (mismo número en el celular y en la bandeja).
+- **Meta:** enviar ya la revisión de la app Zentralia WB.
+- **TikTok:** pedirlo en paralelo.
+
+## Lo que se verificó (fuentes en la conversación del 28 nov)
+- Chatwoot autoalojado tiene canal **TikTok**: pide una app de desarrollador de TikTok con la *Business Messaging API* aprobada por TikTok, cuenta TikTok Business en región habilitada (no disponible en EEE, Suiza ni Reino Unido), App ID y Secret en Super Admin. Solo texto e imagen; ventana de 48 h para responder; si el token de renovación vence (30 días) hay que volver a autorizar.
+- **Coexistencia de WhatsApp** en Chatwoot: se hace con «Quick setup» (Embedded Signup de Meta). En autoalojado solo aparece si la instalación tiene su propia app de Meta configurada en Super Admin (`/super_admin/app_config?config=whatsapp_embedded`: App ID, Configuration ID, App Secret). No importa los chats anteriores a la conexión. Requisitos de Meta: el número activo en la app Business (versión reciente) con al menos ~7 días de uso real.
+- Para conectar cuentas de **otra empresa** (Somos Viajes) con la app Zentralia WB, Meta exige **acceso avanzado** (revisión de la app + verificación de la empresa de Kaizen). Esto aplica a WhatsApp por Quick setup, a Instagram y a Facebook. Mientras no esté aprobada, Meta no manda los mensajes nuevos a Chatwoot.
+- Instagram en Chatwoot autoalojado: vía «Instagram Business Login» (producto Instagram en la app, ID y secreto en Super Admin, webhooks `messages`, `messaging_seen`, `message_reactions`, app en modo Live). Permisos a pedir: `instagram_business_basic`, `instagram_business_manage_messages`, `human_agent`.
+- Facebook Messenger: `pages_messaging`, `pages_show_list`, `pages_manage_metadata` (y `business_management`).
+
+## Pasos y quién los hace
+**Fase 1 · Hoy (sin esperar a Meta)**
+1. Dueño: en Chatwoot, cuenta «Somos Viajes» (si no existe, crearla), un agente por asesor (correo de cada uno), equipos por sede (Punta Cana, Orlando…). Borrar el canal de Messenger de prueba que quedó.
+2. Dueño: confirmar el plan de cada número de WhatsApp (cuál es de qué sede) y quién es administrador de la cuenta comercial de Meta de Somos Viajes, de su página de Facebook y de su Instagram (debe ser una cuenta profesional conectada a la página).
+3. Claude: preparar la pestaña «💬 Mensajes» del panel (se programa cuando el dueño diga; se conecta a la cuenta de Chatwoot de Somos Viajes con un token de agente guardado cifrado, nunca en el repositorio).
+
+**Fase 2 · Revisión de Meta (dueño la envía; textos abajo)**
+4. En la app Zentralia WB: agregar los productos Messenger e Instagram; pedir los permisos de la lista; grabar los videos (guion abajo); enviar.
+5. Verificación de la empresa de Kaizen en Meta (si falta) y completar el perfil de proveedor de tecnología (Tech Provider) para WhatsApp.
+
+**Fase 3 · Cuando Meta apruebe**
+6. Super Admin de Chatwoot: WhatsApp embedded (App ID, Configuration ID, App Secret de Zentralia WB) e Instagram (ID y secreto).
+7. Cuenta Somos Viajes → Bandejas → WhatsApp → Quick setup → conectar el número existente de WhatsApp Business (coexistencia; se escanea un código en el celular). Una bandeja por número/sede.
+8. Instagram (login de Instagram) y Facebook (página) → bandejas.
+9. Oficina → Redes sociales: asignar cada bandeja a su sede y el modo de la IA (nota privada primero, luego responder).
+
+**Fase 4 · TikTok (en paralelo)**
+10. Dueño: cuenta TikTok Business de Somos Viajes; en developers.tiktok.com crear la app «Zentralia» y pedir la *Business Messaging API* (texto abajo).
+11. Al aprobarse: App ID y Secret en Super Admin de Chatwoot → bandeja TikTok en la cuenta de Somos Viajes.
+
+## Textos para la revisión de Meta (agregar a los de WhatsApp ya preparados en textos-permisos-meta.md)
+**instagram_business_basic** — Zentralia is a customer-service inbox for tourism businesses. We use instagram_business_basic only to read the connected Instagram professional account's ID, username and profile picture, so the business can see which account each conversation belongs to inside the inbox. We do not read or store followers' data.
+
+**instagram_business_manage_messages** — Our clients (for example, a tour operator in Punta Cana) receive questions by Instagram Direct about transfers, tours and bookings. With this permission, Zentralia receives those messages in the business's inbox and lets its human agents reply from there. Messages are only sent in response to a customer who wrote first.
+
+**human_agent** — Booking questions often need a human agent to check availability with suppliers, which can take more than 24 hours. human_agent lets the business's staff reply to the customer within 7 days. It is only used by people (agents) answering a customer's own question, never for promotions.
+
+**pages_messaging** — Zentralia shows the Facebook Page's Messenger conversations in the business's inbox so agents can answer customers' questions about bookings and services. Replies are sent only to customers who started the conversation.
+
+**pages_show_list** — When the business connects its Facebook Page, we list the Pages the person manages so they can choose which Page to connect to the inbox.
+
+**pages_manage_metadata** — Used to subscribe the selected Page to our webhook so new Messenger messages arrive in the inbox in real time.
+
+**Guion de los videos (uno por permiso, con subtítulos en inglés):** 1) iniciar sesión en el inbox de Zentralia (Chatwoot) con la cuenta de prueba; 2) conectar la página / la cuenta de Instagram (se ve la pantalla de permisos de Meta); 3) desde otro teléfono, mandar un mensaje a la página o al Instagram; 4) se ve llegar al inbox; 5) un agente responde y la respuesta llega al teléfono.
+
+## Texto para la solicitud de TikTok Business Messaging API
+Zentralia is a customer-service inbox used by tourism businesses (tour operators and transfer companies). We request the Business Messaging API so a business can receive the direct messages sent to its own TikTok Business account and let its human agents reply from one inbox, together with its other channels. Messages are only replies to users who wrote first, within TikTok's reply window. We store message content only to show the conversation to the business's agents, protected by login and access permissions, and delete it when the business disconnects the channel. We do not sell or share user data, and we do not send promotional or automated bulk messages.
+
+## Pendientes de confirmar con el dueño
+- Lista de números de WhatsApp por sede y quién tiene el celular de cada uno.
+- Si Kaizen IA ya completó la verificación de empresa en Meta.
+- Región de la cuenta TikTok Business de Somos Viajes (debe estar habilitada para la mensajería).
