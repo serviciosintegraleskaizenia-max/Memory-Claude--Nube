@@ -40,6 +40,15 @@ if [ ! -f "$ENV" ]; then
   printf 'PANEL_CLIENTE_DB=postgres://postgres:%s@127.0.0.1:5432/panel_cliente\nPANEL_CLIENTE_PUERTO=3110\nPANEL_CLIENTE_INTERNO=%s\nPANEL_CLIENTE_SEGURO=0\n' "$ESCAPADA" "$INTERNO" > "$ENV"
   chmod 600 "$ENV"
 fi
+# Lector de PDF (para que la IA lea los PDF de entrenamiento). Si no se puede instalar, los PDF los lee la IA con visión.
+if [ ! -f "$APP/node_modules/pdf-parse/lib/pdf-parse.js" ]; then
+  if [ -f /srv/zentralia/apps/panel-correos/node_modules/pdf-parse/lib/pdf-parse.js ]; then
+    for m in pdf-parse node-ensure debug ms; do [ -d "/srv/zentralia/apps/panel-correos/node_modules/$m" ] && cp -r "/srv/zentralia/apps/panel-correos/node_modules/$m" "$APP/node_modules/"; done
+  fi
+  [ -f "$APP/node_modules/pdf-parse/lib/pdf-parse.js" ] || (cd "$APP" && npm install pdf-parse@1.1.1 --omit=dev --no-audit --no-fund --no-save >/dev/null 2>&1) || true
+fi
+if (cd "$APP" && node -e "require('pdf-parse/lib/pdf-parse.js')" 2>/dev/null); then echo "    OK  lector de PDF instalado"
+else echo "    AVISO: no pude instalar el lector de PDF; los PDF los leerá la IA con visión (cuesta un poco más)"; fi
 chown -R zentralia:zentralia "$APP"
 chown zentralia:zentralia "$ENV"
 # Oficina (zentralia-central) lee la clave interna de este archivo. Si corre con otro usuario, se le da solo lectura.

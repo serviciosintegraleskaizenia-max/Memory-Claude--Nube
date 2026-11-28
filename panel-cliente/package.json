@@ -9,5 +9,5 @@
     "cuentas": "node crear-cliente.js listar"
   },
   "engines": { "node": ">=18" },
-  "dependencies": { "pg": "^8.11.3" }
+  "dependencies": { "pg": "^8.11.3", "pdf-parse": "1.1.1" }
 }

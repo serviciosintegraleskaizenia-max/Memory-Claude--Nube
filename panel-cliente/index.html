@@ -379,9 +379,14 @@
       <div class="panel-t" id="t-archivos">
         <div class="bloque">
           <h3>Archivos de entrenamiento</h3>
-          <div class="campo"><label for="subirArchivo">Subir archivos (PDF, Excel, Word o texto, hasta 24 MB)</label>
-            <input type="file" id="subirArchivo" accept=".pdf,.xlsx,.docx,.txt,.csv"></div>
+          <div class="campo"><label for="subirArchivo">Subir archivos: PDF (también escaneados), Excel, Word, PowerPoint, texto, fotos y planos · hasta 24 MB cada uno · puedes elegir varios a la vez</label>
+            <input type="file" id="subirArchivo" multiple accept=".pdf,.xlsx,.docx,.pptx,.txt,.csv,.md,.html,.png,.jpg,.jpeg,.webp"></div>
+          <div id="resumenArchivos" class="aviso" style="display:none"></div>
           <div id="listaArchivos"></div>
+          <div id="visorArchivo" class="bloque" style="display:none;margin-top:12px"></div>
+          <div class="campo" style="margin-top:14px"><label for="buscarAprendido">🔎 Probar: ¿qué encuentra la IA en tus archivos sobre…?</label>
+            <div style="display:flex;gap:8px"><input id="buscarAprendido" placeholder="Ej.: precio del tubo PEX de 1/2"><button class="btn" id="btnBuscarAprendido">Buscar</button></div></div>
+          <div id="resultadoBuscar"></div>
           <div class="aviso">Los archivos sirven para que la IA responda con tu información: precios, servicios, horarios y preguntas frecuentes.</div>
         </div>
       </div>
@@ -691,23 +696,74 @@ async function cargarVersiones() {
     await api('POST', '/api/prompt/restaurar', { id: Number(b.dataset.ver) }); cargarPrompt(); cargarVersiones(); avisar('Versión restaurada');
   }));
 }
+let relojArchivos = null;
+const miles = n => Number(n || 0).toLocaleString('es-PE');
+function estadoArchivo(a) {
+  const det = [a.paginas ? `${a.paginas} pág.` : '', a.caracteres ? `${miles(a.caracteres)} caracteres` : ''].filter(Boolean).join(' · ');
+  if (a.estado === 'leyendo_ia') return `⏳ La IA lo está leyendo${a.motivo ? ' (' + esc(a.motivo.toLowerCase()) + ')' : ''}…`;
+  if (a.estado === 'leido' || a.estado === 'leido_ia' || (a.leido && !a.estado)) return `✅ Leído${a.estado === 'leido_ia' ? ' por la IA' : ''}${det ? ' · ' + det : ''}${a.editado ? ' · corregido por ti' : ''}${a.motivo ? '<br>⚠️ ' + esc(a.motivo) : ''}`;
+  return '⚠️ No se pudo leer: ' + esc(a.motivo || 'sin texto.');
+}
 async function cargarArchivos() {
   const r = await api('GET', '/api/archivos').catch(() => ({ archivos: [] }));
-  $('listaArchivos').innerHTML = r.archivos.map(a => `<div class="archivo"><span>${esc(a.nombre)}<br><small>${Math.round(a.tamano / 1024)} KB · ${esc(fecha(a.creado))} · ${a.leido ? '✅ la IA lo lee' : '⚠️ sin texto para leer (imagen o PDF escaneado: mándalo en el chat de prueba)'}</small></span><button class="btn peligro" data-borrar="${a.id}">Quitar</button></div>`).join('') || '<div class="aviso">Todavía no hay archivos.</div>';
+  const leidos = r.archivos.filter(a => a.caracteres > 0).length;
+  $('resumenArchivos').style.display = r.archivos.length ? '' : 'none';
+  $('resumenArchivos').innerHTML = `🧠 La IA conoce <b>${leidos}</b> de ${r.archivos.length} archivo(s) · ${miles(r.total_caracteres)} caracteres. ` +
+    (r.completo ? 'Todo cabe: en cada respuesta lee tus archivos completos.' : 'Como es mucha información, en cada respuesta busca y lee las partes de tus archivos que tienen que ver con la pregunta.');
+  $('listaArchivos').innerHTML = r.archivos.map(a => `<div class="archivo"><span>${esc(a.nombre)}<br><small>${Math.round(a.tamano / 1024)} KB · ${esc(fecha(a.creado))} · ${estadoArchivo(a)}</small></span>
+    <span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${a.caracteres > 0 ? `<button class="btn" data-ver-archivo="${a.id}">👁 Ver lo que aprendió</button>` : ''}${a.estado === 'leyendo_ia' ? '' : `<button class="btn" data-releer="${a.id}">↻ Volver a leer</button>`}<button class="btn peligro" data-borrar="${a.id}">Quitar</button></span></div>`).join('') || '<div class="aviso">Todavía no hay archivos.</div>';
   document.querySelectorAll('[data-borrar]').forEach(b => b.addEventListener('click', async () => {
-    await api('DELETE', '/api/archivos/' + b.dataset.borrar); cargarArchivos();
+    if (!confirm('¿Quitar este archivo? La IA deja de usar lo que aprendió de él.')) return;
+    await api('DELETE', '/api/archivos/' + b.dataset.borrar); $('visorArchivo').style.display = 'none'; cargarArchivos();
   }));
+  document.querySelectorAll('[data-releer]').forEach(b => b.addEventListener('click', async () => {
+    if (!confirm('¿Volver a leer el archivo? Si lo corregiste a mano, se pierde la corrección.')) return;
+    try { await api('POST', '/api/archivos/' + b.dataset.releer + '/releer'); avisar('Leyendo otra vez…'); cargarArchivos(); } catch (e) { avisar(e.message); }
+  }));
+  document.querySelectorAll('[data-ver-archivo]').forEach(b => b.addEventListener('click', () => verArchivo(Number(b.dataset.verArchivo))));
+  // Mientras la IA lee algún archivo, la lista se actualiza sola.
+  clearTimeout(relojArchivos);
+  if (r.archivos.some(a => a.estado === 'leyendo_ia')) relojArchivos = setTimeout(cargarArchivos, 10000);
 }
-$('subirArchivo').addEventListener('change', e => {
-  const f = e.target.files[0]; if (!f) return;
-  if (f.size > 24 * 1024 * 1024) { avisar('El archivo es muy grande (máximo 24 MB).'); e.target.value = ''; return; }
-  const lector = new FileReader();
-  lector.onload = async () => {
-    try { avisar('Subiendo y leyendo el archivo…'); const r = await api('POST', '/api/archivos', { nombre: f.name, datos: lector.result }); cargarArchivos(); avisar(r.aviso || 'Archivo cargado. La IA ya lo lee en sus respuestas.'); }
-    catch (err) { avisar(err.message); }
-    e.target.value = '';
-  };
-  lector.readAsDataURL(f);
+async function verArchivo(id) {
+  const r = await api('GET', '/api/archivos/' + id).catch(e => { avisar(e.message); return null; });
+  if (!r) return;
+  const a = r.archivo, v = $('visorArchivo');
+  v.style.display = '';
+  v.innerHTML = `<h3 style="margin-top:0">👁 Lo que la IA aprendió de «${esc(a.nombre)}»</h3>
+    <div class="aviso">Revisa que los precios, códigos y datos estén bien. Si algo salió mal (por ejemplo un precio mal leído), corrígelo aquí y guarda: la IA usará tu versión.</div>
+    <textarea id="textoArchivo" style="width:100%;min-height:360px;font:13px/1.5 ui-monospace,Consolas,monospace;margin-top:8px">${esc(a.texto)}</textarea>
+    <div style="display:flex;gap:8px;margin-top:8px"><button class="btn primario" id="btnGuardarTextoArchivo">Guardar corrección</button><button class="btn" id="btnCerrarVisor">Cerrar</button></div>`;
+  v.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $('btnCerrarVisor').addEventListener('click', () => { v.style.display = 'none'; });
+  $('btnGuardarTextoArchivo').addEventListener('click', async () => {
+    try { await api('POST', '/api/archivos/' + id + '/texto', { texto: $('textoArchivo').value }); avisar('Corrección guardada. La IA ya usa tu versión.'); v.style.display = 'none'; cargarArchivos(); }
+    catch (e) { avisar(e.message); }
+  });
+}
+async function buscarAprendido() {
+  const q = $('buscarAprendido').value.trim(); if (!q) return;
+  const r = await api('GET', '/api/archivos-buscar?q=' + encodeURIComponent(q)).catch(e => { avisar(e.message); return null; });
+  if (!r) return;
+  $('resultadoBuscar').innerHTML = r.partes.length ? '<div class="aviso">La IA usaría estas partes de tus archivos para responder:</div>' + r.partes.map(p => `<div class="archivo" style="display:block"><b>${esc(p.nombre)}</b><br><small style="white-space:pre-wrap">${esc(p.texto)}</small></div>`).join('')
+    : '<div class="aviso">⚠️ No encontré nada sobre eso en tus archivos. Si la información está en un archivo, revisa con «👁 Ver lo que aprendió» que se haya leído bien.</div>';
+}
+$('btnBuscarAprendido').addEventListener('click', buscarAprendido);
+$('buscarAprendido').addEventListener('keydown', e => { if (e.key === 'Enter') buscarAprendido(); });
+$('subirArchivo').addEventListener('change', async e => {
+  const lista = [...e.target.files]; e.target.value = '';
+  const leer = f => new Promise((ok, mal) => { const l = new FileReader(); l.onload = () => ok(l.result); l.onerror = () => mal(new Error('No pude abrir ' + f.name)); l.readAsDataURL(f); });
+  let n = 0;
+  for (const f of lista) {
+    if (f.size > 24 * 1024 * 1024) { avisar(`«${f.name}» es muy grande (máximo 24 MB): súbelo en partes.`); continue; }
+    try {
+      avisar(`Subiendo y leyendo ${++n} de ${lista.length}: ${f.name}…`);
+      const r = await api('POST', '/api/archivos', { nombre: f.name, datos: await leer(f) });
+      if (r.aviso) avisar(f.name + ': ' + r.aviso);
+    } catch (err) { avisar(f.name + ': ' + err.message); }
+    await cargarArchivos();
+  }
+  if (lista.length > 1) avisar('Listo: se subieron los archivos. Revisa el estado de cada uno en la lista.');
 });
 // ---------- Probar la IA: como WhatsApp, con conversaciones, historial, 👍/👎, emojis y adjuntos ----------
 let convActual = null, adjunto = null, enviando = false;

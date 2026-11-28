@@ -196,3 +196,20 @@ ALTER TABLE archivos_entrenamiento ADD COLUMN IF NOT EXISTS texto TEXT NOT NULL 
 -- Aviso de pago (AP) y recibo (RC) de Oficina: el enlace para verlos con la cuenta bancaria y las condiciones.
 ALTER TABLE recibos ADD COLUMN IF NOT EXISTS documento_url TEXT NOT NULL DEFAULT '';
 ALTER TABLE recibos ADD COLUMN IF NOT EXISTS recibo_url TEXT NOT NULL DEFAULT '';
+
+-- Memoria amplia (28 nov): cada archivo se parte en pedazos buscables; la IA recibe los que tienen que ver con la pregunta.
+-- estado: leido (lector) · leido_ia (transcrito por la IA con visión) · leyendo_ia (en cola) · sin_texto · error
+ALTER TABLE archivos_entrenamiento ADD COLUMN IF NOT EXISTS estado TEXT NOT NULL DEFAULT '';
+ALTER TABLE archivos_entrenamiento ADD COLUMN IF NOT EXISTS motivo TEXT NOT NULL DEFAULT '';
+ALTER TABLE archivos_entrenamiento ADD COLUMN IF NOT EXISTS paginas INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE archivos_entrenamiento ADD COLUMN IF NOT EXISTS editado BOOLEAN NOT NULL DEFAULT FALSE;
+CREATE TABLE IF NOT EXISTS fragmentos_entrenamiento (
+  id SERIAL PRIMARY KEY,
+  archivo_id INTEGER NOT NULL REFERENCES archivos_entrenamiento(id) ON DELETE CASCADE,
+  cuenta_id INTEGER NOT NULL REFERENCES cuentas(id) ON DELETE CASCADE,
+  orden INTEGER NOT NULL DEFAULT 0,
+  texto TEXT NOT NULL,
+  tsv tsvector
+);
+CREATE INDEX IF NOT EXISTS fragmentos_tsv ON fragmentos_entrenamiento USING GIN (tsv);
+CREATE INDEX IF NOT EXISTS fragmentos_cuenta ON fragmentos_entrenamiento (cuenta_id, archivo_id, orden);

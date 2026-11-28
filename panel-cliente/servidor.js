@@ -88,16 +88,15 @@ function descifrar(t) {
 async function prepararBase() {
   const sql = fs.readFileSync(path.join(__dirname, 'esquema.sql'), 'utf8');
   await pool.query(sql);
-  // Los archivos subidos antes de que la IA los leyera: se les saca el texto una vez (en segundo plano).
+  // Archivos de antes (sin estado): se vuelven a leer con los lectores nuevos y se parten para buscar (en segundo plano).
+  // Así se leen los PDF que antes quedaban sin texto; los escaneados, fotos y planos pasan a la cola de la IA con visión.
   setTimeout(async () => {
     try {
-      const viejos = (await pool.query("SELECT id, nombre, tipo, datos FROM archivos_entrenamiento WHERE texto = '' AND datos <> '' AND tipo = '' LIMIT 200")).rows;
-      for (const x of viejos) {
-        const t = texto(await textoDeArchivo(x.nombre, x.tipo, x.datos), 400000);
-        await pool.query("UPDATE archivos_entrenamiento SET texto = $2, tipo = 'revisado' WHERE id = $1", [x.id, t]);
-      }
+      const viejos = (await pool.query("SELECT id FROM archivos_entrenamiento WHERE estado = '' AND datos <> '' ORDER BY id")).rows;
+      for (const x of viejos) await procesarArchivo(x.id).catch(e => console.error('Archivo', x.id, e.message));
     } catch (e) { console.error('No pude leer los archivos de entrenamiento viejos:', e.message); }
   }, 2000);
+  setInterval(() => trabajarCola(), 15000);
 }
 async function sesionDe(req) {
   const token = cookies(req).pc_sesion;
@@ -242,8 +241,52 @@ ruta('POST', '/api/prompt/restaurar', async (req, res) => {
 });
 ruta('GET', '/api/archivos', async (req, res) => {
   const c = await cuentaDe(req, res); if (!c) return;
-  const r = await pool.query("SELECT id, nombre, tamano, creado, (texto <> '') AS leido, LENGTH(texto) AS caracteres FROM archivos_entrenamiento WHERE cuenta_id = $1 ORDER BY id DESC", [c.id]);
-  json(res, 200, { archivos: r.rows });
+  const r = await pool.query(`SELECT a.id, a.nombre, a.tamano, a.creado, (a.texto <> '') AS leido, LENGTH(a.texto) AS caracteres, a.estado, a.motivo, a.paginas, a.editado,
+      (SELECT COUNT(*)::int FROM fragmentos_entrenamiento f WHERE f.archivo_id = a.id) AS partes
+    FROM archivos_entrenamiento a WHERE a.cuenta_id = $1 ORDER BY a.id DESC`, [c.id]);
+  const total = r.rows.reduce((t, x) => t + Number(x.caracteres || 0), 0);
+  json(res, 200, { archivos: r.rows, total_caracteres: total, completo: total <= MAX_TODO, lector_pdf: Boolean(lectorPdf()) });
+});
+// Ver lo que la IA aprendió de un archivo (para revisarlo y corregirlo).
+ruta('GET', '/api/archivos/:id', async (req, res, [id]) => {
+  const c = await cuentaDe(req, res); if (!c) return;
+  const x = (await pool.query('SELECT id, nombre, texto, estado, motivo, paginas, editado FROM archivos_entrenamiento WHERE id = $1 AND cuenta_id = $2', [Number(id) || 0, c.id])).rows[0];
+  if (!x) return json(res, 404, { error: 'Archivo no encontrado.' });
+  json(res, 200, { archivo: x });
+});
+ruta('POST', '/api/archivos/:id/texto', async (req, res, [id]) => {
+  const c = await cuentaDe(req, res); if (!c) return;
+  const f = await leerCuerpo(req);
+  const t = String(f.texto || '').slice(0, MAX_TEXTO_ARCHIVO);
+  if (!t.trim()) return json(res, 400, { error: 'El texto no puede quedar vacío. Si no quieres este archivo, quítalo.' });
+  const x = (await pool.query("UPDATE archivos_entrenamiento SET texto = $3, editado = TRUE, estado = 'leido', motivo = '' WHERE id = $1 AND cuenta_id = $2 RETURNING id, cuenta_id, nombre, texto", [Number(id) || 0, c.id, t])).rows[0];
+  if (!x) return json(res, 404, { error: 'Archivo no encontrado.' });
+  const partes = await guardarPartes(x);
+  json(res, 200, { ok: true, partes });
+});
+ruta('POST', '/api/archivos/:id/releer', async (req, res, [id]) => {
+  const c = await cuentaDe(req, res); if (!c) return;
+  const x = (await pool.query('SELECT id FROM archivos_entrenamiento WHERE id = $1 AND cuenta_id = $2', [Number(id) || 0, c.id])).rows[0];
+  if (!x) return json(res, 404, { error: 'Archivo no encontrado.' });
+  await procesarArchivo(x.id, { forzar: true });
+  setTimeout(() => trabajarCola(), 200);
+  json(res, 200, { ok: true });
+});
+// «¿Qué encuentra la IA?»: las partes que usaría para responder esa pregunta.
+ruta('GET', '/api/archivos-buscar', async (req, res, _p, url) => {
+  const c = await cuentaDe(req, res); if (!c) return;
+  const q = String(url.searchParams.get('q') || '').slice(0, 500);
+  const r = await partesRelevantes(c.id, q, 6);
+  // Se muestra el trozo alrededor de la primera palabra encontrada (no el comienzo de la parte).
+  const pal = palabrasDe(q).sort((x, y) => y.length - x.length);
+  const trozo = t => {
+    const bajo = t.toLowerCase();
+    const i = pal.map(w => bajo.indexOf(w)).filter(k => k >= 0).sort((x, y) => x - y)[0];
+    if (i === undefined || t.length <= 700) return t.slice(0, 700);
+    const desde = Math.max(0, i - 250);
+    return (desde ? '…' : '') + t.slice(desde, desde + 700) + (desde + 700 < t.length ? '…' : '');
+  };
+  json(res, 200, { partes: r.map(p => ({ nombre: p.nombre, texto: trozo(p.texto) })) });
 });
 ruta('POST', '/api/archivos', async (req, res) => {
   const c = await cuentaDe(req, res); if (!c) return;
@@ -251,10 +294,12 @@ ruta('POST', '/api/archivos', async (req, res) => {
   const nombre = texto(f.nombre, 200), a = archivoDeDataUrl(f.datos);
   if (!nombre || !a) return json(res, 400, { error: 'Archivo no válido.' });
   if (a.tamano > MAX_ARCHIVO) return json(res, 400, { error: 'El archivo es muy grande (máximo 24 MB).' });
-  // Se saca el texto (PDF, Word, Excel, texto) para que la IA lo lea al responder.
-  const textoA = texto(await textoDeArchivo(nombre, a.tipo, a.base64), 400000);
-  const r = await pool.query('INSERT INTO archivos_entrenamiento (cuenta_id, nombre, tamano, datos, tipo, texto) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, nombre, tamano, creado, (texto <> \'\') AS leido', [c.id, nombre, a.tamano, a.base64, a.tipo, textoA]);
-  json(res, 200, { ok: true, archivo: r.rows[0], aviso: textoA ? '' : 'Se guardó, pero no pude sacar texto de este archivo (¿es una imagen o un PDF escaneado?). Los planos e imágenes mándalos en el chat de prueba para que la IA los vea.' });
+  // Se lee (PDF, Word, Excel, PowerPoint, texto) y se parte para buscar; escaneados, fotos y planos los lee la IA con visión en cola.
+  const id = (await pool.query('INSERT INTO archivos_entrenamiento (cuenta_id, nombre, tamano, datos, tipo) VALUES ($1, $2, $3, $4, $5) RETURNING id', [c.id, nombre, a.tamano, a.base64, a.tipo])).rows[0].id;
+  await procesarArchivo(id);
+  const x = (await pool.query("SELECT id, nombre, tamano, creado, (texto <> '') AS leido, LENGTH(texto) AS caracteres, estado, motivo, paginas FROM archivos_entrenamiento WHERE id = $1", [id])).rows[0];
+  if (x.estado === 'leyendo_ia') setTimeout(() => trabajarCola(), 200);
+  json(res, 200, { ok: true, archivo: x, aviso: x.estado === 'leido' ? '' : x.estado === 'leyendo_ia' ? `${x.motivo || 'Escaneado, foto o plano'}: la IA lo está leyendo (puede tardar un par de minutos).` : 'Se guardó, pero no se pudo leer: ' + (x.motivo || 'sin texto.') });
 });
 ruta('DELETE', '/api/archivos/:id', async (req, res, [id]) => {
   const c = await cuentaDe(req, res); if (!c) return;
@@ -282,40 +327,185 @@ async function responderIA(a, pregunta) {
 // La IA arma sus instrucciones con: la base de Kaizen + los ajustes del cliente + su memoria (lo que aprobó o corrigió)
 // + el texto de sus archivos de entrenamiento. Lo mismo se usa en la prueba y en las respuestas reales (Oficina lo pide).
 const MODELO_VISION = 'anthropic/claude-sonnet-5.5';
-const MAX_TEXTO_ARCHIVOS = 80000;   // lo que entra de los archivos en cada respuesta (caracteres)
 const { leerExcel, abrirZip } = require('./lector-xlsx');
-async function textoDeArchivo(nombre, tipo, base64) {
+// Memoria amplia: si todo lo que sabe cabe, va completo; si no, la IA recibe el índice de archivos + las partes que tienen que ver con la pregunta.
+const MAX_TODO = 60000;          // caracteres: hasta aquí van todos los archivos completos en cada respuesta
+const PRESUPUESTO_PARTES = 50000; // caracteres de partes relevantes cuando hay más que eso
+const TAM_PARTE = 1800;           // tamaño de cada parte buscable
+const MAX_TEXTO_ARCHIVO = 1500000;
+let pdfParse;   // el lector de PDF (pdf-parse); si no está instalado, los PDF los lee la IA con visión
+function lectorPdf() {
+  if (pdfParse === undefined) { try { pdfParse = require('pdf-parse/lib/pdf-parse.js'); } catch (e) { pdfParse = null; } }
+  return pdfParse;
+}
+const xmlATexto = s => String(s || '').replace(/<\/w:p>|<\/a:p>/g, '\n').replace(/<w:tab\/>/g, '\t').replace(/<[^>]+>/g, '')
+  .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (m, n) => String.fromCharCode(Number(n)));
+// Saca el texto de un archivo con lectores locales. Devuelve { texto, paginas, necesitaIA, motivo }.
+async function leerArchivo(nombre, tipo, base64) {
   const buf = Buffer.from(base64, 'base64');
   const ext = String(nombre).toLowerCase().split('.').pop();
   try {
-    if (['txt', 'csv', 'md'].includes(ext) || /^text\//.test(tipo)) return buf.toString('utf8');
+    if (['txt', 'csv', 'md', 'json'].includes(ext) || /^text\/(plain|csv|markdown)/.test(tipo)) return { texto: buf.toString('utf8'), paginas: 0 };
+    if (['html', 'htm'].includes(ext)) return { texto: buf.toString('utf8').replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<br\s*\/?>|<\/(p|div|tr|li|h\d)>/gi, '\n').replace(/<[^>]+>/g, ' ').replace(/[ \t]+/g, ' '), paginas: 0 };
     if (ext === 'xlsx') {
-      return leerExcel(buf).map(h => `Hoja ${h.nombre}:\n` + (h.filas || []).map(f => Object.values(f.celdas || f).map(c => (c && c.v !== undefined ? c.v : c)).filter(x => x !== '' && x != null).join(' | ')).filter(Boolean).join('\n')).join('\n\n');
+      return { paginas: 0, texto: leerExcel(buf).map(h => `Hoja ${h.nombre}:\n` + (h.filas || []).map(f => Object.values(f.celdas || f).map(c => (c && c.v !== undefined ? c.v : c)).filter(x => x !== '' && x != null).join(' | ')).filter(Boolean).join('\n')).join('\n\n') };
     }
-    if (ext === 'docx') {
-      const s = abrirZip(buf)('word/document.xml') || '';
-      return s.replace(/<\/w:p>/g, '\n').replace(/<w:tab\/>/g, '\t').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'");
+    if (ext === 'docx') return { texto: xmlATexto(abrirZip(buf)('word/document.xml') || ''), paginas: 0 };
+    if (ext === 'pptx') {
+      const zip = abrirZip(buf), partes = [];
+      for (let i = 1; i <= 300; i++) { const x = zip(`ppt/slides/slide${i}.xml`); if (!x) break; partes.push(`Diapositiva ${i}:\n` + xmlATexto(x).replace(/\n{2,}/g, '\n').trim()); }
+      return { texto: partes.join('\n\n'), paginas: partes.length };
     }
-    if (ext === 'pdf') {
-      let pdfParse = null;
-      try { pdfParse = require('pdf-parse/lib/pdf-parse.js'); } catch (e) { return ''; }
-      const r = await pdfParse(buf);
-      return String(r.text || '');
+    if (ext === 'pdf' || tipo === 'application/pdf') {
+      const lector = lectorPdf();
+      if (!lector) return { texto: '', paginas: 0, necesitaIA: true, motivo: 'PDF leído con la IA (el lector de PDF no está instalado)' };
+      const r = await lector(buf);
+      const t = String(r.text || ''), pags = Number(r.numpages) || 0;
+      // Muy poco texto por página: es escaneado (fotos de hojas). Lo lee la IA con visión.
+      if (t.replace(/\s/g, '').length < Math.max(80, pags * 60)) return { texto: t, paginas: pags, necesitaIA: true, motivo: 'PDF escaneado' };
+      return { texto: t, paginas: pags };
     }
-  } catch (e) { return ''; }
-  return '';
+    if (/^image\//.test(tipo) || ['png', 'jpg', 'jpeg', 'webp', 'gif'].includes(ext)) return { texto: '', paginas: 1, necesitaIA: true, motivo: 'Foto o plano' };
+    if (['doc', 'xls', 'ppt'].includes(ext)) return { texto: '', paginas: 0, motivo: `Formato viejo (.${ext}): ábrelo y guárdalo como .${ext}x o PDF, y súbelo de nuevo.` };
+  } catch (e) { return { texto: '', paginas: 0, motivo: 'No se pudo abrir el archivo (¿está dañado o con contraseña?).' }; }
+  return { texto: '', paginas: 0, motivo: 'Este tipo de archivo no se puede leer. Usa PDF, Word, Excel, PowerPoint, texto o fotos.' };
 }
+// Compatibilidad: el chat de prueba saca el texto de un adjunto con esto.
+async function textoDeArchivo(nombre, tipo, base64) { return (await leerArchivo(nombre, tipo, base64)).texto || ''; }
 const esVisual = (nombre, tipo) => /^image\//.test(tipo) || /\.(png|jpe?g|webp|gif)$/i.test(nombre) || /\.pdf$/i.test(nombre) || tipo === 'application/pdf';
+
+// Parte el texto en pedazos buscables. En Excel, cada parte lleva el nombre de la hoja y la fila de encabezados.
+function fragmentar(t) {
+  const res = []; let buf = '', pre = '', hoja = null, cab = null;
+  const sacar = () => { if (buf.trim()) res.push((pre ? pre + '\n' : '') + buf.trim()); buf = ''; };
+  for (let l of String(t || '').replace(/\r/g, '').split('\n')) {
+    if (/^Hoja .+:$/.test(l)) { sacar(); hoja = l; cab = null; pre = hoja; continue; }
+    if (hoja && cab === null && l.trim()) { cab = l; pre = hoja + '\nEncabezados: ' + cab; continue; }
+    while (l.length > TAM_PARTE) { sacar(); res.push((pre ? pre + '\n' : '') + l.slice(0, TAM_PARTE)); l = l.slice(TAM_PARTE); }
+    if (buf.length + l.length + 1 > TAM_PARTE) sacar();
+    buf += l + '\n';
+  }
+  sacar();
+  return res;
+}
+async function guardarPartes(archivo) {
+  await pool.query('DELETE FROM fragmentos_entrenamiento WHERE archivo_id = $1', [archivo.id]);
+  const partes = fragmentar(archivo.texto);
+  for (let i = 0; i < partes.length; i += 200) {
+    const lote = partes.slice(i, i + 200);
+    await pool.query(`INSERT INTO fragmentos_entrenamiento (archivo_id, cuenta_id, orden, texto, tsv)
+      SELECT $1, $2, o, t, setweight(to_tsvector('spanish', $3), 'A') || to_tsvector('spanish', t) || to_tsvector('simple', t)
+      FROM unnest($4::int[], $5::text[]) AS x(o, t)`, [archivo.id, archivo.cuenta_id, archivo.nombre, lote.map((_, k) => i + k), lote]);
+  }
+  return partes.length;
+}
+// Lee (o vuelve a leer) un archivo: lector local; si es escaneado, foto o plano, queda en cola para la IA con visión.
+async function procesarArchivo(id, { forzar = false } = {}) {
+  const x = (await pool.query('SELECT id, cuenta_id, nombre, tipo, datos, texto, editado FROM archivos_entrenamiento WHERE id = $1', [id])).rows[0];
+  if (!x) return;
+  if (x.editado && !forzar) { await guardarPartes(x); return; }
+  const r = await leerArchivo(x.nombre, x.tipo, x.datos);
+  const t = String(r.texto || '').slice(0, MAX_TEXTO_ARCHIVO);
+  const estado = r.necesitaIA ? 'leyendo_ia' : t.trim() ? 'leido' : 'sin_texto';
+  await pool.query('UPDATE archivos_entrenamiento SET texto = $2, paginas = $3, estado = $4, motivo = $5, editado = FALSE WHERE id = $1', [id, t, r.paginas || 0, estado, r.motivo || '']);
+  await guardarPartes({ ...x, texto: t });
+}
+// Cola: la IA con visión transcribe escaneados, fotos y planos (una sola vez por archivo; con la clave de IA del cliente).
+const INSTRUCCION_TRANSCRIBIR = 'Eres un transcriptor exacto. Transcribe TODO el texto de este documento tal como aparece, en su idioma, sin resumir ni omitir nada: títulos, códigos, descripciones, precios, cantidades, medidas, notas y letra pequeña. ' +
+  'Las tablas escríbelas una fila por línea, con las columnas separadas por " | " y la fila de encabezados primero. Si hay varias páginas, pon «--- Página N ---» antes de cada una. ' +
+  'Si es un plano, dibujo o foto, además de transcribir lo escrito describe con detalle lo que muestra: medidas, cantidades, materiales, ubicaciones y anotaciones. No inventes nada que no se vea.';
+let leyendo = false;
+async function trabajarCola() {
+  if (leyendo) return;
+  leyendo = true;
+  try {
+    const x = (await pool.query(`SELECT a.id, a.cuenta_id, a.nombre, a.tipo, a.datos, a.texto FROM archivos_entrenamiento a
+      WHERE a.estado = 'leyendo_ia' OR (a.estado = 'sin_texto' AND a.motivo LIKE 'Falta conectar la IA%') ORDER BY a.id LIMIT 1`)).rows[0];
+    if (!x) return;
+    const ajustes = await ajustesDe(x.cuenta_id);
+    const clave = descifrar(ajustes.ia_clave);
+    if (!clave) {
+      await pool.query("UPDATE archivos_entrenamiento SET estado = 'sin_texto', motivo = 'Falta conectar la IA (Kaizen la conecta) para leer escaneados, fotos y planos.' WHERE id = $1 AND estado <> 'sin_texto'", [x.id]);
+      return;
+    }
+    const tipo = x.tipo || (/\.pdf$/i.test(x.nombre) ? 'application/pdf' : 'image/jpeg');
+    const url = `data:${tipo};base64,${x.datos}`;
+    const parte = /^image\//.test(tipo) ? { type: 'image_url', image_url: { url } } : { type: 'file', file: { filename: x.nombre, file_data: url } };
+    const control = new AbortController(); const reloj = setTimeout(() => control.abort(), 240000);
+    let texto = '', motivo = '', estado = 'leido_ia';
+    try {
+      const r = await fetch(OPENROUTER, { method: 'POST', signal: control.signal, headers: { Authorization: 'Bearer ' + clave, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: MODELO_VISION, max_tokens: 16000, messages: [{ role: 'user', content: [{ type: 'text', text: INSTRUCCION_TRANSCRIBIR }, parte] }] }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error('la IA respondió ' + r.status + (d.error && d.error.message ? ': ' + String(d.error.message).slice(0, 160) : ''));
+      const ch = d.choices && d.choices[0];
+      texto = String((ch && ch.message && ch.message.content) || '').trim();
+      if (!texto) throw new Error('la IA no devolvió texto');
+      if (ch.finish_reason === 'length') motivo = 'Es muy largo: la IA leyó una parte. Para que lo lea completo, súbelo en partes más pequeñas.';
+      // Si el lector ya había sacado algo de texto (PDF a medias), se junta.
+      if (x.texto && x.texto.replace(/\s/g, '').length > 200 && !texto.includes(x.texto.slice(0, 60))) texto = x.texto + '\n\n--- Leído por la IA ---\n' + texto;
+    } catch (e) {
+      estado = x.texto && x.texto.trim() ? 'leido' : 'error';
+      motivo = 'La IA no pudo leerlo (' + (e.name === 'AbortError' ? 'tardó demasiado' : e.message) + '). Puedes darle «Volver a leer».';
+      texto = x.texto || '';
+    } finally { clearTimeout(reloj); }
+    await pool.query('UPDATE archivos_entrenamiento SET texto = $2, estado = $3, motivo = $4 WHERE id = $1', [x.id, texto.slice(0, MAX_TEXTO_ARCHIVO), estado, motivo]);
+    await guardarPartes({ ...x, texto: texto.slice(0, MAX_TEXTO_ARCHIVO) });
+  } catch (e) { console.error('Cola de lectura de archivos:', e.message); }
+  finally { leyendo = false; }
+}
+
+// Palabras de la pregunta para buscar en lo aprendido.
+const VACIAS = new Set('de la el los las un una unos unas y o a en con por para que se su sus al del lo le les me te mi tu es son hay como cual cuanto cuanta cuantos cuantas cuando donde quiero tienen tiene tengo hola buenas buenos dias tardes noches gracias favor porfa the and for you'.split(' '));
+function palabrasDe(q) {
+  return [...new Set((String(q || '').toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) || []).filter(w => !VACIAS.has(w)))].slice(0, 40);
+}
+async function partesRelevantes(cuentaId, consulta, limite = 80) {
+  const pal = palabrasDe(consulta);
+  if (!pal.length) return [];
+  const q = pal.join(' | ');
+  return (await pool.query(`SELECT f.archivo_id, f.orden, f.texto, a.nombre, ts_rank_cd(f.tsv, x.q) AS rango
+    FROM fragmentos_entrenamiento f JOIN archivos_entrenamiento a ON a.id = f.archivo_id,
+    (SELECT to_tsquery('spanish', $2) || to_tsquery('simple', $2) AS q) x
+    WHERE f.cuenta_id = $1 AND f.tsv @@ x.q ORDER BY rango DESC, f.id LIMIT $3`, [cuentaId, q, limite]).catch(() => ({ rows: [] }))).rows;
+}
 // Lo que el cliente fue enseñando (sin la base de Kaizen): ajustes, bienvenida, memoria y archivos.
-async function contextoAprendido(cuentaId, a) {
-  const memoria = (await pool.query('SELECT tipo, pregunta, respuesta FROM ia_memoria WHERE cuenta_id = $1 AND activo ORDER BY id DESC LIMIT 80', [cuentaId])).rows.reverse();
-  const archivos = (await pool.query("SELECT nombre, texto FROM archivos_entrenamiento WHERE cuenta_id = $1 AND texto <> '' ORDER BY id", [cuentaId])).rows;
-  let resto = MAX_TEXTO_ARCHIVOS;
-  const docs = [];
-  for (const x of archivos) {
-    if (resto <= 0) break;
-    const t = x.texto.slice(0, resto); resto -= t.length;
-    docs.push(`### ${x.nombre}\n${t}`);
+// consulta = lo que se está preguntando (para elegir las partes de los archivos y de la memoria que tienen que ver).
+async function contextoAprendido(cuentaId, a, consulta = '') {
+  // Memoria 👍/👎: completa hasta 150; si hay más, las 75 más nuevas + las 75 que más tienen que ver con la pregunta.
+  const totalMem = Number((await pool.query('SELECT COUNT(*) AS n FROM ia_memoria WHERE cuenta_id = $1 AND activo', [cuentaId])).rows[0].n);
+  let memoria;
+  if (totalMem <= 150) memoria = (await pool.query('SELECT id, tipo, pregunta, respuesta FROM ia_memoria WHERE cuenta_id = $1 AND activo ORDER BY id', [cuentaId])).rows;
+  else {
+    const nuevas = (await pool.query('SELECT id, tipo, pregunta, respuesta FROM ia_memoria WHERE cuenta_id = $1 AND activo ORDER BY id DESC LIMIT 75', [cuentaId])).rows;
+    const pal = palabrasDe(consulta);
+    const afines = pal.length ? (await pool.query(`SELECT id, tipo, pregunta, respuesta FROM ia_memoria WHERE cuenta_id = $1 AND activo
+      AND to_tsvector('spanish', pregunta || ' ' || respuesta) @@ to_tsquery('spanish', $2) ORDER BY ts_rank_cd(to_tsvector('spanish', pregunta || ' ' || respuesta), to_tsquery('spanish', $2)) DESC LIMIT 75`, [cuentaId, pal.join(' | ')]).catch(() => ({ rows: [] }))).rows : [];
+    const vistos = new Set(); memoria = [...afines, ...nuevas].filter(m => !vistos.has(m.id) && vistos.add(m.id)).sort((x, y) => x.id - y.id);
+  }
+  // Archivos.
+  const archivos = (await pool.query("SELECT id, nombre, paginas, LENGTH(texto) AS largo FROM archivos_entrenamiento WHERE cuenta_id = $1 AND texto <> '' ORDER BY id", [cuentaId])).rows;
+  const total = archivos.reduce((t, x) => t + Number(x.largo), 0);
+  let bloqueArchivos = '';
+  if (archivos.length && total <= MAX_TODO) {
+    const textos = (await pool.query("SELECT nombre, texto FROM archivos_entrenamiento WHERE cuenta_id = $1 AND texto <> '' ORDER BY id", [cuentaId])).rows;
+    bloqueArchivos = 'Información del negocio (archivos de entrenamiento, completos). Usa SOLO estos datos para precios y productos; si un dato no está, dilo y ofrece consultarlo (no lo inventes):\n' + textos.map(x => `### ${x.nombre}\n${x.texto}`).join('\n\n');
+  } else if (archivos.length) {
+    // Muchos documentos: las partes que tienen que ver con la conversación y, si sobra espacio, el comienzo de cada archivo.
+    const elegidas = []; let usado = 0; const ya = new Set();
+    const tomar = p => { const k = p.archivo_id + ':' + p.orden; if (ya.has(k) || usado + p.texto.length > PRESUPUESTO_PARTES) return; ya.add(k); usado += p.texto.length; elegidas.push(p); };
+    for (const p of await partesRelevantes(cuentaId, consulta)) tomar(p);
+    if (usado < PRESUPUESTO_PARTES * 0.6) {
+      const primeras = (await pool.query(`SELECT f.archivo_id, f.orden, f.texto, a.nombre FROM fragmentos_entrenamiento f JOIN archivos_entrenamiento a ON a.id = f.archivo_id
+        WHERE f.cuenta_id = $1 AND f.orden < 3 ORDER BY f.orden, f.archivo_id DESC`, [cuentaId])).rows;
+      for (const p of primeras) { if (usado > PRESUPUESTO_PARTES * 0.9) break; tomar(p); }
+    }
+    const porArchivo = new Map();
+    for (const p of elegidas.sort((x, y) => x.archivo_id - y.archivo_id || x.orden - y.orden)) (porArchivo.get(p.nombre) || porArchivo.set(p.nombre, []).get(p.nombre)).push(p.texto);
+    bloqueArchivos = `Información del negocio: tienes ${archivos.length} archivos de entrenamiento (${Math.round(total / 1000)} mil caracteres). Índice: ` +
+      archivos.map(x => x.nombre + (x.paginas ? ` (${x.paginas} págs.)` : '')).join(' · ') +
+      '.\nAquí van las partes de esos archivos que tienen que ver con la conversación. Usa SOLO estos datos para precios y productos; si un dato no aparece aquí, dilo y ofrece consultarlo (no lo inventes):\n' +
+      [...porArchivo].map(([n, ts]) => `### ${n}\n${ts.join('\n…\n')}`).join('\n\n');
   }
   const partes = [
     a.prompt ? 'Ajustes del cliente:\n' + a.prompt : '',
@@ -323,12 +513,12 @@ async function contextoAprendido(cuentaId, a) {
     memoria.length ? 'Memoria (lo que el cliente aprobó 👍 o corrigió 👎; síguelo siempre):\n' + memoria.map(m => m.tipo === 'correccion'
       ? `- Cuando pregunten algo como «${m.pregunta}», la respuesta correcta es: ${m.respuesta}`
       : `- Buena respuesta a «${m.pregunta}»: ${m.respuesta}`).join('\n') : '',
-    docs.length ? 'Información del negocio (archivos de entrenamiento). Usa SOLO estos datos para precios y productos:\n' + docs.join('\n\n') : ''
+    bloqueArchivos
   ];
   return partes.filter(Boolean).join('\n\n');
 }
-async function sistemaDe(c, a) {
-  return [a.prompt_base || 'Eres un asistente amable y breve.', await contextoAprendido(c.id, a),
+async function sistemaDe(c, a, consulta = '') {
+  return [a.prompt_base || 'Eres un asistente amable y breve.', await contextoAprendido(c.id, a, consulta),
     'Si te mandan un plano, foto o documento, míralo con cuidado: describe lo que ves, saca medidas y cantidades, y si te piden cotizar, cotiza con los precios de los archivos del negocio (si falta un precio, dilo).'].filter(Boolean).join('\n\n');
 }
 async function llamarIA(a, sistema, mensajes, visual) {
@@ -419,7 +609,9 @@ ruta('POST', '/api/prueba/enviar', async (req, res) => {
   if (ultimo && ultimo.archivo_nombre && !esVisual(ultimo.archivo_nombre, ultimo.archivo_tipo)) ultimo.texto_archivo = await textoDeArchivo(ultimo.archivo_nombre, ultimo.archivo_tipo, ultimo.archivo_datos);
   const mensajes = hist.map(m => ({ role: m.rol === 'ia' ? 'assistant' : 'user', content: m.rol === 'ia' ? m.texto : contenidoDe(m, m === ultimo) }));
   const visual = !!(ultimo && ultimo.archivo_nombre && esVisual(ultimo.archivo_nombre, ultimo.archivo_tipo));
-  const r = await llamarIA(a, await sistemaDe(c, a), mensajes, visual);
+  // Para buscar en lo aprendido: lo último que preguntó el cliente (con más peso el último mensaje).
+  const consulta = hist.filter(m => m.rol !== 'ia').slice(-3).map(m => m.texto || '').concat(t).join(' ');
+  const r = await llamarIA(a, await sistemaDe(c, a, consulta), mensajes, visual);
   const ia = (await pool.query("INSERT INTO prueba_mensajes (conversacion_id, rol, texto, modelo) VALUES ($1, 'ia', $2, $3) RETURNING id, rol, texto, archivo_nombre, archivo_tipo, voto, modelo, creado", [conv.id, r.texto, r.modelo])).rows[0];
   await pool.query('UPDATE prueba_conversaciones SET actualizado = now() WHERE id = $1', [conv.id]);
   json(res, 200, { ok: true, conversacion_id: conv.id, mensajes: [yo, ia] });
@@ -467,7 +659,8 @@ ruta('DELETE', '/api/memoria/:id', async (req, res, [id]) => {
 // Oficina (respuestas reales por WhatsApp) pide lo aprendido para sumarlo a la base.
 ruta('GET', '/api/interno/ia-contexto', async (req, res, _p, url) => {
   const c = await cuentaInterna(req, res, url.searchParams.get('usuario')); if (!c) return;
-  json(res, 200, { contexto: await contextoAprendido(c.id, await ajustesDe(c.id)) });
+  // q = el mensaje que llegó (para elegir las partes de los archivos que tienen que ver).
+  json(res, 200, { contexto: await contextoAprendido(c.id, await ajustesDe(c.id), String(url.searchParams.get('q') || '').slice(0, 2000)) });
 });
 
 ruta('POST', '/api/prueba', async (req, res) => {

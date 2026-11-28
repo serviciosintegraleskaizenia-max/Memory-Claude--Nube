@@ -39,3 +39,22 @@ Pedido del dueño (28 nov), con captura de PEX → Entrenar la IA → Probar la 
 - **Aviso de pago a mano**: «+ Nuevo aviso de pago» (cliente, dirigido a: persona, WhatsApp, correo; conceptos y montos; vence). «✏️ Editar / a quién va» también en los automáticos.
 - **📲 Enviar a un panel**: se elige cualquier panel del cliente de tus administraciones. El aviso llega a «Pagos y recibos»; la proforma llega por el chat con Kaizen con su enlace.
 - Ventana de recibos/avisos/proformas casi a pantalla completa, botones pequeños abajo.
+
+## La IA no leía bien la documentación (28 nov, reclamo de PEX) · corregido
+**Causas encontradas:**
+1. En el servidor **no estaba instalado el lector de PDF** (`pdf-parse`): todo PDF de entrenamiento quedaba sin texto («⚠️ sin texto»). En las pruebas no se notaba porque el entorno de prueba sí lo tenía.
+2. La IA recibía solo los **primeros 80.000 caracteres de todos los archivos juntos** (en orden de subida): con mucha documentación, los archivos nuevos quedaban fuera.
+3. PDF escaneados, fotos y planos subidos como entrenamiento no se leían nunca.
+4. La memoria 👍/👎 solo llevaba los 80 últimos.
+
+**Decisiones del dueño:** lector + IA con visión; búsqueda por pregunta; el cliente puede ver y corregir lo leído.
+
+**Cómo quedó:**
+- Lectores: PDF (pdf-parse, ahora en package.json y en el instalador, que lo copia de panel-correos o lo instala con npm; si no puede, avisa y los PDF los lee la IA), Word, Excel, PowerPoint (.pptx), texto, csv, md, html. .doc/.xls/.ppt viejos: dice cómo arreglarlo.
+- Escaneados (poco texto por página), fotos y planos: cola `trabajarCola` (cada 15 s, uno a la vez) que los transcribe con `anthropic/claude-sonnet-5.5` una sola vez (clave de IA del cliente; max 16.000 tokens; si se corta, avisa «súbelo en partes»).
+- Partes buscables: tabla `fragmentos_entrenamiento` (≈1.800 caracteres, tsvector spanish + simple, peso al nombre del archivo; en Excel cada parte lleva hoja y encabezados).
+- Contexto: si todo suma ≤ 60.000 caracteres va completo; si no, índice de archivos + partes relevantes a la pregunta (hasta 50.000) + comienzo de cada archivo si sobra. Memoria: completa hasta 150; si hay más, 75 nuevas + 75 afines a la pregunta.
+- Chat de prueba busca con los 3 últimos mensajes. Respuestas reales: `/api/n8n/automatizacion?slug=…&q=<mensaje>` → `puente.iaContexto(slug, q)`. **Pendiente:** que el flujo de n8n de PEX mande `q` con el mensaje que llegó; sin `q` va el índice + comienzo de cada archivo.
+- Pantalla: resumen («La IA conoce N de M archivos…»), estado por archivo (✅ Leído / por la IA / ⏳ leyendo / ⚠️ motivo), «👁 Ver lo que aprendió» (corregir y guardar), «↻ Volver a leer», subir varios a la vez, «🔎 ¿Qué encuentra la IA…?».
+- Al arrancar se vuelven a leer solos los archivos de antes (así se leen los PDF que antes quedaban sin texto).
+- Prueba: prueba-memoria-amplia.js 23/23 (aguja en el archivo 32 de 36 con 210.000 caracteres; escaneado y foto con OpenRouter de mentira); prueba-entreno-pc 31/31 sigue bien.
