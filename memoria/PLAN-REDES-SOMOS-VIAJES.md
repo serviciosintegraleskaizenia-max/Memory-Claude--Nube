@@ -55,5 +55,5 @@ Zentralia is a customer-service inbox used by tourism businesses (tour operators
 
 ## Pendientes de confirmar con el dueño
 - Lista de números de WhatsApp por sede y quién tiene el celular de cada uno.
-- Si Kaizen IA ya completó la verificación de empresa en Meta.
+- ~~Si Kaizen IA ya completó la verificación de empresa en Meta.~~ **Confirmado 29 nov:** app Zentralia WB → Revisión → Verificación: «Kaizen Consulting · Verificado» (captura del dueño). La app sigue «Sin publicar»; falta la Revisión de la aplicación (permisos) y publicarla (modo Live).
 - Región de la cuenta TikTok Business de Somos Viajes (debe estar habilitada para la mensajería).
