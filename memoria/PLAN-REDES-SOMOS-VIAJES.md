@@ -69,6 +69,19 @@ Zentralia is a customer-service inbox used by tourism businesses (tour operators
 - Antes de enviar: Meta pide al menos una llamada de prueba por permiso (columna en 0). Se logra conectando en Chatwoot (modo desarrollo) un Instagram de alguien con rol en la app y mandando/recibiendo mensajes; esas mismas pruebas sirven para grabar los videos.
 - Messenger: pages_messaging y pages_manage_metadata no salen en esta lista; buscarlos en Casos de uso → Messenger from Meta → Permisos y funciones.
 
+## Comentarios y «me gusta» (pedido del dueño, recordado el 29 nov)
+**Decisiones:** a cada comentario → respuesta pública corta + mensaje privado con la información; la **IA responde sola desde el día 1** (base del asistente de cada empresa); «me gusta» → solo contarlos en un reporte (Meta no permite escribirle a quien da me gusta; Instagram ni avisa quién); para **todas las empresas** que se registren (Somos Viajes, PEX, Kaizen y las que sigan).
+- Chatwoot no maneja comentarios: se programa en Zentralia (central), conectado a la IA de cada empresa. Mensaje privado al que comentó: una sola vez por comentario y dentro de 7 días (regla de Meta); la conversación sigue en la bandeja.
+- **Lista final de permisos a pedir en la 2.ª solicitud:**
+  - Instagram: `instagram_business_basic`, `instagram_business_manage_messages`, `instagram_business_manage_comments`, `human_agent`.
+  - Facebook: `pages_messaging`, `pages_show_list`, `pages_manage_metadata`, `pages_read_engagement`, `pages_read_user_content`, `pages_manage_engagement`.
+  - No pedir: anuncios, catálogo, publicar contenido, insights, branded content, marketplace, email.
+
+**Texto (inglés) para instagram_business_manage_comments:** Zentralia lets tourism and retail businesses answer comments on their own Instagram posts. When a customer comments asking for prices or information, our assistant replies publicly with a short message and, using the private-reply feature, sends that person one direct message with the details they asked for. We only read and reply to comments on the business's own media.
+**pages_read_user_content:** Used to read the comments that customers leave on the business's own Facebook Page posts, so the assistant can answer them.
+**pages_manage_engagement:** Used to post the business's public reply under a customer's comment on its own Page posts.
+**pages_read_engagement:** Used to read the Page's posts and reaction/comment counts to show the business a simple report of likes and comments per post.
+
 ## Pendientes de confirmar con el dueño
 - Lista de números de WhatsApp por sede y quién tiene el celular de cada uno.
 - ~~Si Kaizen IA ya completó la verificación de empresa en Meta.~~ **Confirmado 29 nov:** app Zentralia WB → Revisión → Verificación: «Kaizen Consulting · Verificado» (captura del dueño). La app sigue «Sin publicar»; falta la Revisión de la aplicación (permisos) y publicarla (modo Live).
