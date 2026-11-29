@@ -61,6 +61,14 @@ Zentralia is a customer-service inbox used by tourism businesses (tour operators
 - Panel: casos de uso ya agregados: WhatsApp, Instagram (mensajes y contenido), Messenger, Administrar todo desde la página, API de marketing (crear anuncios, medir, clientes potenciales), API de catálogo, Inicio de sesión con Facebook para empresas. Hechos: requisitos de pruebas, verificación de empresa, revisión enviada. Falta: personalizar cada caso de uso y publicar.
 - Riesgo: Meta suele rechazar permisos pedidos que no se muestran en los videos (ej. anuncios/catálogo si no se usan). Revisar la solicitud antes de que la evalúen.
 
+## Permisos de Instagram en la app (capturas 29 nov, Casos de uso → Instagram → Permisos y funciones)
+- «Listo para prueba» (acceso estándar, botón Acciones): instagram_business_basic, instagram_basic, instagram_manage_messages, instagram_content_publish, instagram_manage_comments, pages_read_engagement, pages_show_list, public_profile, ads_management, ads_read, catalog_management. Columna de número = llamadas de prueba hechas (casi todas en 0; public_profile 28; business_management 1).
+- business_management: «Revisión de la aplicación pendiente» (va en la solicitud del 26 nov).
+- Con botón «Añadir a la revisión de la aplicación»: instagram_business_manage_messages, Human Agent, y muchos que NO usamos (branded content, insights, comments, publish, marketplace, email, Instagram Public Content Access, Business Asset User Profile Access…).
+- **A pedir para Chatwoot (login de Instagram):** instagram_business_basic (desde Acciones), instagram_business_manage_messages, Human Agent. **No pedir** nada más de Instagram ni anuncios/catálogo.
+- Antes de enviar: Meta pide al menos una llamada de prueba por permiso (columna en 0). Se logra conectando en Chatwoot (modo desarrollo) un Instagram de alguien con rol en la app y mandando/recibiendo mensajes; esas mismas pruebas sirven para grabar los videos.
+- Messenger: pages_messaging y pages_manage_metadata no salen en esta lista; buscarlos en Casos de uso → Messenger from Meta → Permisos y funciones.
+
 ## Pendientes de confirmar con el dueño
 - Lista de números de WhatsApp por sede y quién tiene el celular de cada uno.
 - ~~Si Kaizen IA ya completó la verificación de empresa en Meta.~~ **Confirmado 29 nov:** app Zentralia WB → Revisión → Verificación: «Kaizen Consulting · Verificado» (captura del dueño). La app sigue «Sin publicar»; falta la Revisión de la aplicación (permisos) y publicarla (modo Live).
