@@ -53,6 +53,12 @@ Pedido del dueño: que Somos Viajes vea y conteste en un solo lugar los mensajes
 ## Texto para la solicitud de TikTok Business Messaging API
 Zentralia is a customer-service inbox used by tourism businesses (tour operators and transfer companies). We request the Business Messaging API so a business can receive the direct messages sent to its own TikTok Business account and let its human agents reply from one inbox, together with its other channels. Messages are only replies to users who wrote first, within TikTok's reply window. We store message content only to show the conversation to the business's agents, protected by login and access permissions, and delete it when the business disconnects the channel. We do not sell or share user data, and we do not send promotional or automated bulk messages.
 
+## Estado en Meta (capturas del dueño, 29 nov)
+- Alerta «Revisión de la aplicación»: **Zentralia WB se envió a revisión el 26 de noviembre y está pendiente**. Falta saber qué permisos van en esa solicitud (pantalla Revisión → Revisión de la aplicación).
+- Alerta «Hello from Marketing API»: solo bienvenida, nada que hacer.
+- Panel: casos de uso ya agregados: WhatsApp, Instagram (mensajes y contenido), Messenger, Administrar todo desde la página, API de marketing (crear anuncios, medir, clientes potenciales), API de catálogo, Inicio de sesión con Facebook para empresas. Hechos: requisitos de pruebas, verificación de empresa, revisión enviada. Falta: personalizar cada caso de uso y publicar.
+- Riesgo: Meta suele rechazar permisos pedidos que no se muestran en los videos (ej. anuncios/catálogo si no se usan). Revisar la solicitud antes de que la evalúen.
+
 ## Pendientes de confirmar con el dueño
 - Lista de números de WhatsApp por sede y quién tiene el celular de cada uno.
 - ~~Si Kaizen IA ya completó la verificación de empresa en Meta.~~ **Confirmado 29 nov:** app Zentralia WB → Revisión → Verificación: «Kaizen Consulting · Verificado» (captura del dueño). La app sigue «Sin publicar»; falta la Revisión de la aplicación (permisos) y publicarla (modo Live).
