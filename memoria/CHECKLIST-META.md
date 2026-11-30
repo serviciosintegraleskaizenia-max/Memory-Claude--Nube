@@ -10,7 +10,7 @@ Creada el 30 nov a pedido del dueño («dame una lista de qué falta y vamos pas
 
 ## Pendiente, en orden
 1. [x] **Dueño, hoy · explorador:** prueba de `instagram_content_publish` (30 nov: quota_usage 0 ✅) (solo consulta el límite, no publica).
-2. [ ] **Dueño, hoy · explorador:** prueba de `instagram_manage_comments` (listar publicaciones y leer comentarios de una).
+2. [x] **Dueño, hoy · explorador:** prueba de `instagram_manage_comments` (30 nov: `17841443950091905/media` y `17990946836830554/comments` vacío ✅).
 3. [ ] **Dueño, mañana 1 dic:** capturas de Revisión → Tests (todos los casos de uso) para confirmar que las pruebas del 30 nov quedaron «Completada».
 4. [ ] **Claude · programar:** módulo «Conectar Facebook e Instagram» en Zentralia + comentarios automáticos (IA, respuesta pública + privada) + reporte de me gusta. Al conectar el Instagram de Kaizen salen las pruebas de instagram_business_basic, instagram_business_manage_messages e instagram_business_manage_comments.
 5. [ ] **Claude · programar + dueño probar:** módulo de anuncios (crear anuncios, reglas automáticas, impulsar publicaciones, reporte semanal, clientes potenciales → CRM) funcionando con la cuenta «Marketing Kaizen Consulting». Cumple las 500 llamadas en 15 días (Marketing API Access Tier).
