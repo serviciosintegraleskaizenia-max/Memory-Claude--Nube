@@ -331,3 +331,7 @@ Decisiones del dueño (checklist): lista de empresas por usuario; ocultar APIs/A
 - **Reasignar en el correo**: el commit 07cc145 escondía «Asignada a» si el correo no tenía asesor. Ahora sale siempre para quien tiene Supervisar (y el Programador).
 - **Respuesta automática fuera de horario** (`panel/plataforma/fuera-horario.js`, tablas `respuesta_fuera_horario` y `respuestas_automaticas`): cada 2 min, a reservas y cambios (RESERVA, MODIFICACION) que llegan a operaciones@ fuera de horario, responde en la misma conversación por el flujo «Enviar correo» (accion responder). Mañana / el lunes / hoy desde las 8; español o inglés según el correo; 1 vez por remitente cada 12 h; no a noreply, rebotes, respuestas automáticas ni a la misma empresa; solo correos de las últimas 14 h. Se enciende sola si hay un buzón de envío que empiece con operaciones@. Se cambia en Herramientas → Empresa (encender/apagar, horario, días, WhatsApp de urgencias opcional, firma; vista previa y últimas respuestas).
 - Pruebas (scratchpad): prueba-socio-lista (31/31), prueba-fuera-horario (26/26, envío simulado), prueba-pex-estado (3/3), prueba-reasignar-fh (4/4); anteriores siguen bien.
+
+
+## RECORDATORIO PENDIENTE (30 nov)
+Cuando termine todo lo de Meta y WhatsApp, recordarle al dueño: **chat de las páginas web** (Chatwoot Website) y **TikTok**. Detalle en memoria/PLAN-REDES-SOMOS-VIAJES.md.

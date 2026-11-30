@@ -1,5 +1,8 @@
 # Plan: redes de Somos Viajes en una sola bandeja (28 nov)
 
+> **PRIORIDAD DEL DUEÑO (30 nov):** primero TODO lo de Meta y WhatsApp + las ideas (recordatorios por WhatsApp, encuestas después del servicio, enlace de pago, menciones y respuestas a historias) + **publicidad de Meta automatizada**.
+> **ÚLTIMA PRIORIDAD — RECORDÁRSELO al terminar lo de Meta:** (1) chat de las páginas web (Chatwoot «Website»: pexsolutionscr.com, web de Somos Viajes, web de Kaizen; preguntar con qué está hecha cada web) y (2) TikTok (app de desarrollador + Business Messaging API, textos listos en este archivo).
+
 Pedido del dueño: que Somos Viajes vea y conteste en un solo lugar los mensajes de WhatsApp, Instagram, Facebook y TikTok.
 
 ## Decisiones del dueño (checklist)
@@ -117,7 +120,14 @@ Página de prueba: Kaizen Consulting (id 1263788503473729), publicación 1263788
 
 **Más ideas propuestas:** recordatorios por WhatsApp (confirmación de reserva, recordatorio del traslado el día antes, hora de recogida) con plantillas; encuesta después del servicio y pedido de reseña; enlace de pago por WhatsApp; menciones y respuestas a historias de Instagram (llegan como mensajes); TikTok (en paralelo).
 
-**Orden de trabajo:**
+**Orden de trabajo (actualizado 30 nov con la prioridad del dueño):**
+1. Meta mensajes y comentarios: módulo «Conectar Facebook e Instagram» + comentarios automáticos (IA, público + privado) + reporte de me gusta; pruebas de Human Agent e Instagram; configuración básica de la app; videos; 2.ª solicitud.
+2. WhatsApp (al aprobarse ~16 dic): números con coexistencia, pago en WhatsApp Manager, nombre visible, plantillas (retomar después de 24 h, recordatorios, encuestas, enlace de pago).
+3. Ideas: recordatorios por WhatsApp (confirmación, día antes, hora de recogida), encuesta después del servicio + reseña, enlace de pago, menciones y respuestas a historias de Instagram.
+4. Anuncios: clientes potenciales → CRM, reporte de anuncios en Oficina y **publicidad automatizada** (alcance por definir con el dueño), catálogo en WhatsApp e Instagram; 3.ª solicitud.
+5. Al final (recordar): chat web y TikTok.
+
+**Orden de trabajo (versión anterior):**
 - Fase A (ya, sin Meta): chat web en Chatwoot; cuentas y asesores en Chatwoot; módulo Conectar Facebook e Instagram + comentarios (probado con Kaizen en modo desarrollo); pruebas de Human Agent e Instagram.
 - Fase B: videos y 2.ª solicitud (mensajes + comentarios + Human Agent de Facebook e Instagram).
 - Fase C: programar anuncios → CRM, catálogo y reporte de anuncios; pruebas; 3.ª solicitud.
