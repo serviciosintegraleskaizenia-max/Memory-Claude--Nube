@@ -92,6 +92,7 @@ Página de prueba: Kaizen Consulting (id 1263788503473729), publicación 1263788
 - POST subscribed_apps con subscribed_fields=feed,messages (pages_manage_metadata) → success: true ✅
 - GET comentarios de la publicación (pages_read_user_content) → salió el comentario del dueño ✅
 - POST respuesta al comentario (pages_manage_engagement) → id 122134277217393586_1657132806208471 ✅
+- Instagram de Kaizen (30 nov): cuenta **profesional**, vinculada a la página Kaizen Consulting; id de Instagram **17841443950091905** (consulta `1263788503473729?fields=instagram_business_account`). Configuración → Básica de la app completa (dominio, contacto soporte@kaizenia.app, privacidad, condiciones, eliminación de datos, icono, categoría).
 - Aprendido: después de «Generate Access Token» el explorador vuelve al token de usuario; hay que elegir de nuevo la página en «Usuario o página» (si no: error 190 «se necesita un token de acceso a la nueva experiencia de las páginas»).
 - Meta tarda hasta 24 h en marcar «Test completado». Falta: Instagram (con el módulo «Conectar Instagram» de Zentralia), luego videos y envío de la 2.ª solicitud.
 
