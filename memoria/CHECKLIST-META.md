@@ -1,0 +1,24 @@
+# Lista única de Meta (WhatsApp, Facebook, Instagram, anuncios) — se sigue en orden, un paso a la vez
+
+Creada el 30 nov a pedido del dueño («dame una lista de qué falta y vamos paso a paso»). Es la única lista: se marca aquí cada paso hecho.
+
+## Ya hecho (no tocar)
+- [x] Verificación de la empresa Kaizen Consulting en Meta.
+- [x] Configuración básica de la app Zentralia WB (dominio, contacto, privacidad, condiciones, eliminación de datos, icono, categoría).
+- [x] WhatsApp: pruebas completas y revisión enviada el 26 nov (respuesta estimada ~16 dic).
+- [x] Pruebas en el explorador del 30 nov (Meta tarda hasta 24 h en mostrarlas): Facebook (6 permisos), Instagram (instagram_basic, instagram_manage_messages), Human Agent, ads_management, ads_read, pages_manage_ads, leads_retrieval, catalog_management.
+
+## Pendiente, en orden
+1. [ ] **Dueño, hoy · explorador:** prueba de `instagram_content_publish` (solo consulta el límite, no publica).
+2. [ ] **Dueño, hoy · explorador:** prueba de `instagram_manage_comments` (listar publicaciones y leer comentarios de una).
+3. [ ] **Dueño, mañana 1 dic:** capturas de Revisión → Tests (todos los casos de uso) para confirmar que las pruebas del 30 nov quedaron «Completada».
+4. [ ] **Claude · programar:** módulo «Conectar Facebook e Instagram» en Zentralia + comentarios automáticos (IA, respuesta pública + privada) + reporte de me gusta. Al conectar el Instagram de Kaizen salen las pruebas de instagram_business_basic, instagram_business_manage_messages e instagram_business_manage_comments.
+5. [ ] **Claude · programar + dueño probar:** módulo de anuncios (crear anuncios, reglas automáticas, impulsar publicaciones, reporte semanal, clientes potenciales → CRM) funcionando con la cuenta «Marketing Kaizen Consulting». Cumple las 500 llamadas en 15 días (Marketing API Access Tier).
+6. [ ] **Dueño con guía:** agregar a la revisión los permisos de mensajes, comentarios, Human Agent e Instagram (lista exacta en PLAN-REDES-SOMOS-VIAJES.md). Sin enviar todavía.
+7. [ ] **Dueño con guion:** grabar los videos de cada permiso.
+8. [ ] **Dueño:** enviar la 2.ª solicitud (mensajes, comentarios, Human Agent, Instagram).
+9. [ ] **Dueño:** enviar la 3.ª solicitud (anuncios, clientes potenciales, catálogo) cuando se cumplan las 500 llamadas.
+10. [ ] **Al aprobarse WhatsApp (~16 dic):** conectar los números de Somos Viajes con coexistencia, método de pago en WhatsApp Manager, plantillas (retomar después de 24 h, recordatorios, encuestas, enlace de pago).
+
+## Al final (recordárselo al dueño)
+- Chat de las páginas web (Chatwoot Website) y TikTok.
