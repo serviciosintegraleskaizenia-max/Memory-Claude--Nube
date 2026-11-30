@@ -127,6 +127,14 @@ Página de prueba: Kaizen Consulting (id 1263788503473729), publicación 1263788
 4. Anuncios: clientes potenciales → CRM, reporte de anuncios en Oficina y **publicidad automatizada** (alcance por definir con el dueño), catálogo en WhatsApp e Instagram; 3.ª solicitud.
 5. Al final (recordar): chat web y TikTok.
 
+**Publicidad automatizada (decisión del dueño, 30 nov) — las cuatro:**
+- Crear anuncios desde Zentralia: empresa, objetivo (mensajes de WhatsApp, visitas, clientes potenciales), presupuesto y fechas; la IA propone texto e imagen o se usa una publicación existente.
+- Reglas automáticas: pausar si el costo por mensaje/cliente pasa de X, subir presupuesto a los que rinden, aviso en Oficina.
+- Impulsar publicaciones solas: si una publicación orgánica tiene muchos comentarios/me gusta en pocas horas, se promociona con un tope de presupuesto definido.
+- Reporte semanal por empresa: gasto, mensajes, clientes y costo por cliente, en Oficina y por WhatsApp/correo al dueño de cada empresa.
+- **Pago:** cada empresa con su propia cuenta publicitaria y tarjeta en Meta; Zentralia solo la maneja (acceso de socio a la cuenta publicitaria).
+- Permisos: ads_management, ads_read, business_management (+ páginas). Pruebas con la cuenta publicitaria de Kaizen (anuncio en pausa o con presupuesto mínimo).
+
 **Orden de trabajo (versión anterior):**
 - Fase A (ya, sin Meta): chat web en Chatwoot; cuentas y asesores en Chatwoot; módulo Conectar Facebook e Instagram + comentarios (probado con Kaizen en modo desarrollo); pruebas de Human Agent e Instagram.
 - Fase B: videos y 2.ª solicitud (mensajes + comentarios + Human Agent de Facebook e Instagram).
