@@ -154,3 +154,12 @@ Página de prueba: Kaizen Consulting (id 1263788503473729), publicación 1263788
 - Lista de números de WhatsApp por sede y quién tiene el celular de cada uno.
 - ~~Si Kaizen IA ya completó la verificación de empresa en Meta.~~ **Confirmado 29 nov:** app Zentralia WB → Revisión → Verificación: «Kaizen Consulting · Verificado» (captura del dueño). La app sigue «Sin publicar»; falta la Revisión de la aplicación (permisos) y publicarla (modo Live).
 - Región de la cuenta TikTok Business de Somos Viajes (debe estar habilitada para la mensajería).
+
+
+## Módulo «Facebook e Instagram · comentarios automáticos» (30 nov) — `panel/plataforma/meta-social.js`
+- Oficina → Redes sociales (por empresa): ⚙️ Ajustes de Meta (identificador de la app, configuración opcional, dirección de vuelta; la clave secreta es la misma de «Conexión con WhatsApp»), «Conectar Facebook e Instagram» (inicio de sesión de Facebook → token largo → páginas; se eligen las de la empresa; el Instagram vinculado entra con su página), Apagar/Encender, Con/Sin privado, Quitar, Revisar ahora.
+- Cada 2 min lee las publicaciones (Facebook: posts con comentarios y reacciones; Instagram: media con comentarios y me gusta). Comentario nuevo (no de la propia cuenta, no respuesta dentro de un hilo, posterior a la conexión) → respuesta pública; si pregunta o muestra interés y «privado» está encendido → la IA escribe por privado (respuesta privada al comentario: `PAGE/messages` con `recipient.comment_id`). Emojis/felicitaciones → solo «¡Gracias por tu comentario! 🙌».
+- IA: si la empresa es cliente de automatización (ej. PEX, Kaizen) usa su prompt + lo aprendido en su panel y responde JSON {publica, privada}; si no (ej. Somos Viajes), la privada sale de su Base del asistente (primera sede) y la pública es «¡Gracias por comentar, {nombre}! Te escribimos por privado 📩».
+- Reporte: me gusta y comentarios por publicación y totales de 7 y 30 días.
+- Tablas: meta_ajustes, meta_disponibles (páginas devueltas, cifradas), meta_cuentas (token de página cifrado), meta_comentarios, meta_publicaciones. Todo en la auditoría.
+- Probado con Meta e IA simulados: 37/37.

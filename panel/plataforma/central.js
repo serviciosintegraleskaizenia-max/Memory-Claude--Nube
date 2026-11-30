@@ -1698,7 +1698,21 @@ module.exports = function crearCentral({ client, config, registrar, CARPETA }) {
   }
 
   // Lo que usa Oficina (plataforma/oficina.js) para leer cada empresa sin repetir código.
-  const ayudantes = { urlDe, responde, conEmpresa, leerAjustes, empresa, detalle, OPENROUTER, aplicarPago, puente };
+  // Para la IA de comentarios de Facebook e Instagram (Oficina → Redes): prompt y clave del cliente de automatización de la empresa.
+  async function iaAutomatizacion(empresaId, consulta) {
+    const fila = (await client.query('SELECT nombre, slug, perfil FROM automatizacion_clientes WHERE empresa_id = $1 LIMIT 1', [Number(empresaId) || 0]).catch(() => ({ rows: [] }))).rows[0];
+    if (!fila) return null;
+    const perfil = fila.perfil || {}, ia = perfil.ia || {};
+    let aprendido = '';
+    try { aprendido = (await puente.iaContexto(fila.slug, consulta)).contexto || ''; } catch (err) { /* sin panel del cliente: solo la base */ }
+    return {
+      prompt: [armarPrompt(perfil, fila.nombre, await promptsList()), aprendido].filter(Boolean).join('\n\n'),
+      clave: descifrarAuto(ia.clave_openrouter_enc) || await claveIAGeneral(),
+      modelo: /sonnet/i.test(ia.modelo || '') ? 'anthropic/claude-sonnet-5.5' : 'anthropic/claude-haiku-5.5'
+    };
+  }
+  const secretoAppMeta = async () => descifrarAuto(await leerConfigAuto('app_secret_whatsapp_enc'));
+  const ayudantes = { urlDe, responde, conEmpresa, leerAjustes, empresa, detalle, OPENROUTER, aplicarPago, puente, iaAutomatizacion, secretoAppMeta, cifrarAuto, descifrarAuto };
   // Lo usa el CRM (retomar conversación): envía la plantilla por la misma vía que Oficina.
   async function enviarPlantilla(f) {
     return enviarPlantillaWa({ usuario: 'crm', nombre: 'CRM' }, f);

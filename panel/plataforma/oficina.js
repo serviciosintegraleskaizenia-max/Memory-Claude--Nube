@@ -8,6 +8,7 @@ const { hoyLocal } = require('./cuenta');
 const crypto = require('crypto');
 const crearConocimiento = require('./conocimiento');
 const crearRedes = require('./redes');
+const crearMetaSocial = require('./meta-social');
 const crearProyectos = require('./proyectos');
 const caja = require('./caja');
 const crearApps = require('./apps');
@@ -100,6 +101,8 @@ module.exports = function crearOficina({ client, config, registrar, central }) {
   }
   // Conector con Chatwoot: el asistente sugiere (o responde) en Facebook, Instagram y WhatsApp.
   const redes = crearRedes({ client, registrar, central, conocimiento });
+  // Facebook e Instagram de cada empresa: comentarios automáticos con la IA y reporte de me gusta.
+  const metaSocial = crearMetaSocial({ client, config, registrar, A: activo ? A : null, conocimiento });
   // Gastos de creación de cada sistema y reparto entre socios (aparte de los gastos del negocio).
   const proyectos = crearProyectos({ client });
   // Apps instalables (PWA) para probar y publicar desde la Oficina.
@@ -110,6 +113,7 @@ module.exports = function crearOficina({ client, config, registrar, central }) {
     if (!activo) return;
     await conocimiento.preparar();
     await redes.preparar();
+    await metaSocial.preparar();
     await proyectos.preparar();
     await apps.preparar();
     await client.query(`CREATE TABLE IF NOT EXISTS oficina_apis (
@@ -1063,6 +1067,7 @@ module.exports = function crearOficina({ client, config, registrar, central }) {
     if (url.startsWith('/api/oficina/chat')) return ['chat'];
     if (url.startsWith('/api/oficina/conocimiento')) return ['asistente', 'redes'];
     if (url.startsWith('/api/oficina/redes')) return ['redes', 'asistente'];
+    if (url === '/api/oficina/meta' || url.startsWith('/api/oficina/meta/')) return ['redes'];
     if (url.startsWith('/api/oficina/respaldo')) return ['respaldos', 'inicio'];
     if (url.startsWith('/api/oficina/proyectos')) return metodo === 'GET' ? ['creacion', 'gastos'] : cuerpoTipo === 'recarga' ? ['gastos'] : ['creacion'];
     return [];
@@ -1183,6 +1188,9 @@ module.exports = function crearOficina({ client, config, registrar, central }) {
 
       if (url === '/api/oficina/redes' || url.startsWith('/api/oficina/redes/')) {
         return await redes.manejarOficina(req, res, url, u, { json, leerCuerpo });
+      }
+      if (url === '/api/oficina/meta' || url.startsWith('/api/oficina/meta/')) {
+        return await metaSocial.manejarOficina(req, res, url, u, { json, leerCuerpo });
       }
       if (url === '/api/oficina/apps' || url.startsWith('/api/oficina/apps/')) {
         return await apps.manejarOficina(req, res, url, u, { json, leerCuerpo });

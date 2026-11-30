@@ -453,6 +453,7 @@ let kEmpresa = '';
 let kChat = [];               // chat de prueba: [{ rol: 'cliente'|'asistente', texto, info }]
 let kChatSede = '';
 let R = null;                 // conector con Chatwoot: estado
+let META = null;              // Facebook e Instagram: cuentas conectadas, comentarios automáticos y reporte
 let rProbe = null;            // bandejas y equipos leídos de Chatwoot
 let P = null;                 // gastos de creación de cada sistema, reparto entre socios y recargas de OpenRouter
 let gastosTab = 'negocio';    // Gastos: 'negocio' (lo de siempre) o 'creacion' (Christian y socio)
@@ -1734,6 +1735,7 @@ async function cargarConocimiento() {
   if (!r.ok) { document.getElementById('vista').innerHTML = `<div class="vacio">${esc(r.data.error || 'No se pudo cargar.')}</div>`; return; }
   K = r.data;
   if (K.empresa) { const rr = await api('/api/oficina/redes?empresa=' + K.empresa.id); R = rr.ok ? rr.data : null; }
+  if (K.empresa && vista === 'redes') await cargarMeta(K.empresa.id);
   if (K.empresa) { kEmpresa = String(K.empresa.id); try { localStorage.setItem('oficinaEmpresaK', kEmpresa); } catch (e) {} }
   const n = pendientesK();
   const el = document.getElementById('numConocimiento'); el.textContent = n; el.style.display = n ? '' : 'none';
@@ -2455,11 +2457,76 @@ async function cargarDiagnostico(dias) {
   DIAGCargando = false; DIAG = r.ok ? r.data : { error: r.data.error || 'No se pudo calcular.' }; DIAGEmp = kEmpresa;
   if (vista === 'redes') pintar();
 }
+/* ---------- Facebook e Instagram: comentarios automáticos con la IA y reporte de me gusta ---------- */
+async function cargarMeta(empresaId) {
+  const r = await api('/api/oficina/meta?empresa=' + encodeURIComponent(empresaId));
+  META = r.ok ? r.data : { error: r.data.error || 'No se pudo cargar Facebook e Instagram.' };
+}
+function htmlMeta() {
+  if (!META) return '';
+  if (META.error) return `<div class="caja"><h2>📣 Facebook e Instagram</h2><div class="vacio">${esc(META.error)}</div></div>`;
+  const a = META.ajustes, esProg = !YO || YO.grupo === 'Programador';
+  const listo = a.app_id && a.secreto;
+  const icono = red => red === 'instagram' ? '📸 Instagram' : '📘 Facebook';
+  const cuentas = META.cuentas.map(c => `<tr><td><b>${icono(c.red)}</b><br>${esc(c.red === 'instagram' ? '@' + c.nombre : c.nombre)}</td>
+      <td><span class="chip ${c.automatico ? 'ok' : 'gris'}">${c.automatico ? '🤖 Responde comentarios' : '⏸ Apagado'}</span>${c.automatico ? `<br><small style="color:var(--suave)">${c.privado ? 'Público + privado cuando preguntan' : 'Solo respuesta pública'}</small>` : ''}</td>
+      <td>${c.error ? `<span class="chip mal" title="${esc(c.error)}">⚠️ ${esc(c.error.slice(0, 60))}</span>` : c.ultimo ? `<small>Revisado ${fechaCorta(c.ultimo)} ${new Date(c.ultimo).toLocaleTimeString('es-DO', { hour: '2-digit', minute: '2-digit' })}</small>` : '<small>Sin revisar todavía</small>'}</td>
+      <td class="acciones"><button class="btn-mini" data-k="m-auto" data-id="${c.id}" data-v="${c.automatico ? 0 : 1}">${c.automatico ? 'Apagar' : 'Encender'}</button>
+        ${c.automatico ? `<button class="btn-mini" data-k="m-privado" data-id="${c.id}" data-v="${c.privado ? 0 : 1}">${c.privado ? 'Sin privado' : 'Con privado'}</button>` : ''}
+        <button class="btn-mini" data-k="m-quitar" data-id="${c.id}" style="color:var(--rojo)">Quitar</button></td></tr>`).join('');
+  const estadoC = { respondido: ['ok', '✅ Respondido'], error: ['mal', '⚠️ Error'], atendiendo: ['ojo', '…'] };
+  const coms = META.comentarios.map(x => `<tr><td><small>${fechaCorta(x.procesado)}</small><br>${icono(x.red)}</td><td class="envolver" style="max-width:220px"><b>${esc(x.autor || '—')}</b>: ${esc((x.texto || '').slice(0, 140))}</td>
+      <td class="envolver" style="max-width:320px"><small>🌐 ${esc(x.publica || '—')}${x.privada ? `<br>📩 ${esc(x.privada.slice(0, 200))}${x.privada.length > 200 ? '…' : ''}` : ''}${x.detalle ? `<br><span style="color:var(--rojo)">${esc(x.detalle.slice(0, 160))}</span>` : ''}</small></td>
+      <td><span class="chip ${(estadoC[x.estado] || ['gris'])[0]}">${(estadoC[x.estado] || ['', x.estado])[1]}</span></td></tr>`).join('');
+  const pubs = META.publicaciones.slice(0, 12).map(x => `<tr><td><small>${x.fecha ? fechaCorta(x.fecha) : '—'}</small><br>${icono(x.red)}</td><td class="envolver" style="max-width:360px">${x.enlace ? `<a href="${esc(x.enlace)}" target="_blank" rel="noopener">${esc((x.texto || '(sin texto)').slice(0, 90))}</a>` : esc((x.texto || '(sin texto)').slice(0, 90))}</td><td style="text-align:right">❤️ ${x.me_gusta}</td><td style="text-align:right">💬 ${x.comentarios}</td></tr>`).join('');
+  const rep = META.reporte;
+  return `<div class="caja"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h2 style="margin:0">📣 Facebook e Instagram · comentarios automáticos</h2>
+      <div class="acciones">${esProg ? '<button class="btn-sec" data-k="m-ajustes">⚙️ Ajustes de Meta</button>' : ''}${META.cuentas.length ? '<button class="btn-sec" data-k="m-revisar">↻ Revisar ahora</button>' : ''}<button class="btn" data-k="m-conectar" ${listo ? '' : 'disabled title="Faltan los ajustes de Meta"'}>Conectar Facebook e Instagram</button></div></div>
+    ${!listo ? `<div class="vacio" style="margin-top:8px">${esProg ? 'Primero completa <b>⚙️ Ajustes de Meta</b>: el identificador de la app y la clave secreta (se guarda en «Conexión con WhatsApp»).' : 'Kaizen todavía no completó la conexión con Meta.'}</div>` : ''}
+    ${META.por_elegir ? `<div class="vacio" style="margin-top:8px">Facebook ya devolvió las páginas. <button class="btn-mini p" data-k="m-elegir">Elegir cuáles son de esta empresa</button></div>` : ''}
+    ${cuentas ? `<table style="margin-top:10px"><thead><tr><th>Cuenta</th><th>Qué hace</th><th>Estado</th><th></th></tr></thead><tbody>${cuentas}</tbody></table>
+      <p class="sub">A cada comentario nuevo: respuesta pública corta y, si la persona pregunta o muestra interés, la IA le escribe por privado con la información (Meta lo permite una vez por comentario). Se revisa cada 2 minutos. Hoy: <b>${META.respondidos_hoy}</b> respondido(s).</p>` : (listo ? '<div class="vacio" style="margin-top:8px">Todavía no hay páginas conectadas para esta empresa.</div>' : '')}
+    ${META.publicaciones.length ? `<div class="kpis" style="margin-top:10px">
+      <div class="kpi"><div class="e">Últimos 7 días</div><div class="n">❤️ ${rep.semana.me_gusta}</div><div class="d">💬 ${rep.semana.comentarios} comentarios · ${rep.semana.publicaciones} publicaciones</div></div>
+      <div class="kpi"><div class="e">Últimos 30 días</div><div class="n">❤️ ${rep.mes.me_gusta}</div><div class="d">💬 ${rep.mes.comentarios} comentarios · ${rep.mes.publicaciones} publicaciones</div></div></div>
+      <h3 style="margin-top:12px">Me gusta y comentarios por publicación</h3><table><thead><tr><th>Fecha</th><th>Publicación</th><th style="text-align:right">Me gusta</th><th style="text-align:right">Comentarios</th></tr></thead><tbody>${pubs}</tbody></table>` : ''}
+    ${coms ? `<h3 style="margin-top:12px">Últimos comentarios respondidos</h3><table><thead><tr><th>Cuándo</th><th>Comentario</th><th>Respuesta (🌐 pública · 📩 privada)</th><th>Estado</th></tr></thead><tbody>${coms}</tbody></table>` : ''}
+  </div>`;
+}
+function formAjustesMeta() {
+  const a = META.ajustes;
+  abrirModal(`<h2>⚙️ Ajustes de Meta (app Zentralia WB)</h2>
+    ${campo('mApp', 'Identificador de la app', `<input id="mApp" inputmode="numeric" value="${esc(a.app_id || '')}" placeholder="3276465299213121">`, 'Meta para desarrolladores → tu app → Configuración de la aplicación → Básica.')}
+    ${campo('mConf', 'Identificador de configuración (opcional)', `<input id="mConf" inputmode="numeric" value="${esc(a.config_id || '')}">`, 'Si la app pide «Inicio de sesión con Facebook para empresas»: el número de la configuración con los permisos. Si lo dejas vacío se piden los permisos uno por uno.')}
+    ${campo('mVuelta', 'Dirección de vuelta', `<input id="mVuelta" value="${esc(a.vuelta || '')}">`, 'Cópiala en Meta → Inicio de sesión con Facebook → Configuración → «URI de redireccionamiento de OAuth válidos».')}
+    <div class="ay">Clave secreta de la app: ${a.secreto ? '✅ guardada (la misma de «Conexión con WhatsApp»)' : '⚠️ falta: guárdala en «Conexión con WhatsApp (Meta)» → clave secreta de la app. Nunca la pegues en el chat.'}</div>
+    ${pieModal(false)}`);
+  document.getElementById('fGuardar').onclick = async () => {
+    const r = await api('/api/oficina/meta/ajustes', { app_id: document.getElementById('mApp').value.trim(), config_id: document.getElementById('mConf').value.trim(), vuelta: document.getElementById('mVuelta').value.trim() });
+    if (!r.ok) { document.getElementById('errForm').textContent = r.data.error || 'No se pudo guardar.'; return; }
+    cerrarModal(); await cargarMeta(kEmpresa); pintar(); aviso('Ajustes de Meta guardados.');
+  };
+}
+function formElegirMeta() {
+  const lista = (META && META.por_elegir) || [];
+  if (!lista.length) return aviso('No hay páginas para elegir. Vuelve a presionar «Conectar Facebook e Instagram».');
+  abrirModal(`<h2>¿Qué páginas son de ${esc((K.empresa || {}).nombre || 'esta empresa')}?</h2>
+    <p class="sub">Marca solo las de esta empresa. Su Instagram vinculado se conecta junto con la página.</p>
+    ${lista.map(p => `<label style="display:flex;gap:8px;align-items:center;padding:6px 0"><input type="checkbox" class="mElegir" value="${esc(p.id)}"> <b>📘 ${esc(p.nombre)}</b>${p.instagram ? ` <span class="chip">📸 @${esc(p.instagram.usuario)}</span>` : ' <small style="color:var(--suave)">(sin Instagram vinculado)</small>'}</label>`).join('')}
+    ${pieModal(false)}`);
+  document.getElementById('fGuardar').onclick = async () => {
+    const ids = [...document.querySelectorAll('.mElegir:checked')].map(x => x.value);
+    const r = await api('/api/oficina/meta/elegir', { empresa_id: Number(kEmpresa), ids });
+    if (!r.ok) { document.getElementById('errForm').textContent = r.data.error || 'No se pudo guardar.'; return; }
+    cerrarModal(); await cargarMeta(kEmpresa); pintar(); aviso(`Listo: ${r.data.conectadas} página(s) conectada(s). Desde ahora responde los comentarios nuevos.`);
+  };
+}
+
 function vRedes() {
   if (!K || !K.empresa) return cabecera('📲 Redes sociales', '') + '<div class="vacio">Cargando…</div>';
   const e = K.empresa;
   const selEmp = selectorEmpresaK();
-  if (!R || !R.tieneToken || !R.cuenta) return cabecera('📲 Redes sociales', 'Facebook, Instagram, WhatsApp y página web de ' + esc(e.nombre), selEmp) +
+  if (!R || !R.tieneToken || !R.cuenta) return cabecera('📲 Redes sociales', 'Facebook, Instagram, WhatsApp y página web de ' + esc(e.nombre), selEmp) + htmlMeta() +
     `<div class="caja"><div class="vacio">Primero conecta Chatwoot en <a href="#" data-ir="conocimiento" data-k-tab-ir="config">📚 Base del asistente → ⚙️ Configuración</a>.</div></div>`;
   const bandejas = bandejasRedes();
   const sedes = e.sedes.length ? e.sedes : [''];
@@ -2484,7 +2551,7 @@ function vRedes() {
   const tarjetasSede = Object.entries(R.porSede || {}).map(([sd, x]) => `<div class="kpi" style="border-left-color:${x.acierto === null ? '#94a3b8' : x.acierto >= 90 ? 'var(--verde)' : x.acierto >= 70 ? 'var(--ambar)' : 'var(--rojo)'}">
       <div class="e">${esc(sd)} · acierto</div><div class="n">${x.acierto === null ? '—' : x.acierto + '%'}</div><div class="d">${x.medidas} medidas · ${x.total} sugerencias (30 días)</div></div>`).join('');
   const estado = R.revision ? (R.revision.error ? `<span class="chip mal">⛔ Chatwoot no responde: ${esc(R.revision.error)}</span>` : `<span class="chip ok">🔄 Revisando Chatwoot cada 5 s</span>`) : '<span class="chip gris">⏸ Todas las redes apagadas</span>';
-  return cabecera('📲 Redes sociales', 'Cada red de cada sede: si está conectada, qué hace el asistente y cómo le va · ' + estado, selEmp + `<button class="btn-sec" data-k="r-probar">↻ Actualizar</button>`) +
+  return cabecera('📲 Redes sociales', 'Cada red de cada sede: si está conectada, qué hace el asistente y cómo le va · ' + estado, selEmp + `<button class="btn-sec" data-k="r-probar">↻ Actualizar</button>`) + htmlMeta() +
     `${tarjetasSede ? `<div class="kpis">${tarjetasSede}</div>` : ''}
     <div class="rd-rejilla" style="grid-template-columns:repeat(${sedes.length},minmax(0,1fr))">
       ${sedes.map(sd => `<div><h3 class="rd-sede">${sd ? '📍 ' + esc(sd) : 'Sin sede'}</h3>${CANALES.map(c => tarjeta(c, sd)).join('')}</div>`).join('')}
@@ -2770,6 +2837,24 @@ document.addEventListener('click', async ev => {
   if (accion === 'r-ayuda') return ayudaRedes();
   if (accion === 'r-guardar') { const g = await guardarRedes(); if (!g.ok) return aviso(g.data.error || 'Error'); await cargarConocimiento(); if (R.tieneToken && R.cuenta) await probarRedes(); return pintar(); }
   if (accion === 'r-probar') { await probarRedes(); return pintar(); }
+  if (accion === 'm-ajustes') return formAjustesMeta();
+  if (accion === 'm-elegir') return formElegirMeta();
+  if (accion === 'm-conectar') {
+    const r = await api('/api/oficina/meta/conectar?empresa=' + encodeURIComponent(kEmpresa));
+    if (!r.ok) return aviso(r.data.error || 'No se pudo conectar.');
+    location.href = r.data.url; return;
+  }
+  if (accion === 'm-revisar') { const r = await api('/api/oficina/meta/revisar', { empresa_id: Number(kEmpresa) }); aviso(r.ok ? (r.data.ocupado ? 'Ya se está revisando, espera un momento.' : `Revisado: ${r.data.respondidos} comentario(s) respondido(s).`) : (r.data.error || 'Error')); await cargarMeta(kEmpresa); return pintar(); }
+  if (accion === 'm-auto' || accion === 'm-privado' || accion === 'm-quitar') {
+    if (accion === 'm-quitar' && !confirm('¿Quitar esta cuenta? Deja de responder sus comentarios (se puede volver a conectar).')) return;
+    const cuerpo = { empresa_id: Number(kEmpresa), id: Number(id) };
+    if (accion === 'm-auto') cuerpo.automatico = t.dataset.v === '1';
+    if (accion === 'm-privado') cuerpo.privado = t.dataset.v === '1';
+    if (accion === 'm-quitar') cuerpo.quitar = true;
+    const r = await api('/api/oficina/meta/cuenta', cuerpo);
+    if (!r.ok) return aviso(r.data.error || 'Error');
+    await cargarMeta(kEmpresa); return pintar();
+  }
   if (accion === 'r-diag') return cargarDiagnostico(Number(t.dataset.dias));
   if (accion === 'r-copiar') { try { await navigator.clipboard.writeText(document.getElementById('rAviso').textContent); aviso('Dirección copiada. Pégala en Chatwoot → Webhooks.'); } catch (e) { aviso('No se pudo copiar.'); } return; }
   if (accion === 'r-crear-equipo') { const r = await api('/api/oficina/redes/equipo', { empresa_id: kEmpresa, sede: t.dataset.sede }); if (!r.ok) return aviso(r.data.error || 'Error'); await probarRedes(); await cargarConocimiento(); aviso('Equipo creado en Chatwoot.'); return pintar(); }
@@ -4609,7 +4694,15 @@ document.addEventListener('dragover', e => { if (EDITANDO_ADM && e.target.closes
   let inicial = 'inicio';
   try { inicial = localStorage.getItem('oficinaVista') || 'inicio'; } catch (e) {}
   const pedida = new URLSearchParams(location.search).get('ir'); if (pedida) inicial = pedida;
+  // Vuelta de «Conectar Facebook e Instagram»: abre Redes de esa empresa y muestra el resultado.
+  const vueltaMeta = new URLSearchParams(location.search).get('meta'), empMeta = new URLSearchParams(location.search).get('empresa');
+  if (vueltaMeta && empMeta) { kEmpresa = empMeta; try { localStorage.setItem('oficinaEmpresaK', empMeta); } catch (e) {} }
   await ir(['inicio', 'negocios', 'clientes', 'gastos', 'calendario', 'chat', 'enlaces', 'conocimiento', 'redes', 'respaldos', 'empresas', 'herramientas'].includes(inicial) && puedeSec(inicial) ? inicial : primeraSec());
+  if (vueltaMeta) {
+    history.replaceState(null, '', '/oficina');
+    if (vueltaMeta === 'elegir') formElegirMeta();
+    else if (vueltaMeta.startsWith('error:')) aviso('Facebook: ' + vueltaMeta.slice(6));
+  }
   if (puedeSec('chat')) cargarChatContactos();
   // Se mantiene al día solo: lo de la pantalla cada minuto, el chat cada pocos segundos.
   setInterval(async () => {
