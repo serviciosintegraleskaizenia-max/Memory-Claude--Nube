@@ -111,6 +111,8 @@ Página de prueba: Kaizen Consulting (id 1263788503473729), publicación 1263788
 - Configuración de la app (Configuración → Básica): URL de política de privacidad, condiciones, instrucciones/URL de eliminación de datos, icono, categoría, correo de contacto (revisar captura).
 - Detalle técnico: los comentarios se leen consultando a Meta cada 1–2 min (no por webhook), así el webhook de mensajes queda para Chatwoot y no se pisan.
 
+**WhatsApp y «Human Agent» (pregunta del dueño, 30 nov):** en WhatsApp no existe Human Agent. Regla de WhatsApp: 24 h para responder libre desde el último mensaje del cliente; después solo con **plantillas aprobadas** (las cobra Meta). Solución: plantilla de «retomar conversación» (utilidad) por empresa y botón en la bandeja para enviarla cuando pasaron las 24 h; cuando el cliente responde, se abren otras 24 h. Chatwoot permite enviar plantillas de WhatsApp. Se hace en la Fase D junto con las demás plantillas.
+
 **Chat de páginas web: no es de Meta.** Es el canal «Website» de Chatwoot (cuadro de chat en la web) con la misma IA; funciona hoy sin aprobación. Sitios: pexsolutionscr.com, web de Somos Viajes, web de Kaizen. Falta saber con qué está hecha cada web para pegar el código del chat.
 
 **Más ideas propuestas:** recordatorios por WhatsApp (confirmación de reserva, recordatorio del traslado el día antes, hora de recogida) con plantillas; encuesta después del servicio y pedido de reseña; enlace de pago por WhatsApp; menciones y respuestas a historias de Instagram (llegan como mensajes); TikTok (en paralelo).
