@@ -234,6 +234,37 @@ module.exports = function crearMetaSocial({ client, config, registrar, A, conoci
     } finally { revisando = false; }
   }
 
+  // ---------- Vuelta de Facebook (/api/oficina/meta/volver) ----------
+  // Se atiende SIN la sesión: la cookie de Oficina es SameSite=Strict y el navegador no la manda cuando se llega desde
+  // facebook.com. Se valida con el «state» firmado (empresa + usuario + hora, vence en 30 min) y se responde con una
+  // página que vuelve a Oficina desde aquí mismo (así la cookie sí viaja y la sesión sigue abierta).
+  async function vuelta(req, res) {
+    const q = new URL(req.url, 'http://x').searchParams;
+    const d = leerFirma(q.get('state'));
+    const volverA = msg => {
+      const destino = '/oficina?ir=redes&meta=' + encodeURIComponent(msg) + (d ? '&empresa=' + Number(d.e) : '');
+      const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${destino.replace(/"/g, '&quot;')}"><title>Volviendo a Oficina…</title></head>` +
+        `<body style="font-family:system-ui,sans-serif;padding:40px;color:#334155">Volviendo a Oficina… <a href="${destino.replace(/"/g, '&quot;')}">Si no pasa nada, haz clic aquí</a>.</body></html>`;
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+      res.end(html);
+    };
+    if (!d) return volverA('error:El enlace venció o no es válido. Vuelve a presionar «Conectar Facebook e Instagram».');
+    if (q.get('error')) return volverA('error:' + (q.get('error_description') || 'Se canceló la conexión con Facebook.'));
+    try {
+      const appId = await ajuste('app_id'), secreto = await A.secretoAppMeta();
+      const corto = await graph('GET', 'oauth/access_token', { client_id: appId, client_secret: secreto, redirect_uri: await direccionVuelta(req), code: q.get('code') });
+      const largo = await graph('GET', 'oauth/access_token', { grant_type: 'fb_exchange_token', client_id: appId, client_secret: secreto, fb_exchange_token: corto.access_token });
+      const paginas = await graph('GET', 'me/accounts', { fields: 'id,name,access_token,instagram_business_account{id,username}', limit: 100 }, largo.access_token || corto.access_token);
+      const lista = (paginas.data || []).map(p => ({ id: p.id, nombre: p.name, token: p.access_token,
+        instagram: p.instagram_business_account ? { id: p.instagram_business_account.id, usuario: p.instagram_business_account.username || '' } : null }));
+      if (!lista.length) return volverA('error:Facebook no devolvió ninguna página. Revisa que seas administrador de la página y que la hayas marcado al conectar.');
+      await client.query(`INSERT INTO meta_disponibles (empresa_id, usuario, datos, creado) VALUES ($1, $2, $3, NOW())
+        ON CONFLICT (empresa_id) DO UPDATE SET usuario = EXCLUDED.usuario, datos = EXCLUDED.datos, creado = NOW()`, [Number(d.e), String(d.u), A.cifrarAuto(JSON.stringify(lista))]);
+      await registrar({ usuario: String(d.u), nombre: String(d.u) }, 'meta_vuelta', 'meta', Number(d.e), '', '', lista.length + ' página(s) devueltas por Facebook').catch(() => {});
+      return volverA('elegir');
+    } catch (e) { return volverA('error:' + e.message); }
+  }
+
   // ---------- Rutas de Oficina (/api/oficina/meta/...) ----------
   async function manejarOficina(req, res, url, u, { json, leerCuerpo }) {
     const q = new URL(req.url, 'http://x').searchParams;
@@ -264,24 +295,6 @@ module.exports = function crearMetaSocial({ client, config, registrar, A, conoci
         const p = new URLSearchParams({ client_id: appId, redirect_uri: await direccionVuelta(req), state: firmar({ e: empresaId, u: u.usuario, t: Date.now() }), response_type: 'code' });
         if (configId) p.set('config_id', configId); else p.set('scope', PERMISOS.join(','));
         return json(res, 200, { url: `${DIALOGO()}/${VERSION}/dialog/oauth?${p.toString()}` });
-      }
-      if (req.method === 'GET' && url === '/api/oficina/meta/volver') {
-        const d = leerFirma(q.get('state'));
-        const volverA = (msg) => { res.writeHead(302, { Location: '/oficina?ir=redes&meta=' + encodeURIComponent(msg) + (d ? '&empresa=' + d.e : '') }); res.end(); };
-        if (!d || d.u !== u.usuario) return volverA('error:El enlace venció o no es tuyo. Vuelve a presionar Conectar.');
-        if (q.get('error')) return volverA('error:' + (q.get('error_description') || 'Se canceló la conexión con Facebook.'));
-        const appId = await ajuste('app_id'), secreto = await A.secretoAppMeta();
-        try {
-          const corto = await graph('GET', 'oauth/access_token', { client_id: appId, client_secret: secreto, redirect_uri: await direccionVuelta(req), code: q.get('code') });
-          const largo = await graph('GET', 'oauth/access_token', { grant_type: 'fb_exchange_token', client_id: appId, client_secret: secreto, fb_exchange_token: corto.access_token });
-          const paginas = await graph('GET', 'me/accounts', { fields: 'id,name,access_token,instagram_business_account{id,username}', limit: 100 }, largo.access_token || corto.access_token);
-          const lista = (paginas.data || []).map(p => ({ id: p.id, nombre: p.name, token: p.access_token,
-            instagram: p.instagram_business_account ? { id: p.instagram_business_account.id, usuario: p.instagram_business_account.username || '' } : null }));
-          if (!lista.length) return volverA('error:Facebook no devolvió ninguna página. Revisa que seas administrador de la página y que la hayas marcado al conectar.');
-          await client.query(`INSERT INTO meta_disponibles (empresa_id, usuario, datos, creado) VALUES ($1, $2, $3, NOW())
-            ON CONFLICT (empresa_id) DO UPDATE SET usuario = EXCLUDED.usuario, datos = EXCLUDED.datos, creado = NOW()`, [d.e, u.usuario, A.cifrarAuto(JSON.stringify(lista))]);
-          return volverA('elegir');
-        } catch (e) { return volverA('error:' + e.message); }
       }
       if (req.method === 'POST' && url === '/api/oficina/meta/elegir') {
         const fila = (await client.query('SELECT * FROM meta_disponibles WHERE empresa_id = $1', [empresaId])).rows[0];
@@ -324,5 +337,5 @@ module.exports = function crearMetaSocial({ client, config, registrar, A, conoci
     }
   }
 
-  return { activo, preparar, manejarOficina, revisarTodo, _probar: { pideAlgo, firmar, leerFirma } };
+  return { activo, preparar, manejarOficina, vuelta, revisarTodo, _probar: { pideAlgo, firmar, leerFirma } };
 };

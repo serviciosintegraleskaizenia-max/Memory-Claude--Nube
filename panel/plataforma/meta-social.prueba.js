@@ -87,12 +87,16 @@ http.createServer((req, res) => { let b = ''; req.on('data', d => b += d); req.o
   ok('el botón lleva al inicio de sesión de Facebook con la app, la vuelta y los permisos', enlace.pathname === '/v27.0/dialog/oauth' && enlace.searchParams.get('client_id') === '3276465299213121'
     && enlace.searchParams.get('redirect_uri') === 'https://oficina.prueba/api/oficina/meta/volver' && /pages_manage_engagement/.test(enlace.searchParams.get('scope')) && /instagram_manage_comments/.test(enlace.searchParams.get('scope')), r.d.url);
   const estadoFirmado = enlace.searchParams.get('state');
-  r = await llamar(socio, 'GET', '/api/oficina/meta/volver?code=abc&state=' + encodeURIComponent(estadoFirmado));
-  ok('si vuelve otra persona con el enlace: no conecta', r.code === 302 && /meta=error/.test(r.headers.Location));
-  r = await llamar(prog, 'GET', '/api/oficina/meta/volver?code=abc&state=' + encodeURIComponent(estadoFirmado.slice(0, -2) + 'xx'));
-  ok('enlace alterado: no conecta', r.code === 302 && /meta=error/.test(r.headers.Location));
-  r = await llamar(prog, 'GET', '/api/oficina/meta/volver?code=abc&state=' + encodeURIComponent(estadoFirmado));
-  ok('vuelta correcta: vuelve a Oficina → Redes para elegir páginas', r.code === 302 && r.headers.Location === '/oficina?ir=redes&meta=elegir&empresa=8', r.headers);
+  // La vuelta de Facebook llega SIN sesión (cookie SameSite=Strict): se valida con el enlace firmado.
+  const vueltaSinSesion = async ruta => { const out = {}; await m.vuelta({ method: 'GET', url: ruta, headers: { host: 'oficina.prueba', 'x-forwarded-proto': 'https' } },
+    { writeHead: (c, h) => { out.code = c; out.headers = h; }, end: x => { out.html = String(x || ''); } }); return out; };
+  r = await vueltaSinSesion('/api/oficina/meta/volver?code=abc&state=' + encodeURIComponent(estadoFirmado.slice(0, -2) + 'xx'));
+  ok('enlace alterado: no conecta (vuelve a Oficina con el error)', r.code === 200 && /meta=error/.test(r.html) && !llamadas.some(x => x.ruta === 'oauth/access_token'));
+  r = await vueltaSinSesion('/api/oficina/meta/volver?error=access_denied&error_description=Cancelado&state=' + encodeURIComponent(estadoFirmado));
+  ok('si la persona cancela en Facebook: vuelve con el aviso', /meta=error%3ACancelado/.test(r.html), r.html.slice(0, 160));
+  r = await vueltaSinSesion('/api/oficina/meta/volver?code=abc&state=' + encodeURIComponent(estadoFirmado));
+  ok('vuelta correcta SIN sesión: página que regresa a Oficina → Redes para elegir', r.code === 200 && /http-equiv="refresh" content="0;url=\/oficina\?ir=redes&meta=elegir&empresa=8"/.test(r.html) && r.headers['Cache-Control'] === 'no-store', r.html.slice(0, 200));
+  ok('queda anotado quién conectó (el usuario del enlace firmado)', (await client.query('SELECT usuario FROM meta_disponibles WHERE empresa_id = 8')).rows[0].usuario === 'kaizen');
   const canje = llamadas.filter(x => x.ruta === 'oauth/access_token');
   ok('cambia el código por un token largo, usando la clave secreta guardada', canje.length === 2 && canje[0].params.client_secret === 'SECRETO-APP' && canje[1].params.grant_type === 'fb_exchange_token');
   const guardado = (await client.query('SELECT datos FROM meta_disponibles WHERE empresa_id = 8')).rows[0].datos;

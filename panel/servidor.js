@@ -1984,6 +1984,8 @@ http.createServer(async (req, res) => {
     if (url.startsWith('/api/conocimiento/')) {
       return oficina.conocimiento.manejarPublico(req, res, url, { json, leerCuerpo });
     }
+    // Vuelta de Facebook al conectar páginas (Oficina → Redes): sin sesión, la valida el enlace firmado.
+    if (oficina.activo && req.method === 'GET' && url === '/api/oficina/meta/volver') return oficina.metaVuelta(req, res);
 
     let u = await usuarioDeSesion(req);
     // /api/app/*: la app del celular (asesores con su sesión, choferes con su código y PIN). Solo chat, latido, avisos y perfil.

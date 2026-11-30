@@ -163,3 +163,4 @@ Página de prueba: Kaizen Consulting (id 1263788503473729), publicación 1263788
 - Reporte: me gusta y comentarios por publicación y totales de 7 y 30 días.
 - Tablas: meta_ajustes, meta_disponibles (páginas devueltas, cifradas), meta_cuentas (token de página cifrado), meta_comentarios, meta_publicaciones. Todo en la auditoría.
 - Probado con Meta e IA simulados: 37/37.
+- **Arreglo 30 nov (primer intento real del dueño):** al volver de Facebook salía «Sesión expirada». Causa: la cookie de Oficina es `SameSite=Strict` y el navegador no la manda cuando se llega desde facebook.com. Solución: `/api/oficina/meta/volver` se atiende sin sesión en `servidor.js` (antes de leer la sesión), validado con el state firmado (HMAC, 30 min), y responde una página que vuelve a `/oficina?ir=redes&meta=elegir&empresa=…` (esa segunda navegación ya lleva la cookie). Comprobado con Chromium: `/volver` sin cookie, `/oficina` con cookie. Prueba 38/38.

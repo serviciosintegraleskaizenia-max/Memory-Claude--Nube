@@ -1161,6 +1161,9 @@ module.exports = function crearOficina({ client, config, registrar, central }) {
     return { leerCuerpo: leer, filtrar };
   }
 
+  // Vuelta de Facebook al conectar páginas: se atiende sin sesión (la valida el enlace firmado), ver meta-social.js.
+  const metaVuelta = (req, res) => metaSocial.vuelta(req, res);
+
   async function manejar(req, res, url, u, { json, leerCuerpo, permisos = {} }) {
     if (!activo) return json(res, 404, { error: 'La Oficina solo existe en el panel central.' });
     if (!u) return json(res, 401, { error: 'Sin sesión' });
@@ -2278,5 +2281,5 @@ module.exports = function crearOficina({ client, config, registrar, central }) {
     return res.end(fila.html);
   }
 
-  return { activo, preparar, manejar, conocimiento, redes, apps, servirReciboPublico };
+  return { activo, preparar, manejar, conocimiento, redes, apps, servirReciboPublico, metaVuelta };
 };
