@@ -92,6 +92,35 @@ Página de prueba: Kaizen Consulting (id 1263788503473729), publicación 1263788
 - Aprendido: después de «Generate Access Token» el explorador vuelve al token de usuario; hay que elegir de nuevo la página en «Usuario o página» (si no: error 190 «se necesita un token de acceso a la nueva experiencia de las páginas»).
 - Meta tarda hasta 24 h en marcar «Test completado». Falta: Instagram (con el módulo «Conectar Instagram» de Zentralia), luego videos y envío de la 2.ª solicitud.
 
+## Revisión completa y alcance final (30 nov) · el dueño quiere el sistema completo
+**Decisiones:** además de mensajes y comentarios: **anuncios → clientes al CRM**, **catálogo en WhatsApp e Instagram**, **reporte de anuncios en Oficina**, **Human Agent** (sí) y **chat de las páginas web**.
+
+**Estado de las pruebas en Meta (Revisión → Tests):**
+- WhatsApp: Test completado; revisión enviada el 26 nov (3 permisos), respuesta estimada ~16 dic.
+- Administra todo en tu página (comentarios): Test completado.
+- Messenger: completadas pages_manage_metadata, pages_read_engagement, pages_messaging, business_management. Faltan: instagram_basic (1 requerida), ads_management (1 requerida), Human Agent (0), instagram_manage_messages (0).
+- Instagram, anuncios (3) y catálogo: en curso (sin pruebas).
+
+**Lo que falta, por canal:**
+- Facebook: prueba de Human Agent (mensaje con etiqueta HUMAN_AGENT, después de que el dueño escriba a la página).
+- Instagram: cuenta profesional vinculada a la página; pruebas en el explorador (instagram_basic, instagram_manage_messages); módulo «Conectar Instagram» para los instagram_business_* (login de Instagram) y comentarios.
+- WhatsApp (al aprobar): configuración del registro integrado (inicio de sesión con Facebook para empresas → ID de configuración) en Chatwoot Super Admin; coexistencia por número; método de pago en WhatsApp Manager (Meta cobra las plantillas); nombre visible aprobado por número; perfil de empresa; plantillas.
+- Anuncios → CRM: formularios de clientes potenciales; permisos que pide Meta para leerlos (leads_retrieval y relacionados, confirmar en el panel); prueba con la herramienta de pruebas de anuncios de clientes potenciales; los contactos entran al CRM y la IA les escribe.
+- Catálogo: catalog_management; conectar el catálogo a WhatsApp e Instagram (verificar que tours/servicios se permitan en Instagram Shopping; en WhatsApp el catálogo admite productos y servicios).
+- Reporte de anuncios: ads_read (gasto, mensajes y clientes por anuncio y empresa) en Oficina.
+- Configuración de la app (Configuración → Básica): URL de política de privacidad, condiciones, instrucciones/URL de eliminación de datos, icono, categoría, correo de contacto (revisar captura).
+- Detalle técnico: los comentarios se leen consultando a Meta cada 1–2 min (no por webhook), así el webhook de mensajes queda para Chatwoot y no se pisan.
+
+**Chat de páginas web: no es de Meta.** Es el canal «Website» de Chatwoot (cuadro de chat en la web) con la misma IA; funciona hoy sin aprobación. Sitios: pexsolutionscr.com, web de Somos Viajes, web de Kaizen. Falta saber con qué está hecha cada web para pegar el código del chat.
+
+**Más ideas propuestas:** recordatorios por WhatsApp (confirmación de reserva, recordatorio del traslado el día antes, hora de recogida) con plantillas; encuesta después del servicio y pedido de reseña; enlace de pago por WhatsApp; menciones y respuestas a historias de Instagram (llegan como mensajes); TikTok (en paralelo).
+
+**Orden de trabajo:**
+- Fase A (ya, sin Meta): chat web en Chatwoot; cuentas y asesores en Chatwoot; módulo Conectar Facebook e Instagram + comentarios (probado con Kaizen en modo desarrollo); pruebas de Human Agent e Instagram.
+- Fase B: videos y 2.ª solicitud (mensajes + comentarios + Human Agent de Facebook e Instagram).
+- Fase C: programar anuncios → CRM, catálogo y reporte de anuncios; pruebas; 3.ª solicitud.
+- Fase D (al aprobar WhatsApp): números con coexistencia, plantillas y recordatorios.
+
 ## Pendientes de confirmar con el dueño
 - Lista de números de WhatsApp por sede y quién tiene el celular de cada uno.
 - ~~Si Kaizen IA ya completó la verificación de empresa en Meta.~~ **Confirmado 29 nov:** app Zentralia WB → Revisión → Verificación: «Kaizen Consulting · Verificado» (captura del dueño). La app sigue «Sin publicar»; falta la Revisión de la aplicación (permisos) y publicarla (modo Live).
