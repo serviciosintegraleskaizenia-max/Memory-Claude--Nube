@@ -9,7 +9,7 @@ Creada el 30 nov a pedido del dueño («dame una lista de qué falta y vamos pas
 - [x] Pruebas en el explorador del 30 nov (Meta tarda hasta 24 h en mostrarlas): Facebook (6 permisos), Instagram (instagram_basic, instagram_manage_messages), Human Agent, ads_management, ads_read, pages_manage_ads, leads_retrieval, catalog_management.
 
 ## Pendiente, en orden
-1. [ ] **Dueño, hoy · explorador:** prueba de `instagram_content_publish` (solo consulta el límite, no publica).
+1. [x] **Dueño, hoy · explorador:** prueba de `instagram_content_publish` (30 nov: quota_usage 0 ✅) (solo consulta el límite, no publica).
 2. [ ] **Dueño, hoy · explorador:** prueba de `instagram_manage_comments` (listar publicaciones y leer comentarios de una).
 3. [ ] **Dueño, mañana 1 dic:** capturas de Revisión → Tests (todos los casos de uso) para confirmar que las pruebas del 30 nov quedaron «Completada».
 4. [ ] **Claude · programar:** módulo «Conectar Facebook e Instagram» en Zentralia + comentarios automáticos (IA, respuesta pública + privada) + reporte de me gusta. Al conectar el Instagram de Kaizen salen las pruebas de instagram_business_basic, instagram_business_manage_messages e instagram_business_manage_comments.
