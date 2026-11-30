@@ -29,6 +29,7 @@ Creada el 30 nov a pedido del dueño («dame una lista de qué falta y vamos pas
 10. [ ] **Al aprobarse WhatsApp (~16 dic):** conectar los números de Somos Viajes con coexistencia, método de pago en WhatsApp Manager, plantillas (retomar después de 24 h, recordatorios, encuestas, enlace de pago).
 
 ## Pendientes que salieron en el camino
+- [ ] **Bandeja Zentralia con motor oculto** (decisión 30 nov): todas las conversaciones dentro del panel de cada cliente, Chatwoot escondido como motor. Detalle en PLAN-REDES-SOMOS-VIAJES.md.
 - [ ] Cargar servicios y precios de Kaizen en la Base del asistente (Kaizen Consulting IA), para que la IA conteste precios en comentarios y mensajes.
 - [ ] Probar un comentario en Instagram desde otra cuenta (no la de Kaizen).
 

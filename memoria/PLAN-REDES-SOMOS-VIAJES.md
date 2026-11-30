@@ -164,3 +164,9 @@ Página de prueba: Kaizen Consulting (id 1263788503473729), publicación 1263788
 - Tablas: meta_ajustes, meta_disponibles (páginas devueltas, cifradas), meta_cuentas (token de página cifrado), meta_comentarios, meta_publicaciones. Todo en la auditoría.
 - Probado con Meta e IA simulados: 37/37.
 - **Arreglo 30 nov (primer intento real del dueño):** al volver de Facebook salía «Sesión expirada». Causa: la cookie de Oficina es `SameSite=Strict` y el navegador no la manda cuando se llega desde facebook.com. Solución: `/api/oficina/meta/volver` se atiende sin sesión en `servidor.js` (antes de leer la sesión), validado con el state firmado (HMAC, 30 min), y responde una página que vuelve a `/oficina?ir=redes&meta=elegir&empresa=…` (esa segunda navegación ya lleva la cookie). Comprobado con Chromium: `/volver` sin cookie, `/oficina` con cookie. Prueba 38/38.
+
+
+## Decisión del dueño (30 nov): «Bandeja Zentralia con motor oculto»
+- Pregunta del dueño: ¿por qué Chatwoot si podemos hacer nuestro propio chat como en PEX? Respuesta dada: los pasos de Meta (verificación, permisos, pruebas, revisión) los exige Meta a cualquier programa, propio o Chatwoot; Chatwoot no maneja comentarios (eso lo programamos: meta-social.js); construir la bandeja desde cero (cada red, fotos/audios, 24 h, plantillas, asignación, app de celular con avisos) son meses.
+- **Decisión:** cada cliente ve TODAS sus conversaciones (WhatsApp, Instagram, Facebook, web y TikTok cuando se pueda) **dentro de su panel de Zentralia**, con la marca Zentralia; **nunca entra a Chatwoot**. Chatwoot queda escondido como motor (API). La IA, el entrenamiento, el CRM y la automatización son nuestros. El motor se puede reemplazar después canal por canal sin que el cliente lo note.
+- Esto convierte la «pestaña 💬 Mensajes» en la bandeja principal de cada cliente (panel del cliente tipo PEX y panel de empresa tipo Somos Viajes). Se programa después de lo de Meta, según prioridades del dueño.
