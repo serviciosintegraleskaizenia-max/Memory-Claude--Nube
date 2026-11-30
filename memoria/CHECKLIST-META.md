@@ -14,7 +14,7 @@ Creada el 30 nov a pedido del dueño («dame una lista de qué falta y vamos pas
 3. [ ] **Dueño, mañana 1 dic:** capturas de Revisión → Tests (todos los casos de uso) para confirmar que las pruebas del 30 nov quedaron «Completada».
 4. [x] **Claude · programar:** módulo «Facebook e Instagram · comentarios automáticos» en Oficina → Redes sociales (30 nov). Probado con Meta simulado: 37/37 (`panel/plataforma/meta-social.prueba.js`). Usa el inicio de sesión de **Facebook** (permisos de páginas + instagram_basic/manage_comments/manage_messages, ya probados). Los `instagram_business_*` NO salen de aquí: salen al conectar Instagram en Chatwoot (paso 4c).
    - 4a. [x] **Dueño:** instalar el paquete (30 nov, con el arreglo de la vuelta de Facebook).
-   - 4b. [~] (30 nov: ajustes guardados, dirección de vuelta registrada en Meta, página Kaizen Consulting + @kaizenconsultor.ia conectadas; falta probar con un comentario real) **Dueño con guía:** Oficina → Redes sociales → ⚙️ Ajustes de Meta: identificador de la app 3276465299213121; copiar la «Dirección de vuelta» en Meta → Inicio de sesión con Facebook → URI de redireccionamiento de OAuth válidos. Luego «Conectar Facebook e Instagram» con la empresa Kaizen y elegir la página Kaizen Consulting. Probar comentando una publicación.
+   - 4b. [x] (30 nov: ajustes, dirección de vuelta en Meta, Kaizen Consulting + @kaizenconsultor.ia conectadas; **prueba real OK**: comentario «¿cuánto cuesta automatizar mi WhatsApp?» → respuesta pública + privada, ✅. La IA no dio precio porque la base de Kaizen no tiene servicios/precios: cargar el documento de servicios) **Dueño con guía:** Oficina → Redes sociales → ⚙️ Ajustes de Meta: identificador de la app 3276465299213121; copiar la «Dirección de vuelta» en Meta → Inicio de sesión con Facebook → URI de redireccionamiento de OAuth válidos. Luego «Conectar Facebook e Instagram» con la empresa Kaizen y elegir la página Kaizen Consulting. Probar comentando una publicación.
    - 4c. [ ] **Juntos:** conectar el Instagram de Kaizen en Chatwoot (login de Instagram: App ID y secreto de Instagram en Super Admin) → pruebas de instagram_business_basic, instagram_business_manage_messages, instagram_business_manage_comments.
 5. [ ] **Claude · programar + dueño probar:** módulo de anuncios (crear anuncios, reglas automáticas, impulsar publicaciones, reporte semanal, clientes potenciales → CRM) funcionando con la cuenta «Marketing Kaizen Consulting». Cumple las 500 llamadas en 15 días (Marketing API Access Tier).
 6. [ ] **Dueño con guía:** agregar a la revisión los permisos de mensajes, comentarios, Human Agent e Instagram (lista exacta en PLAN-REDES-SOMOS-VIAJES.md). Sin enviar todavía.
@@ -22,6 +22,10 @@ Creada el 30 nov a pedido del dueño («dame una lista de qué falta y vamos pas
 8. [ ] **Dueño:** enviar la 2.ª solicitud (mensajes, comentarios, Human Agent, Instagram).
 9. [ ] **Dueño:** enviar la 3.ª solicitud (anuncios, clientes potenciales, catálogo) cuando se cumplan las 500 llamadas.
 10. [ ] **Al aprobarse WhatsApp (~16 dic):** conectar los números de Somos Viajes con coexistencia, método de pago en WhatsApp Manager, plantillas (retomar después de 24 h, recordatorios, encuestas, enlace de pago).
+
+## Pendientes que salieron en el camino
+- [ ] Cargar servicios y precios de Kaizen en la Base del asistente (Kaizen Consulting IA), para que la IA conteste precios en comentarios y mensajes.
+- [ ] Probar un comentario en Instagram desde otra cuenta (no la de Kaizen).
 
 ## Al final (recordárselo al dueño)
 - Chat de las páginas web (Chatwoot Website) y TikTok.
