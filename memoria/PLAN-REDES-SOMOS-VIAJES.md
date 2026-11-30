@@ -83,6 +83,15 @@ Zentralia is a customer-service inbox used by tourism businesses (tour operators
 **pages_manage_engagement:** Used to post the business's public reply under a customer's comment on its own Page posts.
 **pages_read_engagement:** Used to read the Page's posts and reaction/comment counts to show the business a simple report of likes and comments per post.
 
+## Pruebas de Facebook hechas en el explorador de la API Graph (29-30 nov) · las 6 bien
+Página de prueba: Kaizen Consulting (id 1263788503473729), publicación 1263788503473729_122134277217393586.
+- me/accounts (pages_show_list) ✅ · datos de la página (pages_read_engagement) ✅ · conversaciones (pages_messaging) ✅
+- POST subscribed_apps con subscribed_fields=feed,messages (pages_manage_metadata) → success: true ✅
+- GET comentarios de la publicación (pages_read_user_content) → salió el comentario del dueño ✅
+- POST respuesta al comentario (pages_manage_engagement) → id 122134277217393586_1657132806208471 ✅
+- Aprendido: después de «Generate Access Token» el explorador vuelve al token de usuario; hay que elegir de nuevo la página en «Usuario o página» (si no: error 190 «se necesita un token de acceso a la nueva experiencia de las páginas»).
+- Meta tarda hasta 24 h en marcar «Test completado». Falta: Instagram (con el módulo «Conectar Instagram» de Zentralia), luego videos y envío de la 2.ª solicitud.
+
 ## Pendientes de confirmar con el dueño
 - Lista de números de WhatsApp por sede y quién tiene el celular de cada uno.
 - ~~Si Kaizen IA ya completó la verificación de empresa en Meta.~~ **Confirmado 29 nov:** app Zentralia WB → Revisión → Verificación: «Kaizen Consulting · Verificado» (captura del dueño). La app sigue «Sin publicar»; falta la Revisión de la aplicación (permisos) y publicarla (modo Live).
