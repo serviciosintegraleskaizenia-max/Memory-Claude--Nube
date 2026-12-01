@@ -1,0 +1,155 @@
+# Plan maestro de pendientes (1 dic) — Meta, Redes sociales y WhatsApp
+
+Pedido del dueño (1 dic): «planifícame toda la lista completita, todo lo pendiente; dime todo lo que puedes hacer tú,
+hazme un repositorio de todo eso, un paquete unificado de lo que puedes hacer tú, y después el trabajo conjunto. Sepáralo.»
+
+Este archivo es **la lista única** del trabajo que falta. Se marca `[x]` cada cosa terminada.
+El detalle de Meta (historial, capturas, hallazgos) sigue en `CHECKLIST-META.md`.
+
+---
+
+## 0. Decisiones del dueño (1 dic)
+- **Los clientes no inician sesión ni pulsan nada.** Dan **acceso de socio** a Kaizen Consulting (página, Instagram,
+  cuenta publicitaria, catálogo) y **Christian conecta todo** desde Oficina y Chatwoot.
+- **Instagram por el inicio de sesión unificado** (con el ID de la app Zentralia WB y la configuración de inicio de sesión
+  con token de usuario del sistema). **Se sacan los `instagram_business_…`** de la lista: no hacen falta.
+- **Chatwoot se actualiza de 4.18.0 a 4.20.2** (el inicio unificado llegó en la 4.20.0).
+- Videos con **modo guía en inglés** dentro de Oficina. **Usuario revisor** de Oficina que solo ve la empresa «Demo de ventas».
+- **2.ª solicitud ya** (mensajes, comentarios, Human Agent, Instagram). **3.ª solicitud** (anuncios, clientes potenciales,
+  catálogo) al llegar a las 500 llamadas.
+- **Catálogo: se programa** (para usarlo en WhatsApp e Instagram y poder pedir `catalog_management`).
+- **Impulsar publicaciones: avisa y espera el OK** del dueño. Nunca gasta solo.
+- **Objetivos nuevos de campaña: Reconocimiento e Interacción** (Ventas no, porque necesita el píxel en cada web).
+- **Entrega: un solo paquete unificado al final**, con cada parte guardada y probada en el repositorio mientras avanzo.
+
+---
+
+## A. Lo que hago yo solo (todo va en el paquete unificado)
+Se programa y se prueba con datos de prueba y con Meta, Chatwoot y WhatsApp simulados. Lo que necesita las cuentas reales
+queda apagado o «listo para activar», y se activa en el bloque B.
+
+### A1. Todo lo de la revisión de Meta (primero)
+- [ ] **Textos en inglés** para cada permiso de la 2.ª y la 3.ª solicitud (para pegar en el formulario de Meta).
+- [ ] **Guion de cada video**, paso a paso, con lo que se dice o se ve en cada pantalla.
+- [ ] **Instrucciones para el revisor** (texto en inglés: dirección de Oficina, usuario de prueba, qué probar).
+- [ ] **Modo guía en inglés en Oficina:** al encenderlo, cada pantalla de Redes sociales muestra cartelitos en inglés
+      («Step 2: the business connects its Facebook Page…») para grabar sin editar.
+- [ ] **Botón «Continuar con Facebook» con la marca de Meta** en Oficina (Meta lo revisa en los videos).
+- [ ] **Guía para los clientes: cómo dar acceso de socio a Kaizen** (en español, para mandársela a cada cliente).
+- [ ] **Guía y comandos para actualizar Chatwoot** a 4.20.2, con copia de seguridad antes y vuelta atrás si falla.
+- [ ] **Guía de configuración de Instagram unificado en Chatwoot** (qué poner en Super Admin y en Meta).
+
+### A2. Anuncios
+- [ ] Objetivos nuevos: **Reconocimiento** e **Interacción** en «➕ Nueva campaña».
+- [ ] **Impulsar publicaciones:** cada hora mira las publicaciones de la empresa; si una rinde mucho en pocas horas
+      (comentarios y me gusta por encima de lo normal), avisa en Oficina: «¿la impulsamos con USD X por N días?».
+      Con un clic se crea el anuncio con esa publicación. Nunca gasta sin el OK.
+- [ ] Más lecturas de la cuenta publicitaria (por ejemplo cada 30 min en vez de cada hora) para llegar antes a las 500
+      llamadas, siempre con lecturas reales que se usan en el reporte.
+
+### A3. Catálogo (tours y servicios)
+- [ ] Oficina → Redes sociales → pestaña o sub-pestaña **Catálogo** por empresa: crear el catálogo en Meta, cargar y editar
+      productos (nombre, descripción, foto, precio, moneda, enlace), ver su estado de revisión en Meta.
+- [ ] Listo para conectarlo a WhatsApp e Instagram cuando Meta apruebe.
+
+### A4. Rediseño de Redes sociales (entregas que faltan)
+- [ ] **Clientes (CRM) por etapas** dentro de Redes sociales: tablero Nuevo → Interesado → Cotizado → Vendido (Cerrado)
+      → Perdido, con el **origen** de cada cliente (anuncio, comentario, mensaje, web, carga manual) y filtros por origen.
+- [ ] **Resumen con «vendidos»:** KPIs (gasto, mensajes, clientes, vendidos, costo por venta), embudo
+      anuncio → mensaje → cliente → vendido, y la lista «Para hacer hoy».
+- [ ] **Reportes completos** (pestaña 📈): anuncios, comentarios y me gusta, clientes por origen y etapa, por semana y mes,
+      con descarga.
+- [ ] **Reporte de anuncios en el panel del cliente** (lo ve la empresa en su panel, no solo Oficina).
+- [ ] **Bandeja con ficha del cliente** («Bandeja Zentralia con motor oculto»): las conversaciones de Chatwoot dentro de
+      Oficina y del panel del cliente, con la ficha al lado (etapa, origen, notas, seguimiento). Se prueba con Chatwoot
+      simulado; con el real se activa en el bloque B.
+
+### A5. WhatsApp listo para el día de la aprobación (todo apagado hasta entonces)
+- [ ] **Plantillas:** textos listos (retomar conversación después de 24 h, confirmación de reserva, recordatorio del día
+      antes, hora de recogida, encuesta y reseña, enlace de pago, reporte semanal) y botón para enviarlas a revisión de
+      Meta desde Oficina.
+- [ ] **Recordatorios automáticos** a partir de las reservas (confirmación, día antes, hora de recogida).
+- [ ] **Encuesta después del servicio** y pedido de reseña.
+- [ ] **Enlace de pago** por WhatsApp.
+- [ ] **Reporte semanal de anuncios por WhatsApp** (por correo ya funciona).
+- [ ] **La IA escribe por WhatsApp a los clientes potenciales** de los formularios (primer mensaje con plantilla).
+- [ ] **Botón «retomar conversación»** en la bandeja cuando pasaron las 24 h.
+
+### A6. Otros
+- [ ] Arreglo del nodo «Limpiar texto» de n8n: lee las lecciones de los asesores desde `127.0.0.1`, que dentro de Docker
+      no llega al panel (código nuevo para pegar).
+- [ ] Texto de **servicios y precios de Kaizen** listo para la Base del asistente (sale de
+      `documentos/Servicios-Kaizen-para-el-asistente.docx`).
+
+---
+
+## B. Lo que hacemos juntos (en este orden)
+1. [ ] **Instalar el paquete unificado** (comando de siempre) y pegar en n8n lo que esté pendiente («Enviar correo» v2,
+       «Limpiar texto»).
+2. [ ] **Actualizar Chatwoot a 4.20.2**: primero el comando que solo mira (dónde está instalado), después el de copia de
+       seguridad + actualización.
+3. [ ] **Revisar los accesos de socio** que ya tienes de los clientes (Oficina → Conectar Facebook e Instagram, sin guardar)
+       y mandarle la guía de acceso de socio a los que falten.
+4. [ ] **En Meta:** quitar de la app lo que no se pide (`instagram_business_…`, `instagram_content_publish`); agregar
+       `https://redes.kaizenia.app/instagram/callback` a las direcciones de vuelta; webhook de Instagram hacia Chatwoot;
+       asignar los activos de los clientes al usuario del sistema de Kaizen.
+5. [ ] **En Chatwoot Super Admin:** Instagram → «Unified Login», ID y clave de la app, ID de la configuración, token de
+       verificación, Human Agent encendido. (Las claves las pones tú, nunca en el chat.)
+6. [ ] **Conectar el Instagram de Kaizen en Chatwoot** con el inicio unificado y probar un mensaje.
+7. [ ] **Mensajes de más de 24 horas** para el video de Human Agent: escribirle a la página de Kaizen y a @kaizenconsultor.ia
+       desde cuentas personales, y no contestarlos hasta grabar.
+8. [ ] **Crear el usuario revisor** en Oficina (solo «Demo de ventas»).
+9. [ ] **Grabar los videos** con el modo guía (Windows: tecla Windows + Alt + R).
+10. [ ] **Llenar y enviar la 2.ª solicitud** (yo te dicto cada campo).
+11. [ ] **Anuncios:** usar el módulo hasta las 500 llamadas con 85 % o más de éxito; resolver el rechazo en «creatividad»
+        (necesito el mensaje completo de Meta o probar con «publicación existente»).
+12. [ ] **Catálogo:** crear el catálogo de Kaizen y un producto de prueba (llamadas de prueba para `catalog_management`).
+13. [ ] **Enviar la 3.ª solicitud** (anuncios, clientes potenciales, catálogo) con sus videos.
+14. [ ] **Cuando aprueben WhatsApp (~16 dic):** conectar los números con coexistencia (el cliente escanea un código con su
+        celular una sola vez), método de pago en WhatsApp Manager, enviar las plantillas a revisión, encender recordatorios,
+        encuestas, enlace de pago y reporte por WhatsApp.
+15. [ ] **Publicar la app** (que deje de estar «en desarrollo») cuando estén aprobados los permisos.
+16. [ ] **Activar la bandeja con ficha** con el Chatwoot real (token de agente guardado cifrado en Oficina).
+17. [ ] Pruebas pendientes: reenviar un correo a tu propio Gmail desde el panel de correo; comentario de Instagram desde otra
+        cuenta; cargar los precios de Kaizen en la Base del asistente.
+18. [ ] **Al final (recordatorio):** chat de las páginas web (Chatwoot «Website») y TikTok.
+
+## C. Lo que depende solo de Meta (esperas)
+- 1.ª solicitud (WhatsApp, `business_management`): enviada el 26 nov, respuesta estimada ~16 dic.
+- 2.ª y 3.ª solicitudes: Meta dice «hasta 20 días» cada una.
+- Contador de 500 llamadas de anuncios: se llena con el uso (iba en «1xx de 500» el 1 dic).
+
+---
+
+## D. Qué se pide y qué no
+**2.ª solicitud** (casos de uso Messenger, «Administra todo en tu página» e Instagram):
+- Facebook: `pages_messaging`, `pages_manage_metadata`, `pages_show_list`, `pages_read_engagement`,
+  `pages_read_user_content`, `pages_manage_engagement`, **Human Agent**.
+- Instagram (por Facebook / unificado): `instagram_basic`, `instagram_manage_messages`, `instagram_manage_comments`.
+- `business_management` (si no queda aprobado en la 1.ª).
+
+**3.ª solicitud** (casos de uso de anuncios y catálogo):
+- `ads_management`, `ads_read`, `pages_manage_ads`, `leads_retrieval`, `catalog_management`, y la función
+  **Ads Management Standard Access** (las 500 llamadas).
+
+**No se pide:** `instagram_business_basic`, `instagram_business_manage_messages`, `instagram_business_manage_comments`,
+`instagram_content_publish` (no publicamos contenido), insights, branded content, marketplace, email, mensajes de marketing,
+page_events.
+
+## E. Videos que hay que grabar (los guiones completos van en el bloque A1)
+| # | Video | Permisos que muestra | Dónde se graba |
+|---|---|---|---|
+| 1 | Conectar la página de Facebook y recibir/contestar un Messenger | pages_show_list, pages_manage_metadata, pages_messaging, business_management | Oficina + Chatwoot |
+| 2 | Contestar un Messenger de más de 24 h | Human Agent | Chatwoot |
+| 3 | Conectar Instagram (unificado) y recibir/contestar un mensaje directo | instagram_basic, instagram_manage_messages | Chatwoot |
+| 4 | Comentario en Facebook → respuesta pública y privada | pages_read_engagement, pages_read_user_content, pages_manage_engagement | Oficina |
+| 5 | Comentario en Instagram → respuesta | instagram_manage_comments | Oficina |
+| 6 | Crear una campaña en pausa con el asistente | ads_management, pages_manage_ads | Oficina |
+| 7 | Reporte de anuncios | ads_read | Oficina |
+| 8 | Cliente potencial del formulario → CRM | leads_retrieval | Oficina |
+| 9 | Crear catálogo y un producto | catalog_management | Oficina |
+
+## F. Ideas guardadas para después
+La lista completa está en `CHECKLIST-META.md` → «Ideas pendientes de Redes sociales». Las que no entran en este plan:
+- Objetivo de campaña **Ventas** (necesita el píxel de Meta en la web de cada empresa).
+- **Menciones y respuestas a historias** de Instagram: llegan solas como mensajes a la bandeja; solo hay que mostrarlas bien.

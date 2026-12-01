@@ -5,9 +5,10 @@ Lo que no está escrito aquí no se recuerda entre sesiones: al terminar cada ta
 
 ## Antes de empezar, leer
 1. `memoria/MEMORIA-PROYECTO.md` — historia y decisiones del proyecto (lo más reciente está al final).
-2. `memoria/CHECKLIST-META.md` — lista única de lo que falta con Meta (WhatsApp, Facebook, Instagram, anuncios), paso a paso.
-3. `memoria/PLAN-REDES-SOMOS-VIAJES.md` — plan de redes, permisos de Meta, pruebas hechas, prioridades y recordatorios.
-4. Según la tarea: `memoria/PLAN-CAJA.md` (caja, recibos, socios), `memoria/PLAN-PANEL-CLIENTE.md` (panel del cliente, PEX), `memoria/INSTALAR-PANEL.md` (cómo se instala en el servidor).
+2. `memoria/PLAN-MAESTRO-PENDIENTES.md` — **lista única de todo lo que falta** (1 dic): lo que hace Claude solo (paquete unificado), lo que se hace juntos y lo que depende de Meta.
+3. `memoria/CHECKLIST-META.md` — lista única de lo que falta con Meta (WhatsApp, Facebook, Instagram, anuncios), paso a paso.
+4. `memoria/PLAN-REDES-SOMOS-VIAJES.md` — plan de redes, permisos de Meta, pruebas hechas, prioridades y recordatorios.
+5. Según la tarea: `memoria/PLAN-CAJA.md` (caja, recibos, socios), `memoria/PLAN-PANEL-CLIENTE.md` (panel del cliente, PEX), `memoria/INSTALAR-PANEL.md` (cómo se instala en el servidor).
 
 ## Cómo trabajar con el dueño (Christian, Kaizen IA)
 - Todo en **español**, sencillo, sin jerga. Pasos numerados y guiados uno por uno; nunca varias tareas mezcladas.
