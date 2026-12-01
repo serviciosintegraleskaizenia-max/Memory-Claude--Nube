@@ -21,6 +21,9 @@ Decisión del dueño (1 dic): **esperar la respuesta de Meta** a la 1.ª solicit
 9. Publicar la app (salir de «en desarrollo»): probablemente necesario para clientes reales; confirmarlo cuando se llegue → paso 11.
 
 ### Instagram: decisión pendiente (si falla lo de Facebook, se hace esto)
+- **1 dic (tarde), decisión del dueño:** Instagram en Chatwoot con **inicio de sesión unificado** (principal) **y además** intentar los `instagram_business_…` (para clientes sin página de Facebook). Videos con «modo guía en inglés» en Oficina; usuario revisor con empresa Demo; 2.ª solicitud ahora, anuncios (3.ª) al llegar a 500 llamadas.
+- **Verificado en el código de Chatwoot (1 dic):** el inicio de sesión unificado existe **desde la versión v4.20.0** (última publicada: v4.20.2). Super Admin → Ajustes de la app → Instagram: «Login method» = `Unified Login (recommended for new Meta apps)`, `INSTAGRAM_UNIFIED_APP_ID` y `INSTAGRAM_UNIFIED_APP_SECRET` (= ID y clave de la app Zentralia WB), `INSTAGRAM_CONFIGURATION_ID` (configuración de inicio de sesión con Facebook para empresas), `INSTAGRAM_VERIFY_TOKEN`, `ENABLE_INSTAGRAM_CHANNEL_HUMAN_AGENT`. Abre `facebook.com/dialog/oauth` con `config_id`, vuelve a `https://redes.kaizenia.app/instagram/callback`, lista las cuentas con `me/assigned_instagram_accounts` (token de usuario del sistema) y suscribe `messages,message_reactions,messaging_seen`. Con «Instagram Login» pide `instagram_business_basic` e `instagram_business_manage_messages`. El método elegido aplica al crear o reconectar bandejas; las existentes siguen como estaban.
+- **Falta saber la versión del Chatwoot del servidor** (comando entregado al dueño). Si es menor que v4.20.0 hay que actualizarlo (con copia de seguridad antes); si es 3.x, ojo: la 4.x necesita Postgres con pgvector.
 - Hay dos caminos con las mismas funciones (mensajes directos, comentarios, publicar):
   - **Por Facebook** (`instagram_basic`, `instagram_manage_messages`, `instagram_manage_comments`, `instagram_content_publish`): el Instagram tiene que estar unido a una página de Facebook. **Ya configurado y probado** (comentarios y publicar con @kaizenconsultor.ia). Kaizen y Somos Viajes tienen página → les sirve.
   - **Por Instagram** (`instagram_business_basic`, `instagram_business_manage_messages`, `instagram_business_manage_comments`): el cliente entra con usuario y clave de Instagram, sin página de Facebook. **No configurado** en la app (falta la configuración con inicio de sesión de Instagram) → no se pueden hacer las pruebas ni pedirlos todavía.
@@ -80,3 +83,27 @@ Decisión del dueño (1 dic): **esperar la respuesta de Meta** a la 1.ª solicit
 - Pruebas: servidor 117/117 (Meta simulado) + recorrido completo en navegador contra Oficina de prueba con Meta simulado. **Sin probar con Meta real.** Sigue pendiente el rechazo de Meta en «creatividad» (falta el mensaje completo).
 - [x] (2 dic) Interruptor tipo Meta en cada campaña, conjunto y anuncio (azul encendida / gris apagada; encender pide confirmar con el gasto diario y la cuenta; apagar inmediato; rechazadas no se tocan) en lugar de los botones Pausar/Activar. Probado en navegador con Meta simulado. Los datos reales de la cuenta de PEX ya se leen (USD 2.96, 6 clientes).
 - [ ] Entrega 2: Clientes (CRM) por etapas con origen · entrega 3: Resumen con «vendidos» · entrega 4: Bandeja con ficha.
+
+## Ideas pendientes de Redes sociales (juntadas el 1 dic a pedido del dueño: «no las consigo, guárdalas»)
+Del rediseño (maquetas del 1 dic; «todo junto son semanas de trabajo, voy por partes»):
+1. **Clientes (CRM) por etapas:** tablero Nuevo → Interesado → Cotizado → Vendido, con el origen de cada cliente (anuncio, comentario, mensaje, web).
+2. **Resumen con «vendidos»:** KPIs, embudo anuncio → mensaje → cliente → venta, y la lista «Para hacer hoy».
+3. **Bandeja con ficha del cliente** = «Bandeja Zentralia con motor oculto»: todas las conversaciones (WhatsApp, Instagram, Facebook, web, TikTok) dentro del panel, con la ficha al lado; Chatwoot escondido como motor.
+4. **Reportes** completos (pestaña 📈) por empresa.
+5. **Impulsar publicaciones solas:** si una publicación tiene muchos comentarios o me gusta en pocas horas, se promociona sola con un tope de presupuesto (no se hizo porque gasta dinero).
+6. Más objetivos de campaña (Reconocimiento, Interacción, Ventas) — el dueño eligió solo 3 por ahora.
+7. Reporte de anuncios visible también en el **panel del cliente** (por ahora solo Oficina).
+Con WhatsApp aprobado:
+8. Reporte semanal de anuncios **por WhatsApp** (por correo ya está).
+9. La IA escribe por WhatsApp a los **clientes potenciales** que llegan de los formularios.
+10. Plantilla «retomar conversación» (después de 24 h) y botón en la bandeja.
+11. Recordatorios por WhatsApp (confirmación de reserva, día antes, hora de recogida).
+12. Encuesta después del servicio y pedido de reseña.
+13. Enlace de pago por WhatsApp.
+14. **Catálogo** en WhatsApp e Instagram (tours y servicios).
+Instagram y otros:
+15. Menciones y respuestas a historias de Instagram (llegan como mensajes).
+16. Cargar servicios y precios de Kaizen en la Base del asistente (para que la IA dé precios).
+17. Probar un comentario de Instagram desde otra cuenta.
+Al final: chat de las páginas web (Chatwoot Website) y TikTok.
+
