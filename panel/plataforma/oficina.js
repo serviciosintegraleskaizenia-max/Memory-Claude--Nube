@@ -176,6 +176,13 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
     await client.query('ALTER TABLE oficina_pagos ADD COLUMN IF NOT EXISTS recibido_usd NUMERIC(12,2)');
     await client.query('ALTER TABLE oficina_pagos ADD COLUMN IF NOT EXISTS plan_id INTEGER');
     await client.query("ALTER TABLE oficina_pagos ADD COLUMN IF NOT EXISTS lineas JSONB NOT NULL DEFAULT '[]'::jsonb");
+    // Abonos (pedido del dueño, 1 dic): el cliente paga una parte; el cobro queda abierto y suma abonos hasta completarse.
+    // Cada abono tiene su recibo (total, abonado, resta y fechas) y entra a la caja en su fecha.
+    await client.query(`CREATE TABLE IF NOT EXISTS oficina_abonos (
+      id SERIAL PRIMARY KEY, pago_id INTEGER NOT NULL REFERENCES oficina_pagos(id) ON DELETE CASCADE, monto NUMERIC(12,2) NOT NULL,
+      fecha DATE NOT NULL, forma TEXT NOT NULL DEFAULT '', referencia TEXT NOT NULL DEFAULT '', comprobante TEXT NOT NULL DEFAULT '',
+      comprobante_nombre TEXT NOT NULL DEFAULT '', recibido_usd NUMERIC(12,2), recibido NUMERIC(12,2), descuentos JSONB NOT NULL DEFAULT '[]'::jsonb,
+      recibo_id INTEGER, usuario TEXT NOT NULL DEFAULT '', creado TIMESTAMPTZ NOT NULL DEFAULT NOW())`);
     // Los gastos que estaban en Kaizen IA son de la plataforma (los usan todos los sistemas). Se pasan una sola vez.
     await client.query("CREATE TABLE IF NOT EXISTS oficina_migraciones (clave TEXT PRIMARY KEY, hecho TIMESTAMPTZ NOT NULL DEFAULT NOW())");
     if (!(await client.query("SELECT 1 FROM oficina_migraciones WHERE clave = 'gastos_plataforma'")).rowCount) {
@@ -432,6 +439,9 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
         concepto TEXT NOT NULL DEFAULT '', monto NUMERIC(12,2) NOT NULL, plan_id INTEGER, empresa_id INTEGER, socio VARCHAR(10) NOT NULL DEFAULT '',
         pago_id INTEGER, recibo_id INTEGER, detalle JSONB NOT NULL DEFAULT '{}'::jsonb, usuario TEXT NOT NULL DEFAULT '', creado TIMESTAMPTZ NOT NULL DEFAULT NOW())`);
       await client.query('CREATE UNIQUE INDEX IF NOT EXISTS caja_mov_pago ON caja_movimientos (pago_id) WHERE pago_id IS NOT NULL');
+      // Cada abono es su propia entrada (con abono_id; el pago_id queda vacío porque un cobro solo tiene una fila con pago_id).
+      await client.query('ALTER TABLE caja_movimientos ADD COLUMN IF NOT EXISTS abono_id INTEGER');
+      await client.query('CREATE UNIQUE INDEX IF NOT EXISTS caja_mov_abono ON caja_movimientos (abono_id) WHERE abono_id IS NOT NULL');
       // De dónde viene cada movimiento (para mantenerlo al día con Creación de sistema y Gastos del negocio).
       await client.query("ALTER TABLE caja_movimientos ADD COLUMN IF NOT EXISTS origen TEXT");
       await client.query('ALTER TABLE caja_movimientos ADD COLUMN IF NOT EXISTS origen_id INTEGER');
@@ -481,10 +491,27 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
       AND NOT EXISTS (SELECT 1 FROM oficina_pagos p WHERE p.id = c.pago_id AND p.pagado_el IS NOT NULL)`, [adm]);
     await client.query(`UPDATE caja_movimientos c SET plan_id = p.plan_id FROM oficina_pagos p
       WHERE c.pago_id = p.id AND c.administracion = $1 AND c.plan_id IS DISTINCT FROM p.plan_id`, [adm]);
+    // Abonos: cada uno entra a la caja en su fecha (y sale si el abono se borra).
+    await client.query(`DELETE FROM caja_movimientos c WHERE c.administracion = $1 AND c.abono_id IS NOT NULL
+      AND NOT EXISTS (SELECT 1 FROM oficina_abonos a WHERE a.id = c.abono_id)`, [adm]);
+    const abonos = (await client.query(`SELECT a.id, CASE WHEN p.moneda = 'US$' THEN a.monto ELSE a.recibido_usd END AS monto, p.concepto, p.empresa_id, p.plan_id, a.recibo_id, a.descuentos,
+        TO_CHAR(a.fecha, 'YYYY-MM-DD') AS f, e.nombre, p.id AS pago_id
+      FROM oficina_abonos a JOIN oficina_pagos p ON p.id = a.pago_id JOIN empresas e ON e.id = p.empresa_id
+      WHERE COALESCE(e.administracion, 'kaizen') = $1 AND (p.moneda = 'US$' OR a.recibido_usd > 0)
+        AND NOT EXISTS (SELECT 1 FROM caja_movimientos c WHERE c.abono_id = a.id) ORDER BY a.fecha, a.id`, [adm])).rows;
+    for (const a of abonos) {
+      await client.query(`INSERT INTO caja_movimientos (administracion, fecha, tipo, concepto, monto, empresa_id, abono_id, recibo_id, plan_id, detalle) VALUES ($1,$2,'entrada',$3,$4,$5,$6,$7,$8,$9)`,
+        [adm, a.f, `Abono · ${a.concepto} · ${a.nombre}`, a.monto, a.empresa_id, a.id, a.recibo_id, a.plan_id, { pago_id: a.pago_id }]);
+      const desc = Array.isArray(a.descuentos) ? a.descuentos : [];
+      const total = Math.round(desc.reduce((t, x) => t + (Number(x.monto) || 0), 0) * 100) / 100;
+      if (total > 0) await client.query(`INSERT INTO caja_movimientos (administracion, fecha, tipo, concepto, monto, empresa_id, detalle) VALUES ($1,$2,'gasto_mensual',$3,$4,$5,$6)`,
+        [adm, a.f, `Descuentos del abono (${desc.map(x => x.nombre).join(', ')}) · ${a.nombre}`, total, a.empresa_id, { origen: 'descuento', abono_id: a.id }]);
+    }
     const pagos = (await client.query(`SELECT p.id, CASE WHEN p.moneda = 'US$' THEN p.monto ELSE p.recibido_usd END AS monto, p.concepto, p.empresa_id, p.descuentos, p.recibo_id, p.plan_id, TO_CHAR(p.pagado_el, 'YYYY-MM-DD') AS f, e.nombre
       FROM oficina_pagos p JOIN empresas e ON e.id = p.empresa_id
       WHERE COALESCE(e.administracion, 'kaizen') = $1 AND p.pagado_el IS NOT NULL AND (p.moneda = 'US$' OR p.recibido_usd > 0)
-        AND NOT EXISTS (SELECT 1 FROM caja_movimientos c WHERE c.pago_id = p.id) ORDER BY p.pagado_el, p.id`, [adm])).rows;
+        AND NOT EXISTS (SELECT 1 FROM caja_movimientos c WHERE c.pago_id = p.id)
+        AND NOT EXISTS (SELECT 1 FROM oficina_abonos a WHERE a.pago_id = p.id) ORDER BY p.pagado_el, p.id`, [adm])).rows;
     for (const p of pagos) {
       await client.query(`INSERT INTO caja_movimientos (administracion, fecha, tipo, concepto, monto, empresa_id, pago_id, recibo_id, plan_id) VALUES ($1,$2,'entrada',$3,$4,$5,$6,$7,$8)`,
         [adm, p.f, `${p.concepto} · ${p.nombre}`, p.monto, p.empresa_id, p.id, p.recibo_id, p.plan_id]);
@@ -677,6 +704,57 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
     return salida;
   }
   // Recibo al cliente de un cobro pagado que todavía no tiene recibo. Devuelve { id, numero }.
+  // Registra un abono de un cobro (o el último, que lo completa). Recibo con total, abonado, resta y fechas.
+  async function registrarAbono({ p, f, u, fecha, metodo, comprobante, nombreC, antes, pagaAhora, json, res }) {
+    const descuentos = (Array.isArray(f.descuentos) ? f.descuentos : []).map(x => ({ nombre: texto(x.nombre, 80) || 'Descuento', monto: monto(x.monto) })).filter(x => x.monto > 0).slice(0, 10);
+    const totalDescuentos = Math.round(descuentos.reduce((t, x) => t + x.monto, 0) * 100) / 100;
+    let recibido = f.recibido === undefined || f.recibido === null || f.recibido === '' ? null : monto(f.recibido);
+    if (recibido === null && descuentos.length) recibido = Math.round((pagaAhora - totalDescuentos) * 100) / 100;
+    if (recibido !== null) {
+      const diferencia = Math.round((pagaAhora - recibido - totalDescuentos) * 100) / 100;
+      if (Math.abs(diferencia) >= 1) return json(res, 400, { error: `No cuadra: el abono es ${pagaAhora}, recibiste ${recibido} y los descuentos suman ${totalDescuentos}. Falta explicar ${diferencia}.` });
+    }
+    const resta = Math.max(0, Math.round((Number(p.monto) - antes - pagaAhora) * 100) / 100);
+    const completo = resta < 0.01;
+    // Fecha límite del saldo: la que se elija (o la del cobro).
+    const venceSaldo = !completo && fechaValida(f.vence_saldo) ? f.vence_saldo : p.vence;
+    const usd = p.moneda === 'US$' ? null : monto(f.recibido_usd);
+    const ab = (await client.query(`INSERT INTO oficina_abonos (pago_id, monto, fecha, forma, referencia, comprobante, comprobante_nombre, recibido_usd, recibido, descuentos, usuario)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11) RETURNING id`,
+      [p.id, pagaAhora, fecha, metodo, texto(f.referencia, 120), comprobante, nombreC, usd, recibido, JSON.stringify(descuentos), u.usuario])).rows[0];
+    const numero = await siguienteNumero(p.administracion);
+    const abono = { total: Number(p.monto), antes, hoy: pagaAhora, abonado: Math.round((antes + pagaAhora) * 100) / 100, resta, fecha, vence_saldo: completo ? '' : venceSaldo, completo };
+    const rec = (await client.query(`INSERT INTO oficina_recibos (administracion, numero, tipo, pago_id, empresa_id, monto, moneda, concepto, metodo, referencia, fecha, detalle)
+      VALUES ($1,$2,'cliente',$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id`,
+      [p.administracion, numero, p.id, p.empresa_id, pagaAhora, p.moneda, `${p.concepto} · ${completo ? 'pago final' : 'abono'}`, metodo, texto(f.referencia, 120), fecha,
+        JSON.stringify({ comprobante_nombre: nombreC, descuentos, recibido, lineas: p.lineas || [], abono })])).rows[0];
+    await client.query('UPDATE oficina_abonos SET recibo_id = $2 WHERE id = $1', [ab.id, rec.id]);
+    if (completo) {
+      const usdTotal = p.moneda === 'US$' ? null : Number((await client.query('SELECT COALESCE(SUM(recibido_usd), 0) AS s FROM oficina_abonos WHERE pago_id = $1', [p.id])).rows[0].s);
+      await client.query('UPDATE oficina_pagos SET pagado_el = $2, forma = $3, comprobante = $4, comprobante_nombre = $5, recibo_id = $6, referencia = $7, recibido_usd = COALESCE($8, recibido_usd) WHERE id = $1',
+        [p.id, fecha, metodo, comprobante, nombreC, rec.id, texto(f.referencia, 120), usdTotal]);
+    } else if (venceSaldo !== p.vence) {
+      await client.query('UPDATE oficina_pagos SET vence = $2 WHERE id = $1', [p.id, venceSaldo]);
+    }
+    // Panel de la empresa: si es la mensualidad, el aviso de pago sigue mientras haya saldo (dice lo que resta); al completarse, se quita.
+    if (p.auto_mes && p.empresa_id) {
+      try {
+        const e = await A.empresa(p.empresa_id);
+        if (completo) {
+          if (e.sin_panel) await client.query(`UPDATE empresas SET cuenta_central = COALESCE(cuenta_central, '{}'::jsonb) ||
+            jsonb_build_object('pagado', GREATEST(COALESCE(cuenta_central->>'pagado', ''), $1::text)) WHERE id = $2`, [p.auto_mes, e.id]);
+          else await A.conEmpresa(e, db => db.query(`UPDATE cuenta SET pagado = CASE WHEN COALESCE(pagado, '') < $1 THEN $1 ELSE pagado END,
+            pago = COALESCE(pago, '{}'::jsonb) - 'resta' - 'abonado', aviso_pago = '', actualizado = NOW() WHERE id = 1`, [p.auto_mes]));
+        } else if (!e.sin_panel) {
+          await A.conEmpresa(e, db => db.query(`UPDATE cuenta SET pago = COALESCE(pago, '{}'::jsonb) || jsonb_build_object('resta', $1::numeric, 'abonado', $2::numeric),
+            aviso_pago = '', actualizado = NOW() WHERE id = 1`, [resta, abono.abonado]));
+        }
+      } catch (err) { /* sin conexión con la empresa: queda anotado aquí igual */ }
+    }
+    await registrar(u, completo ? 'cobro_pagado' : 'cobro_abono', 'pago', p.id, '', fecha, `${p.concepto} · abono ${p.moneda} ${pagaAhora} · resta ${resta}`);
+    return json(res, 200, { ok: true, recibo_id: rec.id, numero, abono: true, resta, completo });
+  }
+
   async function reciboDeCobro(pagoId) {
     const p = (await client.query(`SELECT p.*, TO_CHAR(p.pagado_el, 'YYYY-MM-DD') AS pagado, COALESCE(e.administracion, 'kaizen') AS administracion
       FROM oficina_pagos p LEFT JOIN empresas e ON e.id = p.empresa_id WHERE p.id = $1`, [pagoId])).rows[0];
@@ -770,6 +848,19 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
       FROM oficina_pagos p LEFT JOIN empresas e ON e.id = p.empresa_id
       WHERE p.vence >= $1 OR p.pagado_el IS NULL ORDER BY p.vence DESC, p.id DESC`, [mesMas(mes, -12) + '-01'])).rows
       .map(p => ({ ...p, monto: Number(p.monto), estado: p.pagado_el ? 'pagado' : p.vence < hoy ? 'vencido' : p.vence === hoy ? 'hoy' : 'pendiente' }));
+    // Abonos de cada cobro: lo abonado, lo que resta y la lista (fecha y monto).
+    const abonosDe = new Map();
+    for (const a of (await client.query(`SELECT a.id, a.pago_id, a.monto::float AS monto, TO_CHAR(a.fecha, 'YYYY-MM-DD') AS fecha, a.recibo_id FROM oficina_abonos a
+        WHERE a.pago_id = ANY($1::int[]) ORDER BY a.fecha, a.id`, [pagos.map(p => p.id)])).rows) {
+      if (!abonosDe.has(a.pago_id)) abonosDe.set(a.pago_id, []);
+      abonosDe.get(a.pago_id).push(a);
+    }
+    for (const p of pagos) {
+      p.abonos = abonosDe.get(p.id) || [];
+      p.abonado = Math.round(p.abonos.reduce((t, a) => t + a.monto, 0) * 100) / 100;
+      p.resta = p.pagado_el ? 0 : Math.round((p.monto - p.abonado) * 100) / 100;
+      if (!p.pagado_el && p.abonado > 0) p.parcial = true;
+    }
     const gastos = (await client.query(`SELECT g.*, TO_CHAR(g.fecha, 'YYYY-MM-DD') AS fecha, e.nombre AS empresa
       FROM oficina_gastos g LEFT JOIN empresas e ON e.id = g.empresa_id ORDER BY g.activo DESC, g.categoria, g.nombre`)).rows
       .map(g => ({ ...g, monto: Number(g.monto) }));
@@ -790,9 +881,11 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
     // Totales del mes elegido, por moneda.
     const t = { cobrado: {}, porCobrar: {}, vencido: {}, gastos: {}, gastosFijos: {}, ia: {}, ingresoFijo: {} };
     for (const p of pagos) {
-      if (p.pagado_el && p.pagado_el.slice(0, 7) === mes) sumar(t.cobrado, p.moneda, p.monto);
-      if (!p.pagado_el && p.vence.slice(0, 7) <= mes) sumar(t.porCobrar, p.moneda, p.monto);
-      if (!p.pagado_el && p.vence < hoy) sumar(t.vencido, p.moneda, p.monto);
+      // Con abonos: cada abono cuenta como cobrado en su mes y por cobrar queda solo lo que resta.
+      if (p.abonos.length) { for (const a of p.abonos) if (a.fecha.slice(0, 7) === mes) sumar(t.cobrado, p.moneda, a.monto); }
+      else if (p.pagado_el && p.pagado_el.slice(0, 7) === mes) sumar(t.cobrado, p.moneda, p.monto);
+      if (!p.pagado_el && p.vence.slice(0, 7) <= mes) sumar(t.porCobrar, p.moneda, p.resta);
+      if (!p.pagado_el && p.vence < hoy) sumar(t.vencido, p.moneda, p.resta);
     }
     for (const g of gastos) {
       sumar(t.gastos, g.moneda, gastoDelMes(g, mes));
@@ -1455,6 +1548,13 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
           if (comprobante.length > 2800000) return json(res, 400, { error: 'El comprobante pesa más de 2 MB.' });
         }
         const nombreC = texto(f.comprobante_nombre, 200);
+        // ¿Abono (pagó solo una parte)? Lo abonado antes + este abono; si no completa el cobro, el cobro sigue abierto.
+        const antes = Number((await client.query('SELECT COALESCE(SUM(monto), 0) AS s FROM oficina_abonos WHERE pago_id = $1', [p.id])).rows[0].s);
+        const pendiente = Math.round((Number(p.monto) - antes) * 100) / 100;
+        const pagaAhora = f.abono === undefined || f.abono === null || f.abono === '' ? pendiente : monto(f.abono);
+        if (!(pagaAhora > 0)) return json(res, 400, { error: 'Escribe cuánto pagó el cliente.' });
+        if (pagaAhora > pendiente + 0.009) return json(res, 400, { error: `Es más de lo que falta: el cobro es ${p.monto}${antes ? `, ya abonó ${antes}` : ''} y resta ${pendiente}.` });
+        if (antes > 0 || pagaAhora < pendiente - 0.009) return await registrarAbono({ p, f, u, fecha, metodo, comprobante, nombreC, antes, pagaAhora, json, res });
         // Descuentos opcionales (comisión del banco, PayPal, Payoneer, impuesto). Lo recibido se puede escribir a mano.
         const descuentos = (Array.isArray(f.descuentos) ? f.descuentos : []).map(x => ({ nombre: texto(x.nombre, 80) || 'Descuento', monto: monto(x.monto) })).filter(x => x.monto > 0).slice(0, 10);
         const totalDescuentos = Math.round(descuentos.reduce((t, x) => t + x.monto, 0) * 100) / 100;
@@ -1568,17 +1668,22 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
           if (plan) {
             planes = [plan];
             const delPlan = `(p.plan_id = $2 OR (p.plan_id IS NULL AND p.proyecto_id IS NOT NULL AND p.proyecto_id = $3))`;
-            const pagado = (await client.query(`SELECT COALESCE(SUM(p.monto), 0)::float AS t FROM oficina_pagos p WHERE p.empresa_id = $1 AND ${delPlan} AND p.pagado_el IS NOT NULL AND p.pagado_el <= $4`,
+            // Con abonos: lo pagado suma cada abono hasta la fecha del recibo, y lo pendiente es solo lo que resta.
+            const pagado = (await client.query(`SELECT COALESCE(SUM(p.monto) FILTER (WHERE NOT EXISTS (SELECT 1 FROM oficina_abonos a WHERE a.pago_id = p.id)), 0)::float
+                + COALESCE((SELECT SUM(a.monto) FROM oficina_abonos a JOIN oficina_pagos q ON q.id = a.pago_id WHERE q.empresa_id = $1 AND ${delPlan.replace(/p\./g, 'q.')} AND a.fecha <= $4), 0)::float AS t
+              FROM oficina_pagos p WHERE p.empresa_id = $1 AND ${delPlan} AND p.pagado_el IS NOT NULL AND p.pagado_el <= $4`,
               [r.empresa_id, plan.id, plan.proyecto_id || 0, r.fecha])).rows[0].t;
-            const pendientes = (await client.query(`SELECT p.concepto, p.monto::float AS monto, p.moneda, TO_CHAR(p.vence, 'YYYY-MM-DD') AS vence FROM oficina_pagos p
+            const pendientes = (await client.query(`SELECT p.concepto, (p.monto - COALESCE((SELECT SUM(a.monto) FROM oficina_abonos a WHERE a.pago_id = p.id), 0))::float AS monto, p.moneda, TO_CHAR(p.vence, 'YYYY-MM-DD') AS vence FROM oficina_pagos p
               WHERE p.empresa_id = $1 AND ${delPlan} AND p.pagado_el IS NULL ORDER BY p.vence`, [r.empresa_id, plan.id, plan.proyecto_id || 0])).rows;
             // La próxima mensualidad (se paga por adelantado) se recuerda aunque su cobro todavía no esté creado.
             const yaMensual = pendientes.some(x => /mensual/i.test(x.concepto));
             cuenta = { programa: plan.nombre, pagado, pendientes, mensualidad: plan.activo !== false && plan.mensualidad > 0 && !yaMensual ? { monto: plan.mensualidad, moneda: plan.moneda, dia: plan.dia_cobro } : null };
           } else {
             planes = todos;
-            cuenta = (await client.query(`SELECT COALESCE(SUM(monto) FILTER (WHERE pagado_el IS NOT NULL), 0)::float AS pagado, COALESCE(SUM(monto) FILTER (WHERE pagado_el IS NULL), 0)::float AS pendiente
-              FROM oficina_pagos WHERE empresa_id = $1`, [r.empresa_id])).rows[0];
+            const ab = `COALESCE((SELECT SUM(a.monto) FROM oficina_abonos a WHERE a.pago_id = p.id), 0)`;
+            cuenta = (await client.query(`SELECT COALESCE(SUM(CASE WHEN p.pagado_el IS NOT NULL THEN p.monto ELSE ${ab} END), 0)::float AS pagado,
+                COALESCE(SUM(p.monto - ${ab}) FILTER (WHERE p.pagado_el IS NULL), 0)::float AS pendiente
+              FROM oficina_pagos p WHERE p.empresa_id = $1`, [r.empresa_id])).rows[0];
           }
         }
         const panelCliente = r.tipo === 'cliente' && r.empresa_id ? !!(await slugPanelCliente(r.empresa_id)) : false;

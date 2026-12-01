@@ -136,7 +136,8 @@ module.exports = function crearCuenta({ client, config, avisar, registrar, SISTE
     const nombre = principal ? ((await client.query('SELECT nombre FROM usuarios WHERE usuario = $1', [principal])).rows[0] || {}).nombre : '';
     const empresa = ((await client.query('SELECT nombre FROM empresa_datos WHERE id = 1')).rows[0] || {}).nombre || '';
     const pago = c.pago || {};
-    const monto = pago.monto ? `${pago.moneda || 'US$'} ${pago.monto}` : '';
+    // Si el cliente abonó una parte (Oficina guarda «resta»), el aviso dice lo que falta.
+    const monto = pago.resta > 0 ? `${pago.moneda || 'US$'} ${pago.resta}, saldo pendiente${pago.monto ? ' de ' + (pago.moneda || 'US$') + ' ' + pago.monto : ''}` : pago.monto ? `${pago.moneda || 'US$'} ${pago.monto}` : '';
     const plantilla = (pago.mensajes && pago.mensajes[e.etapa]) || TEXTOS_PAGO[e.etapa];
     return {
       principal,

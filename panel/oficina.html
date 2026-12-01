@@ -1299,7 +1299,7 @@ function bloqueCobros() {
     <div class="adm-tarjeta" data-campo="co.cobros">
       <h4>Cobros del cliente <span class="chip ambar" style="font-size:11px">editable · borrable</span></h4>
       <table><thead><tr><th>Concepto</th><th class="n">Monto</th><th></th></tr></thead><tbody>
-        ${cobros.map(x => `<tr><td><b>${esc(x.concepto)}</b><br><small style="color:var(--suave)">${x.pagado_el ? 'Pagado ' + fechaCorta(x.pagado_el) : 'Vence ' + fechaCorta(x.vence)}${x.forma ? ' · ' + esc(x.forma) : ''}${x.recibido != null && Math.abs(Number(x.monto) - Number(x.recibido)) >= 1 ? ' · recibí ' + dinero(x.recibido, x.moneda) : ''}</small></td><td class="n">${dinero(x.monto, x.moneda)}</td>
+        ${cobros.map(x => `<tr><td><b>${esc(x.concepto)}</b><br><small style="color:var(--suave)">${x.pagado_el ? 'Pagado ' + fechaCorta(x.pagado_el) : (x.parcial ? `Abonó ${dinero(x.abonado, x.moneda)} · resta ${dinero(x.resta, x.moneda)} · vence ` : 'Vence ') + fechaCorta(x.vence)}${x.forma ? ' · ' + esc(x.forma) : ''}${x.recibido != null && Math.abs(Number(x.monto) - Number(x.recibido)) >= 1 ? ' · recibí ' + dinero(x.recibido, x.moneda) : ''}</small></td><td class="n">${dinero(x.monto, x.moneda)}</td>
           <td class="acciones">${x.recibo_id ? `<button class="btn-mini" data-recibo="${x.recibo_id}">Recibo</button>` : x.pagado_el ? `<button class="btn-mini" data-generar-recibo="${x.id}">Generar recibo</button>` : ''}${x.pagado_el ? '' : `<button class="btn-mini" data-pagar-cobro="${x.id}">Cobrar</button>`}<button class="btn-mini peligro" data-borrar-cobro="${x.id}" data-texto="${esc(x.concepto + ' · ' + dinero(x.monto, x.moneda) + (x.pagado_el ? ' (pagado)' : ' (pendiente)'))}">Borrar</button></td></tr>`).join('') || '<tr><td colspan="3" class="vacio">Sin cobros todavía.</td></tr>'}
       </tbody></table>
     </div>
@@ -3754,7 +3754,7 @@ function formDatosCliente(e) {
 function formEstado(e) {
   const cobros = (D.pagos || []).filter(p => p.empresa_id === e.id);
   const total = cobros.reduce((t, p) => t + (Number(p.monto) || 0), 0);
-  const pagado = cobros.filter(p => p.pagado_el).reduce((t, p) => t + (Number(p.monto) || 0), 0);
+  const pagado = cobros.reduce((t, p) => t + (p.pagado_el ? Number(p.monto) || 0 : Number(p.abonado) || 0), 0);
   abrirModal(`<h2>Estado de cuenta · ${esc(e.nombre)}</h2>
     <p class="sub">${esc(admin(e.administracion || 'kaizen').nombre)} · ${esc(e.pais || 'país sin elegir')} · ${esc(e.documento ? 'Documento ' + e.documento : 'Falta el documento fiscal')}</p>
     <div class="kpis">
@@ -3763,9 +3763,9 @@ function formEstado(e) {
       <div class="kpi"><div class="e">Total de cobros</div><div class="n">${dinero(total)}</div></div>
     </div>
     ${cobros.length ? `<table><thead><tr><th>Concepto</th><th>Vence</th><th class="n">Monto</th><th>Pagado</th><th>Forma</th><th>Recibo y comprobante</th><th></th></tr></thead><tbody>
-      ${cobros.map(p => `<tr><td>${esc(p.concepto)}</td><td>${fechaCorta(p.vence)}</td><td class="n">${dinero(p.monto, p.moneda)}</td><td>${p.pagado_el ? fechaCorta(p.pagado_el) : '<span class="chip ambar">pendiente</span>'}</td><td>${esc(p.forma || '—')}</td>
+      ${cobros.map(p => `<tr><td>${esc(p.concepto)}</td><td>${fechaCorta(p.vence)}</td><td class="n">${dinero(p.monto, p.moneda)}</td><td>${p.pagado_el ? fechaCorta(p.pagado_el) : p.parcial ? `<span class="chip ambar">abonó ${dinero(p.abonado, p.moneda)} · resta ${dinero(p.resta, p.moneda)}</span>` : '<span class="chip ambar">pendiente</span>'}</td><td>${esc(p.forma || '—')}</td>
         <td>${p.recibo_id ? `<button class="btn-mini" data-recibo="${p.recibo_id}">Recibo</button> ` : p.pagado_el ? `<button class="btn-mini" data-generar-recibo="${p.id}">Generar recibo</button> ` : ''}${p.comprobante_nombre ? `<button class="btn-mini" data-ver-comprobante="${p.id}">${esc(p.comprobante_nombre)}</button>` : ''}</td>
-        <td>${p.pagado_el ? '' : `<button class="btn-mini" data-pagar-cobro="${p.id}">Registrar pago</button>`}</td></tr>`).join('')}
+        <td>${(p.abonos || []).map(x => x.recibo_id ? `<button class="btn-mini" data-recibo="${x.recibo_id}" title="Recibo del abono">Abono ${fechaCorta(x.fecha)}</button> ` : '').join('')}${p.pagado_el ? '' : `<button class="btn-mini" data-pagar-cobro="${p.id}">${p.parcial ? 'Otro abono' : 'Registrar pago'}</button>`}</td></tr>`).join('')}
     </tbody></table>` : '<div class="vacio">Este cliente todavía no tiene cobros. Crea su plan de cobro en «Datos y plan».</div>'}
     <div class="pie"><button class="btn-sec" data-cerrar-modal>Cerrar</button></div>`);
 }
@@ -3783,15 +3783,26 @@ function formPagar(id) {
     document.getElementById('descTotal').textContent = dineroD(total);
     const rec = v('fRecibido');
     const cuadre = document.getElementById('descCuadre');
-    if (rec === '' && !DESC.length) cuadre.textContent = 'Si no escribes lo recibido ni descuentos, se registra el monto completo del cobro.';
+    const ahora = montoAhora();
+    const queda = Math.round((resta - ahora) * 100) / 100;
+    document.getElementById('fSaldoCaja').style.display = queda > 0.009 ? '' : 'none';
+    document.getElementById('fRestaTxt').innerHTML = ahora > resta + 0.009 ? `<span style="color:var(--rojo)">Es más de lo que resta (${dineroD(resta)}).</span>`
+      : queda > 0.009 ? `<span style="color:var(--ambar,#b45309)">Abono: queda pendiente <b>${dineroD(queda)}</b>. El cobro sigue abierto.</span>` : '<span style="color:var(--verde)">Pago completo.</span>';
+    if (rec === '' && !DESC.length) cuadre.textContent = 'Si no escribes lo recibido ni descuentos, se registra el monto completo de lo pagado.';
     else {
-      const recibido = rec === '' ? Math.round((Number(p.monto) - total) * 100) / 100 : Number(rec) || 0;
-      const falta = Math.round((Number(p.monto) - recibido - total) * 100) / 100;
-      cuadre.innerHTML = Math.abs(falta) < 1 ? `<span style="color:var(--verde)">✓ Cuadra: ${dineroD(p.monto)} = ${dineroD(recibido)} recibido + ${dineroD(total)} descontado</span>` : `<span style="color:var(--rojo)">Falta explicar ${dineroD(falta)}</span>`;
+      const recibido = rec === '' ? Math.round((ahora - total) * 100) / 100 : Number(rec) || 0;
+      const falta = Math.round((ahora - recibido - total) * 100) / 100;
+      cuadre.innerHTML = Math.abs(falta) < 1 ? `<span style="color:var(--verde)">✓ Cuadra: ${dineroD(ahora)} = ${dineroD(recibido)} recibido + ${dineroD(total)} descontado</span>` : `<span style="color:var(--rojo)">Falta explicar ${dineroD(falta)}</span>`;
     }
   };
-  abrirModal(`<h2>Registrar pago</h2>
-    <p class="sub">${esc(p.concepto)} · ${dinero(p.monto, p.moneda)} · ${esc(e.nombre || '')}</p>
+  // Abonos: lo que ya pagó y lo que resta. Si paga menos de lo que resta, el cobro queda abierto con su saldo.
+  const resta = p.resta !== undefined ? Number(p.resta) : Number(p.monto);
+  const montoAhora = () => { const x = v('fAbono'); return x === '' ? resta : Number(x) || 0; };
+  abrirModal(`<h2>Registrar pago o abono</h2>
+    <p class="sub">${esc(p.concepto)} · ${dinero(p.monto, p.moneda)} · ${esc(e.nombre || '')}${p.abonado > 0 ? ` · ya abonó <b>${dinero(p.abonado, p.moneda)}</b> · resta <b>${dinero(resta, p.moneda)}</b>` : ''}</p>
+    <div class="fila2">${campo('fAbono', `¿Cuánto pagó ahora? (${esc(p.moneda || 'US$')})`, `<input id="fAbono" type="number" step="0.01" min="0.01" max="${resta}" value="${resta}">`, 'Si pagó una parte, escribe lo que pagó: queda como abono y el resto pendiente.')}
+      <div id="fSaldoCaja" style="display:none">${campo('fVenceSaldo', 'Fecha límite para pagar el saldo', `<input id="fVenceSaldo" type="date" value="${esc(p.vence)}">`, 'Sale en el recibo.')}</div></div>
+    <div id="fRestaTxt" style="font-size:13px;margin:-4px 0 8px"></div>
     <div class="fila2">${campo('fFechaP', 'Fecha del pago', `<input id="fFechaP" type="date" value="${hoy()}">`)}${campo('fMetodoP', 'Medio de pago', `<select id="fMetodoP">${medios.map(m => `<option>${esc(m)}</option>`).join('')}</select>`)}</div>
     ${campo('fRefP', 'Referencia o número de transacción', `<input id="fRefP" placeholder="Ej.: 0045 8871">`)}
     <div class="adm-tarjeta" style="margin-top:4px"><h4>¿Te descontaron algo? <span style="font-weight:400;color:var(--suave);font-size:12px">opcional · solo si el banco o la plataforma te cobró</span></h4>
@@ -3813,6 +3824,7 @@ function formPagar(id) {
   };
   lista.onclick = ev => { const b = ev.target.closest('[data-desc-quitar]'); if (!b) return; DESC.splice(Number(b.dataset.descQuitar), 1); pintarDesc(); };
   document.getElementById('fRecibido').addEventListener('input', pintarDesc);
+  document.getElementById('fAbono').addEventListener('input', pintarDesc);
   pintarDesc();
   document.getElementById('fGuardar').onclick = async () => {
     const arch = document.getElementById('fArch').files[0];
@@ -3821,9 +3833,10 @@ function formPagar(id) {
       if (arch.size > 2 * 1024 * 1024) { document.getElementById('errForm').textContent = 'El comprobante pesa más de 2 MB.'; return; }
       comprobante = await leerComoDataURL(arch); nombre = arch.name;
     }
-    const r = await api('/api/oficina/cobro/pagar', { pago_id: p.id, fecha: v('fFechaP'), metodo: v('fMetodoP'), referencia: v('fRefP'), recibido: v('fRecibido'), descuentos: DESC, comprobante, comprobante_nombre: nombre, recibido_usd: v('fUsd') });
+    const r = await api('/api/oficina/cobro/pagar', { pago_id: p.id, fecha: v('fFechaP'), metodo: v('fMetodoP'), referencia: v('fRefP'), recibido: v('fRecibido'), descuentos: DESC, comprobante, comprobante_nombre: nombre, recibido_usd: v('fUsd'),
+      abono: v('fAbono'), vence_saldo: v('fVenceSaldo') });
     if (!r.ok) { document.getElementById('errForm').textContent = r.data.error || 'No se pudo registrar el pago.'; return; }
-    cerrarModal(); aviso('Pago registrado. Se generó el recibo.'); await ir(vista); abrirRecibo(r.data.recibo_id);
+    cerrarModal(); aviso(r.data.abono && !r.data.completo ? `Abono registrado. Resta ${dinero(r.data.resta, p.moneda)}. Se generó el recibo.` : 'Pago registrado. Se generó el recibo.'); await ir(vista); abrirRecibo(r.data.recibo_id);
   };
 }
 async function verComprobante(id) {
@@ -4155,7 +4168,9 @@ function htmlRecibo(rc, a, em, extra = {}) {
   const C = '#0f7b6c', borde = '#cfe3df';
   const corta = t => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > 70 ? t.slice(0, 70).replace(/[ ,][^ ,]*$/, '') + '…' : t; };
   const dir = dt.direccion || corta([em.direccion, em.pais && !String(em.direccion || '').includes(em.pais) ? em.pais : ''].filter(Boolean).join(', '));
-  const lineas = (dt.lineas || []).filter(l => Number(l.monto) > 0);
+  // Abono: el recibo muestra solo lo pagado ahora (las líneas del cobro completo van en el detalle del abono).
+  const ab = dt.abono || null;
+  const lineas = ab ? [] : (dt.lineas || []).filter(l => Number(l.monto) > 0);
   const concepto = dt.programa ? `<b>${esc(dt.programa)}</b>${/abono|setup|inicial/i.test(rc.concepto) ? ' · pago inicial (creación del sistema)' : /mensual/i.test(rc.concepto) ? ' · mensualidad' : ''}` : esc(rc.concepto);
   const per = rc.periodo || (rc.fecha || '').slice(0, 7);
   const periodo = esc(/^\d{4}-\d{2}$/.test(per) ? new Date(per + '-15T12:00:00Z').toLocaleDateString('es-DO', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : per);
@@ -4167,7 +4182,7 @@ function htmlRecibo(rc, a, em, extra = {}) {
     ...String(a.recibo_condiciones || '').split('\n').map(x => x.trim()).filter(Boolean).map(esc)];
   const cuenta = extra.cuenta;
   // Un recibo es prueba de pago: siempre sale PAGADO. Lo que falta del programa va aparte, como recordatorio.
-  const selloPagado = `<span style="display:inline-block;margin-top:8px;border:2px solid #16803c;color:#16803c;border-radius:6px;padding:3px 10px;font-weight:800;font-size:12px;letter-spacing:.06em;transform:rotate(-4deg)">PAGADO</span>`;
+  const selloPagado = `<span style="display:inline-block;margin-top:8px;border:2px solid #16803c;color:#16803c;border-radius:6px;padding:3px 10px;font-weight:800;font-size:12px;letter-spacing:.06em;transform:rotate(-4deg)">${ab && !ab.completo ? 'ABONO RECIBIDO' : 'PAGADO'}</span>`;
   const estadoCuenta = cuenta && cuenta.programa !== undefined ? `<div style="font-size:13px;line-height:1.6">Pagado a la fecha: <b>${dinero(cuenta.pagado)}</b>
       ${(cuenta.pendientes || []).length || cuenta.mensualidad ? `<div style="margin-top:4px"><b>Pendiente:</b>${(cuenta.pendientes || []).map(x => `<br>· ${esc(x.concepto)}: <b>${dinero(x.monto, x.moneda)}</b>`).join('')}${cuenta.mensualidad ? `<br>· Próxima mensualidad (por adelantado, día ${cuenta.mensualidad.dia}): <b>${dinero(cuenta.mensualidad.monto, cuenta.mensualidad.moneda)}</b>` : ''}</div>` : '<div style="margin-top:4px">Sin saldo pendiente.</div>'}</div>${selloPagado}` : '';
   const sello = cuenta ? (cuenta.pendiente > 0 ? `<span style="display:inline-block;margin-top:8px;border:2px solid #b45309;color:#b45309;border-radius:6px;padding:3px 10px;font-weight:800;font-size:12px;transform:rotate(-4deg)">SALDO PENDIENTE</span>` : `<span style="display:inline-block;margin-top:8px;border:2px solid #16803c;color:#16803c;border-radius:6px;padding:3px 10px;font-weight:800;font-size:12px;letter-spacing:.06em;transform:rotate(-4deg)">PAGADO</span>`) : '';
@@ -4189,7 +4204,17 @@ function htmlRecibo(rc, a, em, extra = {}) {
       ${cond.length || cuenta ? `<div style="display:grid;grid-template-columns:1.3fr 1fr;border-top:1px solid ${borde}">
         <div style="padding:12px 18px"><div class="lb">Condiciones de pago</div>${cond.length ? `<ul style="font-size:12px;line-height:1.6;color:#33465a;margin:0;padding-left:16px">${cond.map(x => `<li>${x}</li>`).join('')}</ul>` : '<div style="font-size:12px;color:#5b6b7f">—</div>'}</div>
         <div style="padding:12px 18px;border-left:1px solid ${borde}"><div class="lb">Estado de la cuenta${cuenta && cuenta.programa ? ' · ' + esc(cuenta.programa) : ''}</div>${estadoCuenta || (cuenta ? `<div style="font-size:13px;line-height:1.6">Pagado a la fecha: ${dinero(cuenta.pagado)}<br><b>Pendiente: ${dinero(cuenta.pendiente)}</b></div>${selloPagado}` : '')}</div></div>` : ''}
-    </div>${anulado}
+    </div>${ab ? `<div style="margin-top:14px;border:2px solid ${ab.completo ? '#16803c' : '#b45309'};border-radius:10px;padding:12px 18px;background:${ab.completo ? '#f2faf4' : '#fffaf0'}">
+      <div style="display:flex;justify-content:space-between;align-items:center"><div class="lb" style="margin:0">${ab.completo ? 'Pago completado con este abono' : 'Pago parcial (abono)'}</div>
+        <span style="border:2px solid ${ab.completo ? '#16803c' : '#b45309'};color:${ab.completo ? '#16803c' : '#b45309'};border-radius:6px;padding:2px 9px;font-weight:800;font-size:11.5px;transform:rotate(-3deg)">${ab.completo ? 'PAGADO COMPLETO' : 'SALDO PENDIENTE'}</span></div>
+      <table style="margin-top:6px;font-size:13.5px"><tbody>
+        <tr><td style="padding:5px 0">Total del cobro</td><td class="n">${dinero(ab.total, rc.moneda)}</td></tr>
+        ${ab.antes > 0 ? `<tr><td style="padding:5px 0">Abonado antes</td><td class="n">${dinero(ab.antes, rc.moneda)}</td></tr>` : ''}
+        <tr><td style="padding:5px 0"><b>Abonó el ${esc(fechaDoc(ab.fecha))}</b></td><td class="n"><b>${dinero(ab.hoy, rc.moneda)}</b></td></tr>
+        <tr><td style="padding:5px 0">Total abonado</td><td class="n">${dinero(ab.abonado, rc.moneda)}</td></tr>
+        <tr style="font-weight:800;color:${ab.completo ? '#16803c' : '#b45309'}"><td style="padding:7px 0;border-top:1px solid #e3e8f0">${ab.completo ? 'Resta' : 'RESTA POR PAGAR'}</td><td class="n" style="border-top:1px solid #e3e8f0">${dinero(ab.resta, rc.moneda)}</td></tr>
+        ${!ab.completo && ab.vence_saldo ? `<tr><td style="padding:5px 0">Fecha límite para el saldo</td><td class="n"><b>${esc(fechaDoc(ab.vence_saldo))}</b></td></tr>` : ''}
+      </tbody></table></div>` : ''}${anulado}
     ${banco}
     ${dt.nota ? `<div style="margin-top:12px;font-size:12.5px;color:#5b6b7f">Nota: ${esc(dt.nota)}</div>` : ''}
     <div style="margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;padding-top:26px;font-size:11.5px;color:#5b6b7f"><div style="max-width:340px;line-height:1.5">Este recibo confirma el pago recibido. Consérvalo como comprobante.</div><div style="width:200px;border-top:1px solid #14213d;padding-top:5px;text-align:center">Firma y sello · ${esc(a.nombre || '')}</div></div>
@@ -4425,7 +4450,8 @@ function vClientesAdm() {
   const sumar = lista => lista.reduce((t, p) => t + (Number(p.monto) || 0), 0);
   const resumenDe = e => {
     const cs = cobrosDe(e), precio = programasDe(e.id).reduce((t, p) => t + (Number(p.precio_total) || 0), 0) || sumar(cs);
-    const pagado = sumar(cs.filter(p => p.pagado_el));
+    // Lo pagado incluye los abonos de cobros todavía abiertos.
+    const pagado = sumar(cs.filter(p => p.pagado_el)) + cs.filter(p => !p.pagado_el).reduce((t, p) => t + (Number(p.abonado) || 0), 0);
     const pendientes = cs.filter(p => !p.pagado_el).sort((x, y) => String(x.vence).localeCompare(String(y.vence)));
     const cuota = mensualDe(e) || programasDe(e.id).reduce((t, p) => t + (Number(p.cuota_mensual) || 0) + (p.extras || []).reduce((x, y) => x + (Number(y.monto) || 0), 0), 0);
     const pct = precio ? Math.min(100, Math.round(100 * pagado / precio)) : 0;
@@ -4433,7 +4459,10 @@ function vClientesAdm() {
     const estado = !cs.length ? (mensualDe(e) > 0 ? ['Activo · mensualidad', 'chip verde'] : ['Sin cobros', 'chip']) : pendientes.length ? ['Por cerrar', 'chip ambar'] : (mensualDe(e) > 0 ? ['Activo · mensualidad', 'chip verde'] : ['Cerrado', 'chip verde']);
     return { cs, precio, pagado, pendientes, cuota, pct, resta, estado, proximo: pendientes[0] ? pendientes[0].vence : '' };
   };
-  const cobradoMes = sumar((D.pagos || []).filter(p => p.pagado_el && String(p.pagado_el).slice(0, 7) === mes && empresas.some(e => e.id === p.empresa_id)));
+  // Cobrado del mes: cobros pagados de una vez + cada abono en su mes.
+  const cobradoMes = (D.pagos || []).filter(p => empresas.some(e => e.id === p.empresa_id)).reduce((t, p) => t + ((p.abonos || []).length
+    ? p.abonos.filter(a => String(a.fecha).slice(0, 7) === mes).reduce((x, a) => x + a.monto, 0)
+    : p.pagado_el && String(p.pagado_el).slice(0, 7) === mes ? Number(p.monto) || 0 : 0), 0);
   const porCobrar = empresas.reduce((t, e) => t + resumenDe(e).resta, 0);
   const abiertas = empresas.filter(e => resumenDe(e).pendientes.length).length;
   if (!empresas.some(e => e.id === fichaSel)) fichaSel = empresas[0] ? empresas[0].id : null;
@@ -4577,7 +4606,7 @@ function programaCaja(p) {
   <div style="height:6px;background:#e5e7eb;border-radius:99px;overflow:hidden;margin:6px 0 10px"><div style="height:100%;width:${pct}%;background:linear-gradient(90deg,#0b5cad,#13c08a)"></div></div>
   ${(p.extras || []).length ? `<div style="font-size:13px;margin-bottom:8px">Extras mensuales: ${p.extras.map(x => `${esc(x.nombre)} ${dinero(x.monto)}`).join(' · ')}</div>` : ''}
   <table><thead><tr><th>Cobro</th><th>Vence</th><th class="n">Monto</th><th>Pagado</th><th>Forma · referencia</th><th></th></tr></thead><tbody>
-    ${pagos.length ? pagos.map(x => `<tr><td>${esc(x.concepto)}</td><td>${fechaCorta(x.vence)}</td><td class="n">${dinero(x.monto, x.moneda)}</td><td>${x.pagado_el ? fechaCorta(x.pagado_el) : '<span class="chip ambar">pendiente</span>'}</td><td>${esc([x.forma, x.referencia].filter(Boolean).join(' · ') || '—')}</td><td>${x.pagado_el ? (x.recibo_id ? `<button class="btn-mini" data-recibo="${x.recibo_id}">Recibo</button>` : `<button class="btn-mini" data-generar-recibo="${x.id}">Generar recibo</button>`) : `<button class="btn-mini" data-pagar-cobro="${x.id}">Pagar</button>`}</td></tr>`).join('') : '<tr><td colspan="6" class="vacio">Sin cobros todavía. Guarda el sistema con precio y abono, o registra la mensualidad.</td></tr>'}
+    ${pagos.length ? pagos.map(x => `<tr><td>${esc(x.concepto)}</td><td>${fechaCorta(x.vence)}</td><td class="n">${dinero(x.monto, x.moneda)}</td><td>${x.pagado_el ? fechaCorta(x.pagado_el) : x.parcial ? `<span class="chip ambar">abonó ${dinero(x.abonado, x.moneda)} · resta ${dinero(x.resta, x.moneda)}</span>` : '<span class="chip ambar">pendiente</span>'}</td><td>${esc([x.forma, x.referencia].filter(Boolean).join(' · ') || '—')}</td><td>${x.pagado_el ? (x.recibo_id ? `<button class="btn-mini" data-recibo="${x.recibo_id}">Recibo</button>` : `<button class="btn-mini" data-generar-recibo="${x.id}">Generar recibo</button>`) : `<button class="btn-mini" data-pagar-cobro="${x.id}">Pagar</button>`}</td></tr>`).join('') : '<tr><td colspan="6" class="vacio">Sin cobros todavía. Guarda el sistema con precio y abono, o registra la mensualidad.</td></tr>'}
   </tbody></table>`;
 }
 // Cuánto de los gastos de plataforma le toca pagar a un cliente (monto × su porcentaje).
