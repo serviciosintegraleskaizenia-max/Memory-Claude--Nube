@@ -12,7 +12,7 @@ const fact = require('./facturas');
 
 const COLUMNAS = ['categoria', 'remitente', 'asunto', 'estado', 'fecha', 'cuerpo', 'message_id', 'buzon', 'agencia',
   'nombre_cliente', 'telefono', 'adultos', 'ninos', 'infantes', 'error_ia', 'motivo', 'numero_servicio', 'tipo_servicio',
-  'actividad', 'aeropuerto', 'fecha_servicio', 'hora_servicio', 'vuelo', 'hotel', 'punto_partida', 'punto_llegada'];
+  'actividad', 'aeropuerto', 'fecha_servicio', 'hora_servicio', 'vuelo', 'hotel', 'punto_partida', 'punto_llegada', 'pax_tipos'];
 const COMPARAR = ['categoria', 'agencia', 'nombre_cliente', 'adultos', 'ninos', 'aeropuerto', 'fecha_servicio', 'hora_servicio', 'vuelo', 'hotel'];
 
 const MAXIMO_FALLOS = 6;
