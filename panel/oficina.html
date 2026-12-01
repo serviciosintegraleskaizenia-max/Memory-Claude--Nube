@@ -410,6 +410,16 @@
     border:2px solid #1877F2; border-radius:12px; padding:12px 18px; font-size:17px; line-height:1.45; box-shadow:0 8px 30px rgba(0,0,0,.35); display:none; pointer-events:none; }
   #guiaEN b { color:#93c5fd; }
   .btn-guia.on { background:#1877F2; color:#fff; border-color:#1877F2; }
+  .crm-cols { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(210px,1fr); gap:10px; overflow-x:auto; padding-bottom:6px; }
+  .crm-col { background:var(--fondo2, rgba(148,163,184,.10)); border-radius:12px; padding:8px; min-height:160px; }
+  .crm-col.sobre { outline:2px dashed #1877F2; }
+  .crm-col h4 { margin:2px 4px 8px; display:flex; justify-content:space-between; font-size:14px; }
+  .crm-card { background:var(--tarjeta,#fff); border:1px solid var(--borde); border-radius:10px; padding:8px 10px; margin-bottom:8px; cursor:grab; font-size:13px; }
+  .crm-card b { display:block; } .crm-card small { color:var(--suave); }
+  .crm-card select { margin-top:6px; width:100%; font-size:12px; padding:3px; }
+  .crm-org { display:inline-block; font-size:11px; padding:1px 7px; border-radius:20px; background:rgba(24,119,242,.10); color:#1d4ed8; margin-top:4px; }
+  .rep-bar { height:10px; border-radius:5px; background:#1877F2; display:inline-block; vertical-align:middle; }
+  .rep-bar.v { background:#16a34a; }
   .rd-tabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 2px solid var(--borde); margin: 4px 0 14px; }
   .rd-tab { background: none; border: 2px solid transparent; border-bottom: 0; padding: 7px 10px; font: inherit; font-size: 14.5px; white-space: nowrap; font-weight: 600; color: var(--suave); border-radius: 8px 8px 0 0; cursor: pointer; margin-bottom: -2px; }
   .rd-tab.on { background: var(--tarjeta, #fff); color: #1d4ed8; border-color: var(--borde); border-bottom: 2px solid var(--tarjeta, #fff); }
@@ -2507,6 +2517,7 @@ async function cargarMeta(empresaId) {
   META = r.ok ? r.data : { error: r.data.error || 'No se pudo cargar Facebook e Instagram.' };
   const ra = await api('/api/oficina/meta/anuncios?empresa=' + encodeURIComponent(empresaId));
   ADS = ra.ok ? ra.data : { error: ra.data.error || 'No se pudieron cargar los anuncios.' };
+  await cargarCrmRedes(empresaId); RREP = null;
   const rc = await api('/api/oficina/meta/catalogo?empresa=' + encodeURIComponent(empresaId));
   CAT = rc.ok ? rc.data : { error: rc.data.error || 'No se pudo cargar el catálogo.' };
 }
@@ -2895,15 +2906,15 @@ function htmlResumenRedes() {
       <div class="kpi"><div class="e">Gasto en anuncios · 7 días</div><div class="n">${s ? adsCtx().din(s.gasto) : '—'}</div><div class="d">Pestaña 📢 Anuncios</div></div>
       <div class="kpi" style="border-color:var(--verde,#16a34a)"><div class="e">Mensajes de anuncios · 7 días</div><div class="n">${s ? s.mensajes : '—'}</div><div class="d">costo por mensaje ${s ? adsCtx().din(s.costo_mensaje) : '—'}</div></div>
       <div class="kpi" style="border-color:var(--ambar)"><div class="e">Clientes potenciales · 7 días</div><div class="n">${ADS && !ADS.error ? ADS.leads_semana : '—'}</div><div class="d">entran solos al CRM</div></div>
+      <div class="kpi" style="border-color:#16a34a"><div class="e">Vendidos · 30 días</div><div class="n">${RCRM && !RCRM.error && !RCRM.sin_crm ? RCRM.vendidos_30.n : '—'}</div><div class="d">${RCRM && RCRM.vendidos_30 && RCRM.vendidos_30.monto ? adsCtx().din(RCRM.vendidos_30.monto) + ' vendidos' : 'Pestaña 👥 Clientes (CRM)'}</div></div>
       <div class="kpi"><div class="e">Comentarios respondidos hoy</div><div class="n">${META && !META.error ? META.respondidos_hoy : '—'}</div><div class="d">Pestaña 📣 Publicaciones</div></div></div>
     <div class="rd-2col"><div class="caja"><h3 style="margin:0">Embudo de la semana · de anuncio a cliente</h3>
       ${s ? `<div class="rd-embudo">${etapa(s.alcance, 'vieron el anuncio', alto(s.alcance))}${etapa(s.clics, 'clics', alto(s.clics))}${etapa(s.mensajes, 'mensajes', alto(s.mensajes))}${etapa(s.clientes, 'clientes potenciales', alto(s.clientes), true)}</div>
-        <p class="sub">Cuando esté el tablero de Clientes (CRM), aquí se suman «cotizados» y «vendidos» con el anuncio del que vino cada venta.</p>` : '<div class="vacio">Conecta la cuenta publicitaria para ver el embudo.</div>'}</div>
+        ` : '<div class="vacio">Conecta la cuenta publicitaria para ver el embudo.</div>'}
+      ${RCRM && !RCRM.error && !RCRM.sin_crm ? (() => { const orden = ['nuevo', 'interesado', 'cotizado', 'cerrado'], e = RCRM.embudo || {}, acum = k => orden.slice(orden.indexOf(k)).reduce((t, x) => t + (e[x] || 0), 0);
+        const mx = Math.max(1, RCRM.nuevos_30); const alto2 = n => Math.max(8, Math.round(150 * n / mx));
+        return `<h3 style="margin:14px 0 0">Clientes de redes · últimos 30 días · de nuevo a vendido</h3><div class="rd-embudo">${etapa(RCRM.nuevos_30, 'llegaron', alto2(RCRM.nuevos_30))}${etapa(acum('interesado'), 'interesados', alto2(acum('interesado')))}${etapa(acum('cotizado'), 'cotizados', alto2(acum('cotizado')))}${etapa(acum('cerrado'), 'vendidos', alto2(acum('cerrado')), true)}</div>`; })() : ''}</div>
       <div class="caja"><h3 style="margin:0 0 8px">⚠️ Para hacer hoy</h3>${tareas.length ? tareas.map(([i, t, d]) => `<div class="rd-tarea">${i} <b>${esc(t)}</b><br><small style="color:var(--suave)">${esc(d || '')}</small></div>`).join('') : '<div class="vacio">Nada pendiente. 👍</div>'}</div></div>`;
-}
-function htmlCrmRedes() {
-  return `<div class="caja"><h2 style="margin:0 0 4px">👥 Clientes (CRM)</h2><p class="sub">El tablero por etapas (Nuevo → Interesado → Cotizado → Vendido) con el origen de cada cliente es la próxima entrega. Por ahora, aquí están los clientes que llegan de los anuncios:</p>
-    ${ADS && !ADS.error ? htmlLeads() : '<div class="vacio">Cargando…</div>'}</div>`;
 }
 function htmlConexionesRedes() {
   const esProg = !YO || YO.grupo === 'Programador';
@@ -2915,6 +2926,78 @@ function htmlConexionesRedes() {
     ${ADS && !ADS.error ? htmlAdsConexion() : ''}
     <div class="caja"><h2 style="margin:0 0 6px">💬 Chatwoot (mensajes)</h2>${R && R.tieneToken && R.cuenta ? '<span class="chip ok">Conectado</span>' : '<span class="chip gris">Sin conectar</span>'}
       <p class="sub">Se configura en <a href="#" data-ir="conocimiento" data-k-tab-ir="config">📚 Base del asistente → ⚙️ Configuración</a>. WhatsApp con coexistencia: cuando Meta apruebe la app.</p></div>`;
+}
+
+/* ---------- 👥 Clientes (CRM) por etapas con el origen de cada cliente, y 📈 Reportes por semana ---------- */
+let RCRM = null, RREP = null, crmOrigen = '', crmQ = '', repSemanas = 8;
+async function cargarCrmRedes(empresaId) {
+  const r = await api('/api/oficina/redes-crm?empresa=' + encodeURIComponent(empresaId) + '&origen=' + encodeURIComponent(crmOrigen) + '&q=' + encodeURIComponent(crmQ));
+  RCRM = r.ok ? r.data : { error: r.data.error || 'No se pudo leer el CRM.' };
+}
+async function cargarReporteRedes() {
+  const r = await api('/api/oficina/redes-crm/reporte?empresa=' + encodeURIComponent(kEmpresa) + '&semanas=' + repSemanas);
+  RREP = r.ok ? r.data : { error: r.data.error || 'No se pudo armar el reporte.' };
+  if (vista === 'redes') pintar();
+}
+function htmlCrmRedes() {
+  if (!RCRM) return '<div class="caja"><div class="vacio">Cargando…</div></div>';
+  if (RCRM.error) return `<div class="caja"><div class="vacio">${esc(RCRM.error)}</div></div>`;
+  if (RCRM.sin_crm) return '<div class="caja"><h2 style="margin:0 0 6px">👥 Clientes (CRM)</h2><div class="vacio">Esta empresa todavía no usa el CRM. Se crea solo cuando llega el primer cliente (de un anuncio, un comentario o un mensaje).</div></div>';
+  const O = RCRM.origenes;
+  const chips = `<div class="rd-sub" style="margin-bottom:8px"><button class="chip-tab ${!crmOrigen ? 'on' : ''}" data-k="crm-org" data-v="">Todos · ${RCRM.total}</button>${Object.entries(O).filter(([k]) => RCRM.por_origen[k]).map(([k, t]) => `<button class="chip-tab ${crmOrigen === k ? 'on' : ''}" data-k="crm-org" data-v="${k}">${t} · ${RCRM.por_origen[k]}</button>`).join('')}</div>`;
+  const opc = sel => RCRM.etapas.map(e => `<option value="${esc(e.clave)}" ${e.clave === sel ? 'selected' : ''}>${esc(e.nombre)}</option>`).join('');
+  const din = v => (ADS && ADS.moneda ? ADS.moneda + ' ' : '') + Number(v).toFixed(2);
+  const cols = RCRM.etapas.map(e => { const l = RCRM.contactos.filter(c => c.etapa === e.clave);
+    return `<div class="crm-col" data-etapa="${esc(e.clave)}"><h4><span>${esc(e.nombre)}</span><span style="color:var(--suave)">${l.length}</span></h4>
+      ${l.slice(0, 60).map(c => `<div class="crm-card" draggable="true" data-crm="${c.id}"><b>${esc(c.nombre || c.identificador)}</b>
+        <small>${esc([c.telefono, c.correo].filter(Boolean).join(' · ') || c.identificador)}</small><br><span class="crm-org">${esc(O[c.origen] || c.origen)}</span>
+        ${c.venta !== null && c.venta !== undefined && e.clave === 'cerrado' ? ` <span class="crm-org" style="background:rgba(22,163,74,.12);color:#15803d">💰 ${esc(din(c.venta))}</span>` : ''}
+        <br><small title="${esc(c.detalle_origen || '')}">${fechaZ(c.creado)}${c.detalle_origen ? ' · ' + esc(String(c.detalle_origen).slice(0, 40)) : ''}</small>
+        <select class="crmMover" data-id="${c.id}" title="Mover a otra etapa">${opc(e.clave)}</select></div>`).join('')}
+      ${l.length > 60 ? `<small style="color:var(--suave)">y ${l.length - 60} más…</small>` : ''}</div>`; }).join('');
+  return `<div class="caja"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">👥 Clientes (CRM) por etapas</h2>
+      <input id="crmQ" placeholder="🔎 Buscar nombre, teléfono o correo y Enter" value="${esc(crmQ)}" style="max-width:320px"></div>
+    <p class="sub">Arrastra cada tarjeta a su etapa (o usa la lista de la tarjeta). Al pasar a <b>Vendido</b> puedes anotar el monto: así el Resumen y los Reportes muestran las ventas que vienen de las redes.</p>
+    ${chips}<div class="crm-cols">${cols}</div></div>`;
+}
+async function moverCrm(id, etapa) {
+  const hacer = async venta => { const r = await api('/api/oficina/redes-crm/mover', { empresa_id: Number(kEmpresa), id: Number(id), etapa, venta });
+    if (!r.ok) aviso(r.data.error || 'No se pudo mover.'); await cargarCrmRedes(kEmpresa); RREP = null; pintar(); };
+  if (etapa !== 'cerrado') return hacer();
+  const c = (RCRM.contactos || []).find(x => String(x.id) === String(id)) || {};
+  abrirModal(`<h2>💰 ¡Venta! ${esc(c.nombre || '')}</h2>${campo('vMonto', 'Monto de la venta (opcional)', `<input id="vMonto" type="number" min="0" step="0.01" value="${c.venta ?? ''}"> <small>${esc((ADS && ADS.moneda) || '')}</small>`, 'Sirve para saber cuánto venden las redes y el costo por venta de los anuncios.')}
+    <div class="error-form" id="errForm"></div><div class="pie"><button class="btn-sec" data-cerrar-modal>Cancelar</button><button class="btn" id="vSi">Marcar vendido</button></div>`);
+  document.getElementById('vSi').onclick = () => { const m = document.getElementById('vMonto').value; cerrarModal(); hacer(m === '' ? undefined : Number(m)); };
+}
+document.addEventListener('dragstart', e => { const c = e.target.closest && e.target.closest('.crm-card'); if (c) { e.dataTransfer.setData('text/plain', c.dataset.crm); e.dataTransfer.effectAllowed = 'move'; } });
+document.addEventListener('dragover', e => { const col = e.target.closest && e.target.closest('.crm-col'); if (col) { e.preventDefault(); document.querySelectorAll('.crm-col.sobre').forEach(x => x !== col && x.classList.remove('sobre')); col.classList.add('sobre'); } });
+document.addEventListener('dragleave', e => { const col = e.target.closest && e.target.closest('.crm-col'); if (col && !col.contains(e.relatedTarget)) col.classList.remove('sobre'); });
+document.addEventListener('drop', e => { const col = e.target.closest && e.target.closest('.crm-col'); if (!col) return; e.preventDefault(); col.classList.remove('sobre');
+  const id = e.dataTransfer.getData('text/plain'); const c = (RCRM && RCRM.contactos || []).find(x => String(x.id) === id); if (c && c.etapa !== col.dataset.etapa) moverCrm(id, col.dataset.etapa); });
+document.addEventListener('change', e => { if (e.target.classList && e.target.classList.contains('crmMover')) moverCrm(e.target.dataset.id, e.target.value); if (e.target.id === 'repSem') { repSemanas = Number(e.target.value); RREP = null; pintar(); } });
+document.addEventListener('keydown', async e => { if (e.target.id === 'crmQ' && e.key === 'Enter') { crmQ = e.target.value.trim(); await cargarCrmRedes(kEmpresa); pintar(); const q = document.getElementById('crmQ'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } } });
+
+function htmlReportesRedes() {
+  if (!RREP) { cargarReporteRedes(); return '<div class="caja"><div class="vacio">Armando el reporte…</div></div>'; }
+  if (RREP.error) return `<div class="caja"><div class="vacio">${esc(RREP.error)}</div></div>`;
+  const t = RREP.totales, m = RREP.moneda ? RREP.moneda + ' ' : '', din = v => m + Number(v || 0).toFixed(2);
+  const maxG = Math.max(1, ...RREP.semanas.map(x => x.gasto)), maxV = Math.max(1, ...RREP.semanas.map(x => x.nuevos));
+  const filas = RREP.semanas.map(x => `<tr><td><small>${fechaZ(x.desde)}</small></td>
+      <td class="n">${din(x.gasto)}<br><span class="rep-bar" style="width:${Math.round(60 * x.gasto / maxG)}px"></span></td><td class="n">${x.mensajes}</td><td class="n">${x.leads}</td>
+      <td class="n">${x.publicaciones}</td><td class="n">❤️ ${x.me_gusta} · 💬 ${x.comentarios}</td><td class="n">${x.respondidos}</td>
+      <td class="n">${x.nuevos}<br><span class="rep-bar v" style="width:${Math.round(60 * x.nuevos / maxV)}px"></span></td><td class="n"><b>${x.vendidos}</b>${x.monto ? '<br><small>' + din(x.monto) + '</small>' : ''}</td></tr>`).join('');
+  const org = Object.entries(t.por_origen || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<span class="crm-org" style="font-size:13px;padding:3px 10px;margin:2px">${esc(RREP.origenes[k] || k)} · <b>${v}</b></span>`).join(' ');
+  return `<div class="kpis">
+      <div class="kpi"><div class="e">Gasto en anuncios · ${RREP.semanas.length} semanas</div><div class="n">${din(t.gasto)}</div><div class="d">${t.mensajes} mensajes · ${t.leads} clientes potenciales</div></div>
+      <div class="kpi" style="border-color:var(--verde,#16a34a)"><div class="e">Vendidos</div><div class="n">${t.vendidos}</div><div class="d">${din(t.monto)} vendidos${t.costo_venta !== null ? ' · costo por venta ' + din(t.costo_venta) : ''}</div></div>
+      <div class="kpi" style="border-color:var(--ambar)"><div class="e">Clientes nuevos de redes</div><div class="n">${t.nuevos}</div><div class="d">anuncios, comentarios y mensajes</div></div>
+      <div class="kpi"><div class="e">Publicaciones</div><div class="n">❤️ ${t.me_gusta}</div><div class="d">💬 ${t.comentarios} comentarios · ${t.respondidos} respondidos solos</div></div></div>
+    <div class="caja"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">📈 Semana por semana</h2>
+      <div class="acciones"><select id="repSem">${[8, 12, 26].map(n => `<option value="${n}" ${n === repSemanas ? 'selected' : ''}>Últimas ${n} semanas</option>`).join('')}</select>
+      <a class="btn-sec" style="text-decoration:none" href="/api/oficina/redes-crm/reporte.csv?empresa=${encodeURIComponent(kEmpresa)}&semanas=${repSemanas}">⬇️ Descargar para Excel</a></div></div>
+      <table style="margin-top:8px"><thead><tr><th>Semana desde</th><th class="n">Gasto</th><th class="n">Mensajes</th><th class="n">Clientes pot.</th><th class="n">Publicaciones</th><th class="n">Interacción</th><th class="n">Respondidos</th><th class="n">Clientes nuevos</th><th class="n">Vendidos</th></tr></thead><tbody>${filas}</tbody></table>
+      ${org ? `<h3 style="margin:12px 0 4px">De dónde llegaron los clientes</h3><div>${org}</div>` : ''}
+      <p class="sub">«Vendidos» sale del tablero de Clientes (CRM): mueve cada cliente a <b>Vendido</b> y anota el monto.</p></div>`;
 }
 
 /* ---------- 🛍️ Catálogo de tours y servicios en Meta (para WhatsApp e Instagram) ---------- */
@@ -3255,7 +3338,7 @@ function vRedes() {
   if (redesTab === 'crm') return cab + htmlCrmRedes();
   if (redesTab === 'publicaciones') return cab + htmlMeta();
   if (redesTab === 'anuncios') return cab + htmlAnunciosTab();
-  if (redesTab === 'reportes') return cab + (ADS && !ADS.error && ADS.cuentas.length ? htmlAdsKpis() : '') + (ADS && !ADS.error ? htmlAdsReporte() : '');
+  if (redesTab === 'reportes') return cab + htmlReportesRedes();
   if (redesTab === 'conexiones') return cab + htmlConexionesRedes();
   if (redesTab === 'catalogo') return cab + htmlCatalogo();
   return cab + htmlBandejaChatwoot(e, selEmp);
@@ -3604,6 +3687,7 @@ document.addEventListener('click', async ev => {
   if (accion === 'a-envio') return formEnvio();
   if (accion === 'a-imp-ok') return formImpulsar(t.dataset.id);
   if (accion === 'cat-nuevo') return formCatalogo();
+  if (accion === 'crm-org') { crmOrigen = t.dataset.v; await cargarCrmRedes(kEmpresa); return pintar(); }
   if (accion === 'cat-prod') return formProducto(t.dataset.id);
   if (accion === 'cat-revisar') { const r = await api('/api/oficina/meta/catalogo/revisar', { empresa_id: Number(kEmpresa) }); if (!r.ok) return aviso(r.data.error || 'No se pudo.'); await cargarMeta(kEmpresa); pintar(); return aviso(`Revisado: ${r.data.revisados} producto(s).`); }
   if (accion === 'cat-borrar') { if (!confirm('¿Borrar este producto del catálogo de Meta?')) return; const r = await api('/api/oficina/meta/catalogo/producto/borrar', { empresa_id: Number(kEmpresa), id: Number(t.dataset.id) }); if (!r.ok) return aviso(r.data.error || 'No se pudo.'); await cargarMeta(kEmpresa); return pintar(); }

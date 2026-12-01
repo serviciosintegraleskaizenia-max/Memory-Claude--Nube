@@ -11,6 +11,7 @@ const crearRedes = require('./redes');
 const crearMetaSocial = require('./meta-social');
 const crearMetaAnuncios = require('./meta-anuncios');
 const crearMetaCatalogo = require('./meta-catalogo');
+const crearRedesCrm = require('./redes-crm');
 const crearProyectos = require('./proyectos');
 const caja = require('./caja');
 const crearApps = require('./apps');
@@ -108,6 +109,10 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
   // Anuncios de Meta de cada empresa: conexión con la cuenta publicitaria y reporte (lee cada hora).
   const metaAnuncios = crearMetaAnuncios({ client, registrar, A: activo ? A : null, social: metaSocial.interno, correo });
   const metaCatalogo = crearMetaCatalogo({ client, registrar, A: activo ? A : null, social: metaSocial.interno });
+  const redesCrm = crearRedesCrm({ client, registrar, A: activo ? A : null });
+  // Quien comenta y recibe respuesta privada entra al CRM de la empresa con origen «Comentario».
+  metaSocial.interno.alComentario(d => redesCrm.registrarContacto(d.empresa_id, { canal: d.red === 'instagram' ? 'instagram' : 'messenger', identificador: d.autor_id || d.autor,
+    nombre: d.autor, origen: 'Comentario en publicación de ' + (d.red === 'instagram' ? 'Instagram' : 'Facebook'), etiquetas: ['comentario'], nota: 'Comentó: «' + String(d.texto || '').slice(0, 300) + '»' }));
   // Gastos de creación de cada sistema y reparto entre socios (aparte de los gastos del negocio).
   const proyectos = crearProyectos({ client });
   // Apps instalables (PWA) para probar y publicar desde la Oficina.
@@ -1293,6 +1298,9 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
 
       if (url === '/api/oficina/redes' || url.startsWith('/api/oficina/redes/')) {
         return await redes.manejarOficina(req, res, url, u, { json, leerCuerpo });
+      }
+      if (url === '/api/oficina/redes-crm' || url.startsWith('/api/oficina/redes-crm/')) {
+        return await redesCrm.manejarOficina(req, res, url, u, { json, leerCuerpo });
       }
       if (url === '/api/oficina/meta/catalogo' || url.startsWith('/api/oficina/meta/catalogo/')) {
         return await metaCatalogo.manejarOficina(req, res, url, u, { json, leerCuerpo });

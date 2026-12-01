@@ -175,6 +175,11 @@ module.exports = function crearMetaSocial({ client, config, registrar, A, conoci
     } else privada = '';
     await client.query('UPDATE meta_comentarios SET publica = $2, privada = $3, estado = $4, detalle = $5, procesado = NOW() WHERE comentario_id = $1',
       [c.id, publica, privada, estado, detalle.slice(0, 600)]);
+    // Si se le escribió por privado, la persona entra al CRM de la empresa (origen «Comentario»).
+    if (privada && ganchos.comentario) {
+      try { await ganchos.comentario({ empresa_id: cuenta.empresa_id, red: cuenta.red, autor: c.autor || '', autor_id: c.autor_id || '', texto: c.texto || '' }); }
+      catch (e) { console.log('Comentario → CRM:', e.message); }
+    }
     return true;
   }
 
@@ -200,7 +205,7 @@ module.exports = function crearMetaSocial({ client, config, registrar, A, conoci
         if (!cuenta.automatico) continue;
         for (const c of (p.comments && p.comments.data) || []) {
           if (c.parent || (c.from && c.from.id === cuenta.cuenta_id) || new Date(c.created_time).getTime() < desde || atendidos >= 20) continue;
-          if (await atenderComentario(cuenta, token, { id: c.id, publicacion_id: p.id, autor: c.from && c.from.name, texto: c.message, creado: c.created_time }, p.message)) atendidos++;
+          if (await atenderComentario(cuenta, token, { id: c.id, publicacion_id: p.id, autor: c.from && c.from.name, autor_id: c.from && c.from.id, texto: c.message, creado: c.created_time }, p.message)) atendidos++;
         }
       }
     } else {
@@ -212,7 +217,7 @@ module.exports = function crearMetaSocial({ client, config, registrar, A, conoci
         for (const c of (p.comments && p.comments.data) || []) {
           const propio = (c.username && c.username === cuenta.nombre) || (c.from && c.from.id === cuenta.cuenta_id);
           if (propio || new Date(c.timestamp).getTime() < desde || atendidos >= 20) continue;
-          if (await atenderComentario(cuenta, token, { id: c.id, publicacion_id: p.id, autor: c.username || (c.from && c.from.username), texto: c.text, creado: c.timestamp }, p.caption)) atendidos++;
+          if (await atenderComentario(cuenta, token, { id: c.id, publicacion_id: p.id, autor: c.username || (c.from && c.from.username), autor_id: c.from && c.from.id, texto: c.text, creado: c.timestamp }, p.caption)) atendidos++;
         }
       }
     }
@@ -345,6 +350,6 @@ module.exports = function crearMetaSocial({ client, config, registrar, A, conoci
   }
 
   // Para meta-anuncios.js: mismas llamadas a Meta, misma firma y misma dirección de vuelta (ya registrada en Meta).
-  const interno = { graph, firmar, ajuste, direccionVuelta, VERSION, DIALOGO, alVolverAnuncios: f => { ganchos.anuncios = f; } };
+  const interno = { graph, firmar, ajuste, direccionVuelta, VERSION, DIALOGO, alVolverAnuncios: f => { ganchos.anuncios = f; }, alComentario: f => { ganchos.comentario = f; } };
   return { activo, preparar, manejarOficina, vuelta, revisarTodo, interno, _probar: { pideAlgo, firmar, leerFirma } };
 };
