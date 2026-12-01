@@ -3,6 +3,7 @@
 // conectar (misma vuelta de Facebook) → elegir cuenta → lectura cada hora → reporte de 7 días → contador de llamadas → token vencido → quitar.
 // Parte 2: clientes potenciales de los formularios → CRM del central (empresa sin panel) y CRM del panel de la empresa.
 // Parte 3: crear anuncios (campaña + conjunto + imagen + creatividad + anuncio) SIEMPRE en pausa; si falla a mitad, se borra la campaña.
+// Parte 4: reglas automáticas (solo avisar / hacerlo sola), una vez cada 24 h por campaña.
 process.env.META_GRAPH = 'http://127.0.0.1:3996';
 const http = require('http');
 const { Client } = require('pg');
@@ -13,7 +14,7 @@ const dia = n => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
 
 // ---------- Meta simulado ----------
 const llamadas = [];
-const estado = { tokenMalo: false, conSegundaPagina: true, leads: [], leadsSV: [], borradas: [], fallaEn: '' };
+const estado = { tokenMalo: false, conSegundaPagina: true, leads: [], leadsSV: [], borradas: [], fallaEn: '', cambios: [] };
 function enviar(res, code, d) { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(d)); }
 http.createServer((req, res) => {
   let cuerpo = ''; req.on('data', d => cuerpo += d); req.on('end', () => {
@@ -40,6 +41,7 @@ http.createServer((req, res) => {
       if (ruta === 'act_1131629452789823/adimages') return enviar(res, 200, { images: { bytes: { hash: 'HASH-IMG' } } });
       if (ruta === 'act_1131629452789823/adcreatives') return enviar(res, 200, { id: 'crea-nueva' });
       if (ruta === 'act_1131629452789823/ads') return enviar(res, 200, { id: 'ad-nuevo' });
+      if (/^c\d$/.test(ruta)) { estado.cambios.push({ ruta, ...cuerpoP }); return enviar(res, 200, { success: true }); }
     }
     if (ruta === 'act_1131629452789823') return enviar(res, 200, { name: 'Marketing Kaizen Consulting', account_status: 1, currency: 'USD', amount_spent: '12345' });
     if (ruta === 'act_1131629452789823/campaigns') return enviar(res, 200, { data: [
@@ -271,6 +273,44 @@ http.createServer((req, res) => {
   r = await llamar(prog, 'GET', '/api/oficina/meta/anuncios/opciones?empresa=8');
   ok('opciones del formulario: cuenta, página y formulario (pedido a Meta)', r.d.cuentas.length === 1 && r.d.paginas.length === 1 && r.d.formularios.some(x => x.id === '1128751126733751'), r.d);
   ok('todo queda en la auditoría (creado y con error)', ['meta_ads_crear', 'meta_ads_crear_error'].every(t => auditoria.some(a => a[1] === t)));
+
+  // 8. Parte 4: reglas automáticas
+  await ads.revisarTodo();
+  r = await llamar(socio, 'POST', '/api/oficina/meta/anuncios/regla', { empresa_id: 8, tipo: 'pausar_caro', umbral: 1 });
+  ok('el socio no puede crear reglas', r.code === 403);
+  r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/regla', { empresa_id: 8, tipo: 'pausar_caro', umbral: 0 });
+  ok('regla sin costo límite: la rechaza', r.code === 400 && /costo límite/.test(r.d.error));
+  r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/regla', { empresa_id: 8, tipo: 'subir_bueno', umbral: 3, porcentaje: 20 });
+  ok('subir presupuesto sin tope: la rechaza', r.code === 400 && /tope/.test(r.d.error));
+  r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/regla', { empresa_id: 8, tipo: 'pausar_caro', metrica: 'mensaje', umbral: 1.5, minimo_gasto: 5, modo: 'avisar' });
+  ok('guarda la regla «pausar si cada mensaje pasa de 1.50» en modo solo avisar', r.code === 200);
+  estado.cambios.length = 0;
+  await ads.revisarTodo();
+  r = await llamar(prog, 'GET', '/api/oficina/meta/anuncios?empresa=8');
+  ok('solo avisar: deja el aviso con el motivo y NO toca Meta', r.d.avisos.length === 1 && /Pausar «Mensajes WhatsApp · Automatiza»: cada mensaje sale a 2\.00/.test(r.d.avisos[0].texto)
+    && /Solo aviso/.test(r.d.avisos[0].hecho) && estado.cambios.length === 0, r.d.avisos);
+  ok('la campaña pausada (c2) no se juzga', !r.d.avisos.some(x => /Diagnóstico/.test(x.texto)));
+  await ads.revisarTodo();
+  ok('no repite el aviso de la misma campaña en 24 h', (await llamar(prog, 'GET', '/api/oficina/meta/anuncios?empresa=8')).d.avisos.length === 1);
+  const regla1 = r.d.reglas[0].id;
+  await client.query('DELETE FROM meta_ads_avisos');
+  r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/regla', { empresa_id: 8, id: regla1, tipo: 'pausar_caro', metrica: 'mensaje', umbral: 1.5, minimo_gasto: 5, modo: 'aplicar' });
+  await ads.revisarTodo();
+  ok('lo hace sola: pausa la campaña en Meta y lo dice', estado.cambios.some(c => c.ruta === 'c1' && c.status === 'PAUSED')
+    && /Pausada/.test((await llamar(prog, 'GET', '/api/oficina/meta/anuncios?empresa=8')).d.avisos[0].hecho), estado.cambios);
+  await llamar(prog, 'POST', '/api/oficina/meta/anuncios/regla', { empresa_id: 8, id: regla1, activa: false });
+  await client.query('DELETE FROM meta_ads_avisos'); estado.cambios.length = 0;
+  r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/regla', { empresa_id: 8, tipo: 'subir_bueno', metrica: 'mensaje', umbral: 3, minimo_gasto: 5, porcentaje: 20, tope: 5.5, modo: 'aplicar' });
+  await ads.revisarTodo();
+  r = await llamar(prog, 'GET', '/api/oficina/meta/anuncios?empresa=8');
+  ok('regla apagada: no actúa', !estado.cambios.some(c => c.status === 'PAUSED'));
+  ok('subir si rinde: 5.00 → 5.50 (20 % topado en 5.50), en centavos en Meta', estado.cambios.some(c => c.ruta === 'c1' && c.daily_budget === '550') && /5\.00 → 5\.50/.test(r.d.avisos[0].hecho), { cambios: estado.cambios, avisos: r.d.avisos });
+  ok('pantalla: muestra las reglas con su modo', r.d.reglas.length === 2 && r.d.reglas.some(x => x.modo === 'aplicar' && x.tope === 5.5), r.d.reglas);
+  const dec = ads._probar.decidir;
+  ok('decidir: gastó y no trajo ninguno → pausar', dec({ tipo: 'pausar_caro', metrica: 'cliente', umbral: 5, minimo_gasto: 5 }, { estado: 'ACTIVE', gasto: 8, mensajes: 3, clientes: 0 }).accion === 'pausar');
+  ok('decidir: gastó menos del mínimo → no juzga todavía', dec({ tipo: 'pausar_caro', metrica: 'mensaje', umbral: 1, minimo_gasto: 5 }, { estado: 'ACTIVE', gasto: 4, mensajes: 0, clientes: 0 }) === null);
+  r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/regla', { empresa_id: 8, id: regla1, borrar: true });
+  ok('borrar regla', r.code === 200 && (await client.query('SELECT COUNT(*) AS n FROM meta_ads_reglas')).rows[0].n === '1');
 
   console.log(pasos.join('\n'));
   const fallas = pasos.filter(p => p.startsWith('FALLA')).length;

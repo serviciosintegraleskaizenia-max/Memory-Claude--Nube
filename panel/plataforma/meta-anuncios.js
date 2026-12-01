@@ -1,5 +1,7 @@
 // Anuncios de Meta de cada empresa (pedido del dueño, 1 dic) · parte 1: conexión y reporte · parte 2: clientes potenciales → CRM
-// · parte 3: crear anuncios desde Oficina, SIEMPRE en pausa (no gastan hasta que alguien los active en Meta).
+// · parte 3: crear anuncios desde Oficina, SIEMPRE en pausa (no gastan hasta que alguien los active en Meta)
+// · parte 4: reglas automáticas por empresa (pausar campañas caras, subir presupuesto a las que rinden). Cada regla «solo avisa»
+//   o «lo hace sola». Se revisan después de cada lectura (cada hora) con los números de los últimos 3 días.
 //   - «Conectar anuncios»: inicio de sesión de Facebook (misma app Zentralia WB y misma dirección de vuelta que las páginas),
 //     se guarda el token de usuario cifrado y se eligen las cuentas publicitarias de la empresa.
 //   - Cada hora se leen de Meta la cuenta, sus campañas y sus números por día (gasto, alcance, clics, mensajes, clientes).
@@ -57,6 +59,13 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social }) {
       objetivo TEXT NOT NULL DEFAULT '', campana_id TEXT NOT NULL DEFAULT '', conjunto_id TEXT NOT NULL DEFAULT '', creativo_id TEXT NOT NULL DEFAULT '',
       anuncio_id TEXT NOT NULL DEFAULT '', datos JSONB NOT NULL DEFAULT '{}', estado TEXT NOT NULL DEFAULT '', error TEXT NOT NULL DEFAULT '',
       usuario TEXT NOT NULL DEFAULT '', creado TIMESTAMPTZ NOT NULL DEFAULT NOW())`);
+    await client.query(`CREATE TABLE IF NOT EXISTS meta_ads_reglas (
+      id SERIAL PRIMARY KEY, empresa_id INTEGER NOT NULL, tipo TEXT NOT NULL, metrica TEXT NOT NULL DEFAULT 'mensaje', umbral NUMERIC NOT NULL,
+      minimo_gasto NUMERIC NOT NULL DEFAULT 5, porcentaje INTEGER NOT NULL DEFAULT 20, tope NUMERIC, modo TEXT NOT NULL DEFAULT 'avisar',
+      activa BOOLEAN NOT NULL DEFAULT TRUE, creado TIMESTAMPTZ NOT NULL DEFAULT NOW())`);
+    await client.query(`CREATE TABLE IF NOT EXISTS meta_ads_avisos (
+      id SERIAL PRIMARY KEY, empresa_id INTEGER NOT NULL, regla INTEGER, cuenta INTEGER, campana_id TEXT NOT NULL DEFAULT '', campana TEXT NOT NULL DEFAULT '',
+      texto TEXT NOT NULL DEFAULT '', hecho TEXT NOT NULL DEFAULT '', creado TIMESTAMPTZ NOT NULL DEFAULT NOW())`);
     await client.query(`CREATE TABLE IF NOT EXISTS meta_ads_llamadas (fecha DATE PRIMARY KEY, ok INTEGER NOT NULL DEFAULT 0, error INTEGER NOT NULL DEFAULT 0)`);
     social.alVolverAnuncios(alVolver);
     setTimeout(() => revisarTodo().catch(e => console.log('Anuncios de Meta:', e.message)), 60 * 1000).unref();
@@ -345,6 +354,109 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social }) {
     return { cuentas, paginas, publicaciones, formularios, paises: PAISES, objetivos: Object.fromEntries(Object.entries(OBJETIVOS).map(([k, x]) => [k, x.nombre])) };
   }
 
+
+  // ---------- Parte 4: reglas automáticas ----------
+  // pausar_caro: si la campaña gastó al menos «mínimo» en 3 días y cada mensaje/cliente sale más caro que «umbral» (o no trajo ninguno) → pausar.
+  // subir_bueno: si cada mensaje/cliente sale a «umbral» o menos (con al menos «mínimo» gastado) → subir el presupuesto diario «porcentaje» %,
+  //              nunca por encima de «tope», como mucho una vez cada 24 h.
+  // modo «avisar»: solo deja el aviso en Oficina. modo «aplicar»: lo hace en Meta y deja el aviso con lo que hizo.
+  const TIPOS_REGLA = { pausar_caro: 'Pausar si sale caro', subir_bueno: 'Subir presupuesto si rinde' };
+  function decidir(regla, c) {
+    const conv = regla.metrica === 'cliente' ? c.clientes : c.mensajes;
+    const costo = conv ? c.gasto / conv : null;
+    const que = regla.metrica === 'cliente' ? 'cliente' : 'mensaje';
+    if (c.gasto < Number(regla.minimo_gasto)) return null;
+    if (regla.tipo === 'pausar_caro') {
+      if (c.estado !== 'ACTIVE') return null;
+      if (costo === null) return { accion: 'pausar', motivo: `gastó ${c.gasto.toFixed(2)} en 3 días y no trajo ningún ${que}` };
+      if (costo > Number(regla.umbral)) return { accion: 'pausar', motivo: `cada ${que} sale a ${costo.toFixed(2)} (tu límite es ${Number(regla.umbral).toFixed(2)})` };
+      return null;
+    }
+    if (regla.tipo === 'subir_bueno') {
+      if (c.estado !== 'ACTIVE' || costo === null || costo > Number(regla.umbral)) return null;
+      return { accion: 'subir', motivo: `cada ${que} sale a ${costo.toFixed(2)} (meta: ${Number(regla.umbral).toFixed(2)} o menos)` };
+    }
+    return null;
+  }
+  async function aplicarReglas(empresaId, token) {
+    const reglas = (await client.query('SELECT * FROM meta_ads_reglas WHERE empresa_id = $1 AND activa ORDER BY id', [empresaId])).rows;
+    if (!reglas.length) return 0;
+    const camps = (await client.query(`SELECT c.cuenta, c.campana_id, c.nombre, c.estado, c.presupuesto_diario, k.cuenta_id AS act,
+        COALESCE(SUM(d.gasto),0) AS gasto, COALESCE(SUM(d.mensajes),0) AS mensajes, COALESCE(SUM(d.clientes),0) AS clientes
+      FROM meta_ads_campanas c JOIN meta_ads_cuentas k ON k.id = c.cuenta
+      LEFT JOIN meta_ads_diario d ON d.cuenta = c.cuenta AND d.campana_id = c.campana_id AND d.fecha > CURRENT_DATE - 3
+      WHERE k.empresa_id = $1 GROUP BY c.cuenta, c.campana_id, k.cuenta_id`, [empresaId])).rows
+      .map(c => ({ ...c, gasto: numero(c.gasto), mensajes: numero(c.mensajes), clientes: numero(c.clientes) }));
+    let avisos = 0;
+    for (const r of reglas) {
+      for (const c of camps) {
+        const d = decidir(r, c);
+        if (!d) continue;
+        // Un aviso por regla y campaña cada 24 h (así no llena la pantalla ni sube el presupuesto cada hora).
+        const reciente = (await client.query("SELECT 1 FROM meta_ads_avisos WHERE regla = $1 AND cuenta = $2 AND campana_id = $3 AND creado > NOW() - INTERVAL '24 hours'", [r.id, c.cuenta, c.campana_id])).rowCount;
+        if (reciente) continue;
+        let hecho = '';
+        if (r.modo === 'aplicar' && token) {
+          try {
+            if (d.accion === 'pausar') {
+              await graph(c.campana_id, { status: 'PAUSED' }, token, 'POST');
+              await client.query("UPDATE meta_ads_campanas SET estado = 'PAUSED' WHERE cuenta = $1 AND campana_id = $2", [c.cuenta, c.campana_id]);
+              hecho = 'Pausada ✅';
+            } else {
+              // El presupuesto puede estar en la campaña o en sus conjuntos: se sube donde esté.
+              const objetivos = c.presupuesto_diario ? [{ id: c.campana_id, daily_budget: numero(c.presupuesto_diario) * 100 }]
+                : ((await graph(`${c.campana_id}/adsets`, { fields: 'id,daily_budget,effective_status', limit: 50 }, token)).data || [])
+                  .filter(x => x.daily_budget && x.effective_status === 'ACTIVE').map(x => ({ id: x.id, daily_budget: numero(x.daily_budget) }));
+              const cambios = [];
+              for (const o of objetivos) {
+                const actual = o.daily_budget / 100;
+                const tope = r.tope ? Number(r.tope) : actual * 2;
+                const nuevo = Math.min(tope, Math.round(actual * (1 + r.porcentaje / 100) * 100) / 100);
+                if (nuevo <= actual) continue;
+                await graph(o.id, { daily_budget: Math.round(nuevo * 100) }, token, 'POST');
+                cambios.push(`${actual.toFixed(2)} → ${nuevo.toFixed(2)}`);
+              }
+              if (c.presupuesto_diario && cambios.length) await client.query('UPDATE meta_ads_campanas SET presupuesto_diario = $3 WHERE cuenta = $1 AND campana_id = $2', [c.cuenta, c.campana_id, Number(cambios[0].split('→ ')[1])]);
+              hecho = cambios.length ? 'Presupuesto diario ' + cambios.join(', ') + ' ✅' : 'Ya está en el tope: no se subió';
+            }
+          } catch (e) { hecho = 'No se pudo: ' + e.message; }
+        }
+        const texto = `${d.accion === 'pausar' ? '⏸ Pausar' : '📈 Subir presupuesto'} «${c.nombre}»: ${d.motivo}.`;
+        await client.query('INSERT INTO meta_ads_avisos (empresa_id, regla, cuenta, campana_id, campana, texto, hecho) VALUES ($1, $2, $3, $4, $5, $6, $7)',
+          [empresaId, r.id, c.cuenta, c.campana_id, c.nombre, texto, (hecho || 'Solo aviso: hazlo tú en Meta o cambia la regla a «lo hace sola»').slice(0, 300)]);
+        await registrar({ usuario: 'reglas', nombre: 'Reglas de anuncios' }, 'meta_ads_regla', 'meta_anuncios', r.id, c.nombre, '', (texto + ' ' + hecho).slice(0, 300)).catch(() => {});
+        avisos++;
+      }
+    }
+    return avisos;
+  }
+  async function guardarRegla(empresaId, f, u) {
+    if (f.borrar) {
+      await client.query('DELETE FROM meta_ads_reglas WHERE id = $1 AND empresa_id = $2', [Number(f.id) || 0, empresaId]);
+      await registrar(u, 'meta_ads_regla_borrar', 'meta_anuncios', Number(f.id) || 0, '', '', '');
+      return { ok: true };
+    }
+    if (f.id && typeof f.activa === 'boolean' && !f.tipo) {
+      await client.query('UPDATE meta_ads_reglas SET activa = $3 WHERE id = $1 AND empresa_id = $2', [Number(f.id), empresaId, f.activa]);
+      await registrar(u, 'meta_ads_regla', 'meta_anuncios', Number(f.id), '', '', f.activa ? 'encendida' : 'apagada');
+      return { ok: true };
+    }
+    if (!TIPOS_REGLA[f.tipo]) throw Object.assign(new Error('Elige qué hace la regla.'), { codigo: 400 });
+    const metrica = f.metrica === 'cliente' ? 'cliente' : 'mensaje';
+    const umbral = Number(f.umbral), minimo = Number(f.minimo_gasto ?? 5), porcentaje = Math.round(Number(f.porcentaje ?? 20));
+    const tope = f.tope === '' || f.tope == null ? null : Number(f.tope);
+    if (!(umbral > 0)) throw Object.assign(new Error('Escribe el costo límite por ' + metrica + ' (mayor que 0).'), { codigo: 400 });
+    if (!(minimo >= 0)) throw Object.assign(new Error('El gasto mínimo no puede ser negativo.'), { codigo: 400 });
+    if (f.tipo === 'subir_bueno' && !(porcentaje >= 5 && porcentaje <= 100)) throw Object.assign(new Error('La subida va de 5 % a 100 %.'), { codigo: 400 });
+    if (f.tipo === 'subir_bueno' && !(tope > 0)) throw Object.assign(new Error('Para subir presupuesto, pon un tope diario (lo máximo que puede llegar a gastar al día).'), { codigo: 400 });
+    const modo = f.modo === 'aplicar' ? 'aplicar' : 'avisar';
+    const v = [empresaId, f.tipo, metrica, umbral, minimo, porcentaje, tope, modo];
+    if (f.id) await client.query('UPDATE meta_ads_reglas SET tipo = $2, metrica = $3, umbral = $4, minimo_gasto = $5, porcentaje = $6, tope = $7, modo = $8 WHERE id = $9 AND empresa_id = $1', [...v, Number(f.id)]);
+    else await client.query('INSERT INTO meta_ads_reglas (empresa_id, tipo, metrica, umbral, minimo_gasto, porcentaje, tope, modo) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)', v);
+    await registrar(u, 'meta_ads_regla', 'meta_anuncios', f.id || 'nueva', TIPOS_REGLA[f.tipo], '', `${metrica} > ${umbral} · ${modo}${tope ? ' · tope ' + tope : ''}`);
+    return { ok: true };
+  }
+
   let revisando = false;
   async function revisarTodo(empresaId) {
     if (revisando) return { ocupado: true };
@@ -363,6 +475,7 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social }) {
             await client.query('UPDATE meta_ads_cuentas SET ultimo = NOW(), error = $2 WHERE id = $1', [c.id, String(e.message).slice(0, 300)]);
           }
         }
+        if (!vencido) { try { await aplicarReglas(con.empresa_id, token); } catch (e) { console.log('Reglas de anuncios:', e.message); } }
         try { await reintentarCRM(con.empresa_id); await revisarLeads(con.empresa_id, token); }
         catch (e) { if (e.meta && Number(e.meta.code) === 190) vencido = true; else console.log('Clientes potenciales:', e.message); }
         await client.query('UPDATE meta_ads_conexion SET error = $2 WHERE empresa_id = $1',
@@ -404,12 +517,15 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social }) {
       WHERE empresa_id = $1 ORDER BY COALESCE(creado_en, recibido) DESC LIMIT 20`, [empresaId])).rows;
     const creados = (await client.query(`SELECT id, nombre, objetivo, estado, error, campana_id, anuncio_id, usuario, creado FROM meta_ads_creados
       WHERE empresa_id = $1 ORDER BY creado DESC LIMIT 15`, [empresaId])).rows;
+    const reglas = (await client.query('SELECT id, tipo, metrica, umbral, minimo_gasto, porcentaje, tope, modo, activa FROM meta_ads_reglas WHERE empresa_id = $1 ORDER BY id', [empresaId])).rows
+      .map(r => ({ ...r, umbral: numero(r.umbral), minimo_gasto: numero(r.minimo_gasto), tope: r.tope === null ? null : numero(r.tope), nombre: TIPOS_REGLA[r.tipo] || r.tipo }));
+    const avisos = (await client.query('SELECT id, campana, texto, hecho, creado FROM meta_ads_avisos WHERE empresa_id = $1 ORDER BY creado DESC LIMIT 15', [empresaId])).rows;
     const leadsSemana = Number((await client.query("SELECT COUNT(*) AS n FROM meta_ads_leads WHERE empresa_id = $1 AND COALESCE(creado_en, recibido) > NOW() - INTERVAL '7 days'", [empresaId])).rows[0].n);
     const paginasFb = Number((await client.query("SELECT COUNT(*) AS n FROM meta_cuentas WHERE empresa_id = $1 AND red = 'facebook'", [empresaId]).catch(() => ({ rows: [{ n: 0 }] }))).rows[0].n);
     return {
       conexion: con ? { conectado: con.conectado, usuario: con.usuario, vence: con.vence, error: con.error,
         dias_restantes: con.vence ? Math.floor((new Date(con.vence).getTime() - Date.now()) / 86400000) : null } : null,
-      cuentas, campanas, semana, anterior, moneda, leads, creados, leads_semana: leadsSemana, paginas_facebook: paginasFb, por_elegir: porElegir && porElegir.length ? porElegir : null,
+      cuentas, campanas, semana, anterior, moneda, leads, creados, reglas, avisos, leads_semana: leadsSemana, paginas_facebook: paginasFb, por_elegir: porElegir && porElegir.length ? porElegir : null,
       llamadas: { ok: llOk, error: llErr, total: llOk + llErr, exito: llOk + llErr ? Math.round(llOk / (llOk + llErr) * 100) : null, meta: 500 },
       texto_semanal: cuentas.length ? textoSemanal(semana, anterior, moneda, campanas) : ''
     };
@@ -443,6 +559,7 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social }) {
       if (!esProg) return json(res, 403, { error: 'Solo el programador conecta, crea o cambia anuncios.' });
       if (req.method === 'GET' && url === '/api/oficina/meta/anuncios/opciones') return json(res, 200, await opcionesCrear(empresaId));
       if (req.method === 'POST' && url === '/api/oficina/meta/anuncios/proponer') return json(res, 200, await proponerTexto(empresaId, f.idea, f.objetivo));
+      if (req.method === 'POST' && url === '/api/oficina/meta/anuncios/regla') return json(res, 200, await guardarRegla(empresaId, f, u));
       if (req.method === 'POST' && url === '/api/oficina/meta/anuncios/crear') return json(res, 200, await crearAnuncio(empresaId, f, u));
       if (req.method === 'GET' && url === '/api/oficina/meta/anuncios/conectar') {
         const appId = await social.ajuste('app_id');
@@ -482,5 +599,5 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social }) {
     }
   }
 
-  return { activo, preparar, manejarOficina, revisarTodo, _probar: { accion, textoSemanal, datosDeLead, validarAnuncio } };
+  return { activo, preparar, manejarOficina, revisarTodo, _probar: { accion, textoSemanal, datosDeLead, validarAnuncio, decidir } };
 };
