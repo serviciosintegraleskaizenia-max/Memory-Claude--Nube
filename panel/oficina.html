@@ -2531,6 +2531,8 @@ async function cargarMeta(empresaId) {
   ADS = ra.ok ? ra.data : { error: ra.data.error || 'No se pudieron cargar los anuncios.' };
   await cargarCrmRedes(empresaId); RREP = null;
   if (BD.empresa !== empresaId) BD = { lista: null, sel: null, conv: null, ficha: null, estado: 'open', q: '', empresa: empresaId };
+  const rw = await api('/api/oficina/wa-auto?empresa=' + encodeURIComponent(empresaId));
+  WAA = rw.ok ? rw.data : { error: rw.data.error || 'No se pudo leer WhatsApp automático.' };
   const rc = await api('/api/oficina/meta/catalogo?empresa=' + encodeURIComponent(empresaId));
   CAT = rc.ok ? rc.data : { error: rc.data.error || 'No se pudo cargar el catálogo.' };
 }
@@ -2937,6 +2939,7 @@ function htmlConexionesRedes() {
       ${paginas ? `<table style="margin-top:8px"><tbody>${paginas}</tbody></table>` : '<div class="vacio" style="margin-top:8px">Todavía no hay páginas conectadas.</div>'}
       <p class="sub">Las páginas se usan para los comentarios automáticos, los formularios y como identidad de los anuncios.</p></div>
     ${ADS && !ADS.error ? htmlAdsConexion() : ''}
+    ${htmlWhatsappAuto()}
     <div class="caja"><h2 style="margin:0 0 6px">💬 Chatwoot (mensajes)</h2>${R && R.tieneToken && R.cuenta ? '<span class="chip ok">Conectado</span>' : '<span class="chip gris">Sin conectar</span>'}
       <p class="sub">Se configura en <a href="#" data-ir="conocimiento" data-k-tab-ir="config">📚 Base del asistente → ⚙️ Configuración</a>. WhatsApp con coexistencia: cuando Meta apruebe la app.</p></div>`;
 }
@@ -3011,6 +3014,50 @@ function htmlReportesRedes() {
       <table style="margin-top:8px"><thead><tr><th>Semana desde</th><th class="n">Gasto</th><th class="n">Mensajes</th><th class="n">Clientes pot.</th><th class="n">Publicaciones</th><th class="n">Interacción</th><th class="n">Respondidos</th><th class="n">Clientes nuevos</th><th class="n">Vendidos</th></tr></thead><tbody>${filas}</tbody></table>
       ${org ? `<h3 style="margin:12px 0 4px">De dónde llegaron los clientes</h3><div>${org}</div>` : ''}
       <p class="sub">«Vendidos» sale del tablero de Clientes (CRM): mueve cada cliente a <b>Vendido</b> y anota el monto.</p></div>`;
+}
+
+/* ---------- 🟢 WhatsApp automático (listo para el día que Meta apruebe; apagado hasta entonces) ---------- */
+let WAA = null;
+const WA_NOMBRES = { bienvenida_cliente_potencial: 'Bienvenida a clientes potenciales', recordatorio_traslado: 'Recordatorio del día antes', hora_recogida: 'Hora de recogida',
+  encuesta_servicio: 'Encuesta después del servicio', enlace_pago: 'Enlace de pago', reporte_anuncios_semanal: 'Reporte semanal de anuncios', retomar_conversacion: 'Retomar conversación (después de 24 h)' };
+function htmlWhatsappAuto() {
+  if (!WAA) return '';
+  if (WAA.error) return `<div class="caja"><h2 style="margin:0 0 6px">🟢 WhatsApp automático</h2><div class="vacio">${esc(WAA.error)}</div></div>`;
+  const a = WAA.ajustes, esProg = !YO || YO.grupo === 'Programador';
+  const chk = (id, t, d) => `<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="checkbox" id="${id}" ${a[id.slice(2)] ? 'checked' : ''} ${esProg ? '' : 'disabled'}><span><b>${t}</b><br><small style="color:var(--suave)">${d}</small></span></label>`;
+  const est = e => e === 'APPROVED' ? '<span class="chip ok">✅ Aprobada</span>' : e === 'REJECTED' ? '<span class="chip mal">✖ Rechazada</span>' : e ? `<span class="chip ojo">${esc(e)}</span>` : '<span class="chip gris">Borrador · falta enviarla a Meta</span>';
+  const envios = WAA.envios.map(x => `<tr><td><small>${fechaZ(x.creado)}</small></td><td>${esc(WA_NOMBRES[x.plantilla] || x.plantilla)}</td><td><small>${esc(x.destino)}</small></td><td><span class="chip ${x.estado === 'enviado' ? 'ok' : x.estado === 'error' ? 'mal' : 'gris'}" title="${esc(x.detalle)}">${esc(x.estado)}</span></td></tr>`).join('');
+  return `<div class="caja"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">🟢 WhatsApp automático</h2>
+      <span class="chip ${a.activo ? 'ok' : 'gris'}">${a.activo ? '● Encendido' : '⏸ Apagado'}</span></div>
+    <p class="sub">Se enciende cuando Meta apruebe WhatsApp. Cada mensaje necesita su plantilla <b>aprobada por Meta</b> (las de abajo ya están escritas como borrador en Plantillas de WhatsApp). Solo se envía de 9:00 a 20:00 y nunca dos veces lo mismo.</p>
+    <div class="fila2" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
+      ${campo('waNum', 'ID del número de WhatsApp de la empresa', `<input id="waNum" inputmode="numeric" value="${esc(a.numero_id)}" ${esProg ? '' : 'disabled'}>`, 'WhatsApp Manager → Números de teléfono → ID.')}
+      ${campo('waIdioma', 'Idioma de las plantillas', `<select id="waIdioma" ${esProg ? '' : 'disabled'}>${['es_PE', 'es', 'es_MX', 'es_ES', 'en_US'].map(x => `<option ${x === a.idioma ? 'selected' : ''}>${x}</option>`).join('')}</select>`, 'El mismo con el que se enviaron a Meta.')}
+      ${campo('waTel', 'Teléfonos para el reporte semanal', `<input id="waTel" value="${esc(a.reporte_telefonos)}" placeholder="18095551234, 51999111222" ${esProg ? '' : 'disabled'}>`, 'Con código de país, hasta 5.')}</div>
+    ${chk('a_leads', '🧲 Escribir a los clientes potenciales', 'Apenas llenan el formulario de un anuncio: «Hola Rosa, gracias por tu interés en…».')}
+    ${chk('a_recordatorio', '⏰ Recordatorio del día antes', 'A las reservas con teléfono que tienen servicio mañana: servicio, fecha, hora y hotel.')}
+    ${chk('a_encuesta', '⭐ Encuesta del día después', 'Pide una calificación del 1 al 5 a quien tuvo su servicio ayer.')}
+    ${chk('a_reporte', '📊 Reporte de anuncios los lunes', 'Gasto, mensajes y clientes de la semana a los teléfonos de arriba.')}
+    ${esProg ? `<label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" id="a_activo" ${a.activo ? 'checked' : ''}> <b>Encender WhatsApp automático para esta empresa</b></label><button class="btn" data-k="wa-guardar">Guardar</button>` : ''}
+    <h3 style="margin:14px 0 6px">Plantillas que usa</h3><table><tbody>${WAA.plantillas.map(p => `<tr><td><b>${esc(WA_NOMBRES[p.nombre] || p.nombre)}</b><br><small style="color:var(--suave)">${esc(p.nombre)} · ${esc(p.cuerpo)}</small></td><td>${est(p.estado_meta)}</td></tr>`).join('')}</tbody></table>
+    ${envios ? `<h3 style="margin:14px 0 6px">Últimos envíos</h3><table><tbody>${envios}</tbody></table>` : ''}</div>`;
+}
+// Envío a mano desde la ficha de la Bandeja: enlace de pago, encuesta o retomar (plantillas aprobadas).
+function formWaMano(tipo) {
+  const C = BD.conv; if (!C || C.error) return;
+  const tel = C.contacto.telefono || ((BD.ficha && BD.ficha.contacto) || {}).telefono || '';
+  const titulo = { enlace_pago: '💳 Enviar enlace de pago', encuesta_servicio: '⭐ Enviar encuesta', retomar_conversacion: '↩︎ Retomar conversación' }[tipo];
+  abrirModal(`<h2>${titulo} por WhatsApp</h2>
+    ${campo('wmTel', 'Teléfono (con código de país)', `<input id="wmTel" value="${esc(tel)}">`)}
+    ${tipo === 'enlace_pago' ? campo('wmCon', 'Qué paga', '<input id="wmCon" placeholder="Ej.: tu tour a Saona, USD 89">') + campo('wmUrl', 'Enlace de pago (https)', '<input id="wmUrl" placeholder="https://…">') : ''}
+    ${tipo === 'encuesta_servicio' ? campo('wmSer', 'Servicio', '<input id="wmSer" placeholder="Ej.: traslado al aeropuerto">') : ''}
+    <p class="sub">Sale con la plantilla aprobada por Meta, desde el número de WhatsApp de la empresa.</p>
+    <div class="error-form" id="errForm"></div><div class="pie"><button class="btn-sec" data-cerrar-modal>Cancelar</button><button class="btn" id="wmSi">Enviar</button></div>`);
+  document.getElementById('wmSi').onclick = async () => {
+    const r = await api('/api/oficina/wa-auto/enviar', { empresa_id: Number(kEmpresa), plantilla: tipo, telefono: v('wmTel'), nombre: C.contacto.nombre, concepto: v('wmCon'), enlace: v('wmUrl').trim(), servicio: v('wmSer') });
+    if (!r.ok) { document.getElementById('errForm').textContent = r.data.error || 'No se pudo.'; return; }
+    cerrarModal(); aviso('Enviado por WhatsApp.'); await cargarMeta(kEmpresa); pintar();
+  };
 }
 
 /* ---------- 🛍️ Catálogo de tours y servicios en Meta (para WhatsApp e Instagram) ---------- */
@@ -3408,6 +3455,7 @@ function htmlBandejaConv() {
         <div class="w-lbl" style="margin-top:10px">Etapa</div><select class="crmMover" data-id="${c.id}" style="width:100%">${F.etapas.map(e => `<option value="${esc(e.clave)}" ${e.clave === c.etapa ? 'selected' : ''}>${esc(e.nombre)}</option>`).join('')}</select>
         ${(c.etiquetas || []).length ? `<div style="margin-top:8px">${c.etiquetas.map(t => `<span class="chip gris" style="margin:2px">${esc(t)}</span>`).join('')}</div>` : ''}
         ${c.notas ? `<div class="w-lbl" style="margin-top:10px">Notas</div><small class="envolver" style="white-space:pre-wrap">${esc(c.notas.slice(0, 400))}</small>` : ''}
+        <div class="w-lbl" style="margin-top:10px">WhatsApp</div><div class="acciones" style="flex-wrap:wrap"><button class="btn-mini" data-k="wa-mano" data-v="enlace_pago">💳 Enlace de pago</button><button class="btn-mini" data-k="wa-mano" data-v="encuesta_servicio">⭐ Encuesta</button><button class="btn-mini" data-k="wa-mano" data-v="retomar_conversacion">↩︎ Retomar</button></div>
         ${(F.historial || []).length ? `<div class="w-lbl" style="margin-top:10px">Historial</div>${F.historial.map(h => `<small style="display:block;border-left:2px solid var(--borde);padding-left:6px;margin:4px 0">${fechaZ(h.creado)} · ${esc(h.detalle.slice(0, 120))}</small>`).join('')}` : ''}`; }
   }
   return `<div class="caja"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
@@ -3780,6 +3828,12 @@ document.addEventListener('click', async ev => {
   if (accion === 'a-envio') return formEnvio();
   if (accion === 'a-imp-ok') return formImpulsar(t.dataset.id);
   if (accion === 'cat-nuevo') return formCatalogo();
+  if (accion === 'wa-mano') return formWaMano(t.dataset.v);
+  if (accion === 'wa-guardar') {
+    const g = id => document.getElementById(id).checked;
+    const r = await api('/api/oficina/wa-auto', { empresa_id: Number(kEmpresa), activo: g('a_activo'), numero_id: v('waNum'), idioma: v('waIdioma'), reporte_telefonos: v('waTel'), leads: g('a_leads'), recordatorio: g('a_recordatorio'), encuesta: g('a_encuesta'), reporte: g('a_reporte') });
+    if (!r.ok) return aviso(r.data.error || 'No se pudo guardar.'); await cargarMeta(kEmpresa); pintar(); return aviso('Guardado.');
+  }
   if (accion === 'bd-sub') { bdSub = t.dataset.v; try { localStorage.setItem('bdSub', bdSub); } catch (e) {} return pintar(); }
   if (accion === 'bd-abrir') return abrirConv(Number(t.dataset.id));
   if (accion === 'bd-filtro') { BD.estado = t.dataset.v; BD.lista = null; return pintar(); }

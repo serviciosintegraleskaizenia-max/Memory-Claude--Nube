@@ -926,5 +926,5 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social, corr
     }
   }
 
-  return { activo, preparar, manejarOficina, revisarTodo, _probar: { accion, textoSemanal, datosDeLead, validarAnuncio, decidir, enviosPendientes, ahoraRD, ahoraEn, rindeMucho, revisarImpulso, publicarEnPaneles } };
+  return { activo, preparar, manejarOficina, revisarTodo, resumenParaPanel, _probar: { accion, textoSemanal, datosDeLead, validarAnuncio, decidir, enviosPendientes, ahoraRD, ahoraEn, rindeMucho, revisarImpulso, publicarEnPaneles } };
 };

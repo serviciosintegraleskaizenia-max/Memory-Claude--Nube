@@ -12,6 +12,7 @@ const crearMetaSocial = require('./meta-social');
 const crearMetaAnuncios = require('./meta-anuncios');
 const crearMetaCatalogo = require('./meta-catalogo');
 const crearRedesCrm = require('./redes-crm');
+const crearWhatsappAuto = require('./whatsapp-auto');
 const crearProyectos = require('./proyectos');
 const caja = require('./caja');
 const crearApps = require('./apps');
@@ -110,6 +111,7 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
   const metaAnuncios = crearMetaAnuncios({ client, registrar, A: activo ? A : null, social: metaSocial.interno, correo });
   const metaCatalogo = crearMetaCatalogo({ client, registrar, A: activo ? A : null, social: metaSocial.interno });
   const redesCrm = crearRedesCrm({ client, registrar, A: activo ? A : null });
+  const whatsAuto = crearWhatsappAuto({ client, registrar, A: activo ? A : null, enviarPlantilla: f => central.enviarPlantilla(f), resumenAnuncios: id => metaAnuncios.resumenParaPanel(id) });
   // Quien comenta y recibe respuesta privada entra al CRM de la empresa con origen «Comentario».
   metaSocial.interno.alComentario(d => redesCrm.registrarContacto(d.empresa_id, { canal: d.red === 'instagram' ? 'instagram' : 'messenger', identificador: d.autor_id || d.autor,
     nombre: d.autor, origen: 'Comentario en publicación de ' + (d.red === 'instagram' ? 'Instagram' : 'Facebook'), etiquetas: ['comentario'], nota: 'Comentó: «' + String(d.texto || '').slice(0, 300) + '»' }));
@@ -126,6 +128,7 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
     await metaSocial.preparar();
     await metaAnuncios.preparar();
     await metaCatalogo.preparar();
+    await whatsAuto.preparar();
     await proyectos.preparar();
     await apps.preparar();
     await client.query(`CREATE TABLE IF NOT EXISTS oficina_apis (
@@ -1298,6 +1301,9 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
 
       if (url === '/api/oficina/redes' || url.startsWith('/api/oficina/redes/')) {
         return await redes.manejarOficina(req, res, url, u, { json, leerCuerpo });
+      }
+      if (url === '/api/oficina/wa-auto' || url.startsWith('/api/oficina/wa-auto/')) {
+        return await whatsAuto.manejarOficina(req, res, url, u, { json, leerCuerpo });
       }
       if (url === '/api/oficina/redes-crm' || url.startsWith('/api/oficina/redes-crm/')) {
         return await redesCrm.manejarOficina(req, res, url, u, { json, leerCuerpo });
