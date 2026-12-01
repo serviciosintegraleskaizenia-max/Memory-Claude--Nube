@@ -1,4 +1,5 @@
-# Lista única de Meta (WhatsApp, Facebook, Instagram, anuncios) — se sigue en orden, un paso a la vez
+# Lista única de Meta (What     - 1 dic noche: con la imagen achicada, el pedido llega a Meta y **Meta rechaza en el paso «creatividad»**: «La publicación del laboratorio de contenidos se…» (texto cortado; falta el mensaje completo). Sospecha sin confirmar: anuncio nuevo (texto + imagen) creado por una app **en modo desarrollo** → Meta lo rechaza; probar con «Usar una publicación de la página». El «502» era Cloudflare tapando la respuesta 502 de Oficina: ahora esos errores salen como 424 y la lista muestra el error completo. Contador: 59 bien, 4 con error (94 %).
+sApp, Facebook, Instagram, anuncios) — se sigue en orden, un paso a la vez
 
 Creada el 30 nov a pedido del dueño («dame una lista de qué falta y vamos paso a paso»). Es la única lista: se marca aquí cada paso hecho.
 
