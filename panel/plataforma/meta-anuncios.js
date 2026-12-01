@@ -202,6 +202,10 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social, corr
   }
 
 
+  const ZONA = 'America/Santo_Domingo';
+  const ahoraRD = () => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: ZONA, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hour12: false, weekday: 'short' })
+    .formatToParts(new Date()).map(x => [x.type, x.value])); return { fecha: `${p.year}-${p.month}-${p.day}`, hora: Number(p.hour) % 24, dia: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday) }; };
+
   // ---------- Parte 3: crear anuncios (siempre en pausa) ----------
   // Objetivos de Meta (los nuevos «OUTCOME_*»). Cada uno con su optimización, destino y botón.
   const OBJETIVOS = {
@@ -223,7 +227,8 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social, corr
     const paises = (Array.isArray(f.paises) ? f.paises : String(f.paises || '').split(',')).map(x => String(x).trim().toUpperCase()).filter(x => PAISES.includes(x));
     if (!paises.length) return { error: 'Elige al menos un país.' };
     const edadMin = Math.max(18, Math.min(65, Number(f.edad_min) || 18)), edadMax = Math.max(edadMin, Math.min(65, Number(f.edad_max) || 65));
-    const hoy = new Date().toISOString().slice(0, 10);
+    // «Hoy» en Rep. Dominicana (Oficina muestra esa fecha). Con el servidor en UTC, de noche ya es «mañana» en UTC: por eso no se usa UTC.
+    const hoy = ahoraRD().fecha;
     const inicio = /^\d{4}-\d{2}-\d{2}$/.test(f.inicio || '') ? f.inicio : hoy;
     if (inicio < hoy) return { error: 'La fecha de inicio no puede ser anterior a hoy.' };
     const fin = /^\d{4}-\d{2}-\d{2}$/.test(f.fin || '') ? f.fin : '';
@@ -244,7 +249,7 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social, corr
       imagen = m[2];
     }
     if (!publicacion && !imagen) return { error: 'Sube una imagen (JPG o PNG) o elige una publicación de la página.' };
-    return { plan: { objetivo: f.objetivo, o, nombre, presupuesto, paises, edadMin, edadMax, inicio, fin, publicacion, mensaje, titulo, enlace, formulario, destino, imagen } };
+    return { plan: { objetivo: f.objetivo, o, nombre, presupuesto, paises, edadMin, edadMax, inicio, fin, empiezaHoy: inicio <= hoy, publicacion, mensaje, titulo, enlace, formulario, destino, imagen } };
   }
 
   async function crearAnuncio(empresaId, f, u) {
@@ -270,8 +275,9 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social, corr
       paso = 'conjunto de anuncios';
       const conjunto = { name: p.nombre + ' · conjunto', campaign_id: ids.campana, status: 'PAUSED', daily_budget: Math.round(p.presupuesto * 100),
         billing_event: 'IMPRESSIONS', optimization_goal: p.o.optimizacion, bid_strategy: 'LOWEST_COST_WITHOUT_CAP', destination_type: p.destino,
-        targeting: { geo_locations: { countries: p.paises }, age_min: p.edadMin, age_max: p.edadMax, targeting_automation: { advantage_audience: 0 } },
-        start_time: p.inicio + 'T00:00:00' };
+        targeting: { geo_locations: { countries: p.paises }, age_min: p.edadMin, age_max: p.edadMax, targeting_automation: { advantage_audience: 0 } } };
+      // Si empieza hoy, no se manda la hora de inicio: Meta lo toma desde que alguien lo active.
+      if (!p.empiezaHoy) conjunto.start_time = p.inicio + 'T00:00:00';
       if (p.fin) conjunto.end_time = p.fin + 'T23:59:00';
       if (p.objetivo !== 'visitas') conjunto.promoted_object = { page_id: pagina.cuenta_id };
       ids.conjunto = (await graph(`${act}/adsets`, conjunto, token, 'POST')).id;
@@ -463,9 +469,6 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social, corr
 
   // ---------- Envío del reporte semanal por correo ----------
   const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
-  const ZONA = 'America/Santo_Domingo';
-  const ahoraRD = () => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: ZONA, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hour12: false, weekday: 'short' })
-    .formatToParts(new Date()).map(x => [x.type, x.value])); return { fecha: `${p.year}-${p.month}-${p.day}`, hora: Number(p.hour) % 24, dia: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday) }; };
   const correosDe = t => String(t || '').split(/[\s,;]+/).map(x => x.trim().toLowerCase()).filter(Boolean);
   async function enviarReporte(empresaId, para) {
     if (!correo) throw Object.assign(new Error('Este servidor no tiene correo para enviar.'), { codigo: 400 });

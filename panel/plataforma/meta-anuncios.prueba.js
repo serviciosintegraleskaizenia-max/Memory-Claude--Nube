@@ -249,6 +249,10 @@ http.createServer((req, res) => {
   const spec = JSON.parse(crea.object_story_spec || '{}');
   ok('creatividad: página, texto, título, imagen subida y botón de WhatsApp', spec.page_id === '1263788503473729' && spec.link_data.message === 'Escríbenos' && spec.link_data.name === 'Automatiza tu WhatsApp'
     && spec.link_data.image_hash === 'HASH-IMG' && spec.link_data.call_to_action.type === 'WHATSAPP_MESSAGE', spec);
+  ok('empieza hoy: no manda hora de inicio (sale cuando alguien lo active)', conj.start_time === undefined, conj.start_time);
+  const hoyRD = ads._probar.ahoraRD().fecha;
+  ok('«hoy» es el de Rep. Dominicana (de noche el servidor en UTC ya está en mañana)', !val({ ...base, inicio: hoyRD }).error && /anterior a hoy/.test(val({ ...base, inicio: '2020-01-01' }).error));
+  ok('fecha futura: manda la hora de inicio', val({ ...base, inicio: '2099-01-10' }).plan.empiezaHoy === false);
   ok('la imagen se sube en base64 (sin el encabezado data:)', post('act_1131629452789823/adimages').bytes === Buffer.from('PNG-FALSO').toString('base64'));
   ok('el anuncio usa el conjunto y la creatividad creados', ad.adset_id === 'conj-nuevo' && JSON.parse(ad.creative).creative_id === 'crea-nueva', ad);
   r = await llamar(prog, 'GET', '/api/oficina/meta/anuncios?empresa=8');

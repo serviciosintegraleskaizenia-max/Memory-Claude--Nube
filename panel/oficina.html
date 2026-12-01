@@ -2526,6 +2526,8 @@ function formElegirMeta() {
 }
 
 /* ---------- Anuncios de Meta: conexión con la cuenta publicitaria y reporte (lee cada hora, no gasta nada) ---------- */
+// Fecha de un momento (timestamp) en la hora de Rep. Dominicana (fechaCorta corta el texto y de noche mostraría el día UTC).
+const fechaZ = f => f ? new Date(f).toLocaleDateString('es-DO', { day: 'numeric', month: 'short', timeZone: ZONA }) : '—';
 function htmlAnuncios() {
   if (!ADS) return '';
   if (ADS.error) return `<div class="caja"><h2>📢 Anuncios de Meta</h2><div class="vacio">${esc(ADS.error)}</div></div>`;
@@ -2539,7 +2541,7 @@ function htmlAnuncios() {
   else if (con && con.dias_restantes !== null && con.dias_restantes <= 10) aviso2 = `<div class="vacio" style="margin-top:8px">⏳ El permiso de Facebook vence en ${Math.max(0, con.dias_restantes)} día(s). Presiona «Volver a conectar» antes de esa fecha.</div>`;
   const cuentas = ADS.cuentas.map(c => `<tr><td><b>${esc(c.nombre)}</b><br><small style="color:var(--suave)">act_${esc(c.cuenta_id)} · ${esc(c.moneda)}</small></td>
       <td><span class="chip ${c.estado === 1 ? 'ok' : 'ojo'}">${esc(c.estado_texto)}</span></td>
-      <td>${c.error ? `<span class="chip mal" title="${esc(c.error)}">⚠️ ${esc(c.error.slice(0, 60))}</span>` : c.ultimo ? `<small>Leída ${fechaCorta(c.ultimo)} ${new Date(c.ultimo).toLocaleTimeString('es-DO', { hour: '2-digit', minute: '2-digit' })}</small>` : '<small>Sin leer todavía</small>'}</td>
+      <td>${c.error ? `<span class="chip mal" title="${esc(c.error)}">⚠️ ${esc(c.error.slice(0, 60))}</span>` : c.ultimo ? `<small>Leída ${fechaZ(c.ultimo)} ${new Date(c.ultimo).toLocaleTimeString('es-DO', { hour: '2-digit', minute: '2-digit' })}</small>` : '<small>Sin leer todavía</small>'}</td>
       <td class="acciones">${esProg ? `<button class="btn-mini" data-k="a-quitar" data-id="${c.id}" style="color:var(--rojo)">Quitar</button>` : ''}</td></tr>`).join('');
   const estadoCamp = e => ({ ACTIVE: ['ok', 'Activa'], PAUSED: ['gris', 'En pausa'], CAMPAIGN_PAUSED: ['gris', 'En pausa'], ARCHIVED: ['gris', 'Archivada'], DELETED: ['gris', 'Borrada'], IN_PROCESS: ['ojo', 'Procesando'], WITH_ISSUES: ['mal', 'Con problemas'] }[e] || ['gris', e || '—']);
   const camps = ADS.campanas.map(c => { const [cl, tx] = estadoCamp(c.estado); return `<tr><td class="envolver" style="max-width:260px"><b>${esc(c.nombre)}</b><br><small style="color:var(--suave)">${esc(c.objetivo || '')}${c.presupuesto_diario ? ' · ' + din(c.presupuesto_diario) + ' al día' : c.presupuesto_total ? ' · ' + din(c.presupuesto_total) + ' en total' : ''}</small></td>
@@ -2563,10 +2565,10 @@ function htmlAnuncios() {
       <h3 style="margin-top:12px">Reporte semanal</h3>
       <pre id="aTexto" style="white-space:pre-wrap;background:var(--fondo2,rgba(148,163,184,.08));padding:10px;border-radius:8px;font-family:inherit;font-size:.9em">${esc(ADS.texto_semanal)}</pre>
       <button class="btn-mini" data-k="a-copiar">Copiar reporte</button>${esProg ? ' <button class="btn-mini" data-k="a-envio">📧 Enviar cada semana por correo</button>' : ''}
-      ${ADS.envio && ADS.envio.activo ? `<p class="sub">📧 Se envía cada ${['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][ADS.envio.dia]} desde las 8:00 a ${esc(ADS.envio.correos)}${ADS.envio.ultimo ? ' · último: ' + fechaCorta(ADS.envio.ultimo) : ''}${ADS.envio.error ? ` · <span style="color:var(--rojo)">⚠️ ${esc(ADS.envio.error)}</span>` : ''}. Por WhatsApp: cuando Meta apruebe WhatsApp.</p>` : ''}` : ''}
+      ${ADS.envio && ADS.envio.activo ? `<p class="sub">📧 Se envía cada ${['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][ADS.envio.dia]} desde las 8:00 a ${esc(ADS.envio.correos)}${ADS.envio.ultimo ? ' · último: ' + fechaZ(ADS.envio.ultimo) : ''}${ADS.envio.error ? ` · <span style="color:var(--rojo)">⚠️ ${esc(ADS.envio.error)}</span>` : ''}. Por WhatsApp: cuando Meta apruebe WhatsApp.</p>` : ''}` : ''}
     ${con && con.conectado ? htmlLeads() : ''}
     ${ADS.cuentas.length ? htmlReglas(esProg, din) : ''}
-    ${(ADS.creados || []).length ? `<h3 style="margin-top:12px">➕ Anuncios creados desde Oficina</h3><table><thead><tr><th>Cuándo</th><th>Anuncio</th><th>Estado</th></tr></thead><tbody>${ADS.creados.map(c => `<tr><td><small>${fechaCorta(c.creado)}</small></td><td><b>${esc(c.nombre)}</b><br><small style="color:var(--suave)">${esc({ mensajes: 'Mensajes', visitas: 'Visitas a la web', clientes: 'Clientes potenciales' }[c.objetivo] || c.objetivo)}${c.campana_id ? ' · campaña ' + esc(c.campana_id) : ''}</small></td><td>${c.estado === 'en_pausa' ? '<span class="chip gris">⏸ En pausa (no gasta)</span>' : c.estado === 'error' ? `<span class="chip mal" title="${esc(c.error)}">⚠️ ${esc(c.error.slice(0, 80))}</span>` : '<span class="chip ojo">…</span>'}</td></tr>`).join('')}</tbody></table>
+    ${(ADS.creados || []).length ? `<h3 style="margin-top:12px">➕ Anuncios creados desde Oficina</h3><table><thead><tr><th>Cuándo</th><th>Anuncio</th><th>Estado</th></tr></thead><tbody>${ADS.creados.map(c => `<tr><td><small>${fechaZ(c.creado)}</small></td><td><b>${esc(c.nombre)}</b><br><small style="color:var(--suave)">${esc({ mensajes: 'Mensajes', visitas: 'Visitas a la web', clientes: 'Clientes potenciales' }[c.objetivo] || c.objetivo)}${c.campana_id ? ' · campaña ' + esc(c.campana_id) : ''}</small></td><td>${c.estado === 'en_pausa' ? '<span class="chip gris">⏸ En pausa (no gasta)</span>' : c.estado === 'error' ? `<span class="chip mal" title="${esc(c.error)}">⚠️ ${esc(c.error.slice(0, 80))}</span>` : '<span class="chip ojo">…</span>'}</td></tr>`).join('')}</tbody></table>
       <p class="sub">Se crean en pausa: no gastan nada. Para que salgan al público hay que activarlos en el Administrador de anuncios de Meta.</p>` : ''}
     <div style="margin-top:12px"><small style="color:var(--suave)">Llamadas a la API de anuncios en los últimos 15 días (Meta pide ${ll.meta} con 85 % de éxito para el acceso avanzado): <b>${ll.ok}</b> bien${ll.error ? ` · ${ll.error} con error` : ''}${ll.exito !== null ? ` · éxito ${ll.exito} %` : ''}</small>
       <div style="height:6px;background:var(--fondo2,rgba(148,163,184,.2));border-radius:4px;margin-top:4px"><div style="height:6px;width:${barra}%;background:${ll.exito !== null && ll.exito < 85 ? 'var(--rojo)' : 'var(--verde,#16a34a)'};border-radius:4px"></div></div></div>
@@ -2579,7 +2581,7 @@ function htmlReglas(esProg, din) {
       <td><span class="chip ${r.modo === 'aplicar' ? 'ojo' : 'gris'}">${r.modo === 'aplicar' ? '🤖 Lo hace sola' : '🔔 Solo avisa'}</span></td>
       <td><span class="chip ${r.activa ? 'ok' : 'gris'}">${r.activa ? 'Encendida' : 'Apagada'}</span></td>
       <td class="acciones">${esProg ? `<button class="btn-mini" data-k="a-regla-on" data-id="${r.id}" data-v="${r.activa ? 0 : 1}">${r.activa ? 'Apagar' : 'Encender'}</button><button class="btn-mini" data-k="a-regla" data-id="${r.id}">Editar</button><button class="btn-mini" data-k="a-regla-x" data-id="${r.id}" style="color:var(--rojo)">Borrar</button>` : ''}</td></tr>`).join('');
-  const avisos = (ADS.avisos || []).map(x => `<tr><td><small>${fechaCorta(x.creado)} ${new Date(x.creado).toLocaleTimeString('es-DO', { hour: '2-digit', minute: '2-digit' })}</small></td><td class="envolver" style="max-width:380px">${esc(x.texto)}</td><td class="envolver" style="max-width:220px"><small>${esc(x.hecho)}</small></td></tr>`).join('');
+  const avisos = (ADS.avisos || []).map(x => `<tr><td><small>${fechaZ(x.creado)} ${new Date(x.creado).toLocaleTimeString('es-DO', { hour: '2-digit', minute: '2-digit' })}</small></td><td class="envolver" style="max-width:380px">${esc(x.texto)}</td><td class="envolver" style="max-width:220px"><small>${esc(x.hecho)}</small></td></tr>`).join('');
   return `<h3 style="margin-top:12px">⚙️ Reglas automáticas ${esProg ? '<button class="btn-mini p" data-k="a-regla">➕ Nueva regla</button>' : ''}</h3>
     ${reglas ? `<table><thead><tr><th>Regla</th><th>Modo</th><th>Estado</th><th></th></tr></thead><tbody>${reglas}</tbody></table>` : '<div class="vacio">Sin reglas. Ej.: «Pausar si cada mensaje sale a más de 3» o «Subir 20 % si cada cliente sale a 5 o menos».</div>'}
     <p class="sub">Se revisan cada hora con los números de los últimos 3 días, solo en campañas activas. Un aviso por campaña cada 24 h. «Solo avisa» no toca nada en Meta.</p>
@@ -2629,7 +2631,7 @@ function formEnvio() {
 }
 function htmlLeads() {
   const est = x => x === 'en_crm' ? '<span class="chip ok">✅ En el CRM</span>' : x === 'guardando' ? '<span class="chip ojo">…</span>' : `<span class="chip mal" title="${esc(x)}">⚠️ ${esc(String(x).slice(0, 50))}</span>`;
-  const filas = (ADS.leads || []).map(l => `<tr><td><small>${l.creado_en ? fechaCorta(l.creado_en) : '—'}</small></td><td><b>${esc(l.nombre || '—')}</b></td>
+  const filas = (ADS.leads || []).map(l => `<tr><td><small>${l.creado_en ? fechaZ(l.creado_en) : '—'}</small></td><td><b>${esc(l.nombre || '—')}</b></td>
       <td><small>${esc(l.telefono || '')}${l.telefono && l.correo ? '<br>' : ''}${esc(l.correo || '')}</small></td><td class="envolver" style="max-width:220px"><small>${esc(l.formulario)}${l.campana ? '<br>' + esc(l.campana) : ''}</small></td><td>${est(l.crm_estado)}</td></tr>`).join('');
   return `<h3 style="margin-top:12px">🧲 Clientes potenciales (formularios de anuncios) · ${ADS.leads_semana} en 7 días</h3>
     ${!ADS.paginas_facebook ? '<div class="vacio">Para leer los formularios, primero conecta la página de Facebook de esta empresa arriba, en «Facebook e Instagram».</div>'
