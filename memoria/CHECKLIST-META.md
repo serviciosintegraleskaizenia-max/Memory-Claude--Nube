@@ -1,5 +1,4 @@
-# Lista única de Meta (What     - 1 dic noche: con la imagen achicada, el pedido llega a Meta y **Meta rechaza en el paso «creatividad»**: «La publicación del laboratorio de contenidos se…» (texto cortado; falta el mensaje completo). Sospecha sin confirmar: anuncio nuevo (texto + imagen) creado por una app **en modo desarrollo** → Meta lo rechaza; probar con «Usar una publicación de la página». El «502» era Cloudflare tapando la respuesta 502 de Oficina: ahora esos errores salen como 424 y la lista muestra el error completo. Contador: 59 bien, 4 con error (94 %).
-sApp, Facebook, Instagram, anuncios) — se sigue en orden, un paso a la vez
+# Lista única de Meta (WhatsApp, Facebook, Instagram, anuncios) — se sigue en orden, un paso a la vez
 
 Creada el 30 nov a pedido del dueño («dame una lista de qué falta y vamos paso a paso»). Es la única lista: se marca aquí cada paso hecho.
 
@@ -9,6 +8,24 @@ Creada el 30 nov a pedido del dueño («dame una lista de qué falta y vamos pas
 - [x] WhatsApp: pruebas completas y revisión enviada el 26 nov (respuesta estimada ~16 dic).
 - [x] Pruebas en el explorador del 30 nov (Meta tarda hasta 24 h en mostrarlas): Facebook (6 permisos), Instagram (instagram_basic, instagram_manage_messages), Human Agent, ads_management, ads_read, pages_manage_ads, leads_retrieval, catalog_management.
 
+## Resumen de lo que falta (1 dic, pedido del dueño: «ponlo en tu repositorio para recordarlo»)
+Decisión del dueño (1 dic): **esperar la respuesta de Meta** a la 1.ª solicitud (WhatsApp, ~16 dic) y según lo que pase se decide lo de Instagram.
+1. Capturas de Revisión → Tests (dueño) → paso 3.
+2. Instagram: **en espera** (ver «Instagram: decisión pendiente» abajo) → paso 4c.
+3. Llegar a 500 llamadas de anuncios con ≥ 85 % bien y resolver el error de «creatividad» (falta el mensaje completo de Meta; probar «publicación existente») → paso 5g.
+4. Agregar los permisos a la 2.ª solicitud sin enviar (dueño con guía) → paso 6.
+5. Grabar un video por permiso (dueño con guion de Claude) → paso 7.
+6. Enviar la 2.ª solicitud → paso 8.
+7. Enviar la 3.ª solicitud (anuncios, clientes potenciales, catálogo) tras las 500 llamadas → paso 9.
+8. Al aprobarse WhatsApp (~16 dic): coexistencia, método de pago, plantillas → paso 10.
+9. Publicar la app (salir de «en desarrollo»): probablemente necesario para clientes reales; confirmarlo cuando se llegue → paso 11.
+
+### Instagram: decisión pendiente (si falla lo de Facebook, se hace esto)
+- Hay dos caminos con las mismas funciones (mensajes directos, comentarios, publicar):
+  - **Por Facebook** (`instagram_basic`, `instagram_manage_messages`, `instagram_manage_comments`, `instagram_content_publish`): el Instagram tiene que estar unido a una página de Facebook. **Ya configurado y probado** (comentarios y publicar con @kaizenconsultor.ia). Kaizen y Somos Viajes tienen página → les sirve.
+  - **Por Instagram** (`instagram_business_basic`, `instagram_business_manage_messages`, `instagram_business_manage_comments`): el cliente entra con usuario y clave de Instagram, sin página de Facebook. **No configurado** en la app (falta la configuración con inicio de sesión de Instagram) → no se pueden hacer las pruebas ni pedirlos todavía.
+- Recomendación dada: en la 2.ª solicitud pedir los de **Facebook**. Antes de cerrarla, mirar en Chatwoot → Ajustes → Bandejas de entrada → Agregar bandeja → Instagram si pide «Continuar con Facebook» o «Continuar con Instagram». Si **solo** ofrece Instagram (o Meta rechaza o falla el camino de Facebook, o llega un cliente sin página de Facebook) → configurar el inicio de sesión de Instagram (datos en el paso 4c) y pedir también los `instagram_business_…`.
+
 ## Pendiente, en orden
 1. [x] **Dueño, hoy · explorador:** prueba de `instagram_content_publish` (30 nov: quota_usage 0 ✅) (solo consulta el límite, no publica).
 2. [x] **Dueño, hoy · explorador:** prueba de `instagram_manage_comments` (30 nov: `17841443950091905/media` y `17990946836830554/comments` vacío ✅).
@@ -16,7 +33,7 @@ Creada el 30 nov a pedido del dueño («dame una lista de qué falta y vamos pas
 4. [x] **Claude · programar:** módulo «Facebook e Instagram · comentarios automáticos» en Oficina → Redes sociales (30 nov). Probado con Meta simulado: 37/37 (`panel/plataforma/meta-social.prueba.js`). Usa el inicio de sesión de **Facebook** (permisos de páginas + instagram_basic/manage_comments/manage_messages, ya probados). Los `instagram_business_*` NO salen de aquí: salen al conectar Instagram en Chatwoot (paso 4c).
    - 4a. [x] **Dueño:** instalar el paquete (30 nov, con el arreglo de la vuelta de Facebook).
    - 4b. [x] (30 nov: ajustes, dirección de vuelta en Meta, Kaizen Consulting + @kaizenconsultor.ia conectadas; **prueba real OK**: comentario «¿cuánto cuesta automatizar mi WhatsApp?» → respuesta pública + privada, ✅. La IA no dio precio porque la base de Kaizen no tiene servicios/precios: cargar el documento de servicios) **Dueño con guía:** Oficina → Redes sociales → ⚙️ Ajustes de Meta: identificador de la app 3276465299213121; copiar la «Dirección de vuelta» en Meta → Inicio de sesión con Facebook → URI de redireccionamiento de OAuth válidos. Luego «Conectar Facebook e Instagram» con la empresa Kaizen y elegir la página Kaizen Consulting. Probar comentando una publicación.
-   - 4c. [ ] **Juntos:** conectar el Instagram de Kaizen en Chatwoot (login de Instagram: App ID y secreto de Instagram en Super Admin) → pruebas de instagram_business_basic, instagram_business_manage_messages, instagram_business_manage_comments.
+   - 4c. [ ] **En espera (decisión del dueño, 1 dic): se decide después de la respuesta de Meta; ver «Instagram: decisión pendiente».** **Juntos:** conectar el Instagram de Kaizen en Chatwoot (login de Instagram: App ID y secreto de Instagram en Super Admin) → pruebas de instagram_business_basic, instagram_business_manage_messages, instagram_business_manage_comments.
      - Verificado en el código de Chatwoot (rama develop, 30 nov): Chatwoot pide **solo** `instagram_business_basic` e `instagram_business_manage_messages`. **`instagram_business_manage_comments` NO sale de Chatwoot** → se prueba aparte (token de Instagram generado en el panel de Meta + consulta de comentarios; confirmar en pantalla).
      - Datos para Meta (producto Instagram → configuración de la API con inicio de sesión de Instagram): dirección de vuelta `https://redes.kaizenia.app/instagram/callback`; webhook `https://redes.kaizenia.app/webhooks/instagram` con campos `messages`, `messaging_seen`, `message_reactions`; token de verificación = el que se ponga en Chatwoot (no va al repositorio).
      - Chatwoot Super Admin → Ajustes de la app → **Instagram** (`/super_admin/app_config?config=instagram`): método «Instagram Login», `INSTAGRAM_APP_ID` y `INSTAGRAM_APP_SECRET` (son los **de Instagram**, distintos del 3276465299213121 de la app), `INSTAGRAM_VERIFY_TOKEN`; opcional `ENABLE_INSTAGRAM_CHANNEL_HUMAN_AGENT`. Los nombres pueden variar según la versión instalada de Chatwoot.
@@ -37,11 +54,13 @@ Creada el 30 nov a pedido del dueño («dame una lista de qué falta y vamos pas
      - **Decisión del dueño (1 dic):** las fechas no deben ir con la hora de RD: el dueño está en Perú y el socio en RD. Hecho: (1) las fechas del anuncio y el envío del reporte van con la **hora de la cuenta publicitaria** (se lee `timezone_name` de Meta: Kaizen → America/Lima); se acepta también «ayer» (empieza ya) por si quien crea está en otro país; (2) en pantalla cada persona ve las fechas con la hora de **su** computadora. Prueba 102/102.
      - Primer intento real de crear anuncio (Inicio 01/12): salió «No se pudo crear.» sin detalle = la respuesta no fue la del programa (probable: Cloudflare cortó a los 100 s o se cayó la conexión). Ahora el mensaje dice el código. Falta ver la lista «Anuncios creados desde Oficina» y el Administrador de anuncios.
      - Segundo intento: «el servidor respondió 502». El registro de Oficina (`journalctl -u zentralia-central`) no muestra caída ni error → la petición no llegó completa: el Logo.png pesaba demasiado (Oficina corta envíos de más de 30 MB y la imagen viaja en base64). **Arreglo:** Oficina achica la imagen en el navegador antes de enviarla (máx. 1200 px, JPG con fondo blanco; probado: PNG de 95 MB → 575 KB). Va en el paquete siguiente. Ojo: en PEN el presupuesto mínimo diario de Meta es más alto que 1; usar 5 o más al crear anuncios.) **Dueño:** instalar el paquete (partes 1-4 + correo), «Conectar anuncios» en Kaizen, elegir Marketing Kaizen Consulting; ver el contador subir. Probar: un cliente potencial de prueba (formulario 1128751126733751 → test_leads) llega al CRM; crear un anuncio en pausa; una regla en «solo avisa»; enviarse el reporte a su correo.
+     - 1 dic noche: con la imagen achicada, el pedido llega a Meta y **Meta rechaza en el paso «creatividad»**: «La publicación del laboratorio de contenidos se…» (texto cortado; falta el mensaje completo). Sospecha sin confirmar: anuncio nuevo (texto + imagen) creado por una app **en modo desarrollo** → Meta lo rechaza; probar con «Usar una publicación de la página». El «502» era Cloudflare tapando la respuesta 502 de Oficina: ahora esos errores salen como 424 y la lista muestra el error completo. Contador: 59 bien, 4 con error (94 %).
 6. [ ] **Dueño con guía:** agregar a la revisión los permisos de mensajes, comentarios, Human Agent e Instagram (lista exacta en PLAN-REDES-SOMOS-VIAJES.md). Sin enviar todavía.
 7. [ ] **Dueño con guion:** grabar los videos de cada permiso.
 8. [ ] **Dueño:** enviar la 2.ª solicitud (mensajes, comentarios, Human Agent, Instagram).
 9. [ ] **Dueño:** enviar la 3.ª solicitud (anuncios, clientes potenciales, catálogo) cuando se cumplan las 500 llamadas.
 10. [ ] **Al aprobarse WhatsApp (~16 dic):** conectar los números de Somos Viajes con coexistencia, método de pago en WhatsApp Manager, plantillas (retomar después de 24 h, recordatorios, encuestas, enlace de pago).
+11. [ ] **Publicar la app Zentralia WB** (salir de «en desarrollo») cuando estén aprobados los permisos; confirmar si hace falta para clientes reales.
 
 ## Pendientes que salieron en el camino
 - [ ] **Bandeja Zentralia con motor oculto** (decisión 30 nov): todas las conversaciones dentro del panel de cada cliente, Chatwoot escondido como motor. Detalle en PLAN-REDES-SOMOS-VIAJES.md.
