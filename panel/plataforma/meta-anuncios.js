@@ -1,10 +1,14 @@
-// Anuncios de Meta de cada empresa (pedido del dueño, 1 dic) · parte 1: conexión y reporte.
+// Anuncios de Meta de cada empresa (pedido del dueño, 1 dic) · parte 1: conexión y reporte · parte 2: clientes potenciales → CRM.
 //   - «Conectar anuncios»: inicio de sesión de Facebook (misma app Zentralia WB y misma dirección de vuelta que las páginas),
 //     se guarda el token de usuario cifrado y se eligen las cuentas publicitarias de la empresa.
 //   - Cada hora se leen de Meta la cuenta, sus campañas y sus números por día (gasto, alcance, clics, mensajes, clientes).
 //   - Reporte en Oficina: últimos 7 días contra los 7 anteriores, por campaña, y el texto del reporte semanal.
 //   - Contador de llamadas a la API de anuncios (Meta pide 500 en 15 días con 85 % de éxito para el acceso avanzado).
-// Esta parte solo LEE: no crea, no cambia ni gasta nada. Crear anuncios (en pausa), clientes potenciales → CRM y reglas
+//   - Clientes potenciales: cada hora se leen los formularios de las páginas de la empresa (las conectadas en «Facebook e Instagram»)
+//     y cada persona nueva entra sola al CRM de la empresa (canal «Anuncio de Meta», etapa Nuevo, etiqueta «cliente potencial»).
+//     Empresa con panel propio → CRM de su panel; empresa sin panel (ej. Kaizen) → CRM del central. Escribirles por WhatsApp
+//     queda para cuando Meta apruebe WhatsApp (plantillas).
+// Estas partes solo LEEN de Meta: no crean, no cambian ni gastan nada. Crear anuncios (en pausa), clientes potenciales → CRM y reglas
 // automáticas van en las partes siguientes (por eso ya se piden esos permisos al conectar).
 'use strict';
 
@@ -42,6 +46,11 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social }) {
       cuenta INTEGER NOT NULL REFERENCES meta_ads_cuentas(id) ON DELETE CASCADE, campana_id TEXT NOT NULL, fecha DATE NOT NULL,
       gasto NUMERIC NOT NULL DEFAULT 0, impresiones INTEGER NOT NULL DEFAULT 0, alcance INTEGER NOT NULL DEFAULT 0, clics INTEGER NOT NULL DEFAULT 0,
       mensajes INTEGER NOT NULL DEFAULT 0, clientes INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (cuenta, campana_id, fecha))`);
+    await client.query(`CREATE TABLE IF NOT EXISTS meta_ads_leads (
+      lead_id TEXT PRIMARY KEY, empresa_id INTEGER NOT NULL, pagina_id TEXT NOT NULL DEFAULT '', form_id TEXT NOT NULL DEFAULT '',
+      formulario TEXT NOT NULL DEFAULT '', campana TEXT NOT NULL DEFAULT '', anuncio TEXT NOT NULL DEFAULT '', creado_en TIMESTAMPTZ,
+      nombre TEXT NOT NULL DEFAULT '', correo TEXT NOT NULL DEFAULT '', telefono TEXT NOT NULL DEFAULT '', datos JSONB NOT NULL DEFAULT '[]',
+      crm_id INTEGER, crm_estado TEXT NOT NULL DEFAULT '', recibido TIMESTAMPTZ NOT NULL DEFAULT NOW())`);
     await client.query(`CREATE TABLE IF NOT EXISTS meta_ads_llamadas (fecha DATE PRIMARY KEY, ok INTEGER NOT NULL DEFAULT 0, error INTEGER NOT NULL DEFAULT 0)`);
     social.alVolverAnuncios(alVolver);
     setTimeout(() => revisarTodo().catch(e => console.log('Anuncios de Meta:', e.message)), 60 * 1000).unref();
@@ -101,6 +110,79 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social }) {
     }
   }
 
+
+  // ---------- Clientes potenciales (formularios de anuncios) → CRM ----------
+  // Meta entrega cada respuesta como [{name, values}]. Se sacan nombre, correo y teléfono; lo demás va a las notas.
+  function datosDeLead(campos) {
+    const val = n => { const c = (campos || []).find(x => x.name === n); return c && c.values ? String(c.values[0] || '').trim() : ''; };
+    const nombre = val('full_name') || [val('first_name'), val('last_name')].filter(Boolean).join(' ');
+    const correo = val('email').toLowerCase(), telefono = val('phone_number');
+    const otros = (campos || []).filter(c => !['full_name', 'first_name', 'last_name', 'email', 'phone_number'].includes(c.name))
+      .map(c => `${c.name.replace(/_/g, ' ')}: ${(c.values || []).join(', ')}`);
+    return { nombre, correo, telefono, otros };
+  }
+  async function alCRM(empresaId, lead) {
+    const e = (await client.query('SELECT * FROM empresas WHERE id = $1', [empresaId])).rows[0];
+    if (!e) throw new Error('La empresa no existe.');
+    const guardar = async db => {
+      const identificador = lead.correo || lead.telefono || ('lead ' + lead.lead_id);
+      const origen = `Formulario «${lead.formulario}»${lead.campana ? ' · campaña ' + lead.campana : ''}`.slice(0, 120);
+      const notas = [`Cliente potencial de un anuncio de Meta (${new Date(lead.creado_en || Date.now()).toLocaleString('es-DO', { timeZone: 'America/Santo_Domingo' })}).`,
+        lead.anuncio ? 'Anuncio: ' + lead.anuncio : '', ...lead.otros].filter(Boolean).join('\n').slice(0, 2000);
+      const previo = (await db.query("SELECT id FROM crm_contactos WHERE canal = 'anuncio' AND identificador = $1", [identificador])).rows[0];
+      let id;
+      if (previo) {
+        id = previo.id;
+        await db.query("UPDATE crm_contactos SET notas = LEFT(notas || E'\\n\\n' || $2, 2000), actualizado = NOW() WHERE id = $1", [id, notas]);
+        await db.query("INSERT INTO crm_historial (contacto_id, tipo, detalle, quien) VALUES ($1, 'anuncio', $2, 'Anuncios de Meta')", [id, ('Volvió a llenar ' + origen).slice(0, 500)]);
+      } else {
+        id = (await db.query(`INSERT INTO crm_contactos (canal, identificador, nombre, telefono, correo, origen, etiquetas, etapa, notas)
+          VALUES ('anuncio', $1, $2, $3, $4, $5, $6::jsonb, 'nuevo', $7) RETURNING id`,
+          [identificador.slice(0, 120), lead.nombre.slice(0, 120), lead.telefono.slice(0, 40), lead.correo.slice(0, 120), origen, JSON.stringify(['cliente potencial', 'anuncio']), notas])).rows[0].id;
+        await db.query("INSERT INTO crm_historial (contacto_id, tipo, detalle, quien) VALUES ($1, 'creado', $2, 'Anuncios de Meta')", [id, ('Persona creada (Anuncio de Meta) · ' + origen).slice(0, 500)]);
+      }
+      return id;
+    };
+    // Empresa con panel propio: su CRM. Sin panel (ej. Kaizen): el CRM del central.
+    return e.base_datos ? await A.conEmpresa(e, guardar) : await guardar(client);
+  }
+  async function revisarLeads(empresaId, token) {
+    const paginas = (await client.query("SELECT cuenta_id, nombre FROM meta_cuentas WHERE empresa_id = $1 AND red = 'facebook'", [empresaId]).catch(() => ({ rows: [] }))).rows;
+    if (!paginas.length) return { nuevos: 0, paginas: 0 };
+    const cuentas = await graph('me/accounts', { fields: 'id,access_token', limit: 100 }, token);
+    let nuevos = 0, vistas = 0;
+    for (const p of paginas) {
+      const conToken = (cuentas.data || []).find(x => String(x.id) === String(p.cuenta_id));
+      if (!conToken) continue;
+      vistas++;
+      const forms = await graph(`${p.cuenta_id}/leadgen_forms`, { fields: 'id,name,status', limit: 50 }, conToken.access_token);
+      for (const f of forms.data || []) {
+        const leads = await graph(`${f.id}/leads`, { fields: 'id,created_time,field_data,ad_name,campaign_name', limit: 50 }, conToken.access_token);
+        for (const l of leads.data || []) {
+          const d = datosDeLead(l.field_data);
+          const lead = { lead_id: String(l.id), formulario: f.name || f.id, campana: l.campaign_name || '', anuncio: l.ad_name || '', creado_en: l.created_time || null, ...d };
+          const nuevo = await client.query(`INSERT INTO meta_ads_leads (lead_id, empresa_id, pagina_id, form_id, formulario, campana, anuncio, creado_en, nombre, correo, telefono, datos, crm_estado)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb, 'guardando') ON CONFLICT (lead_id) DO NOTHING`,
+            [lead.lead_id, empresaId, p.cuenta_id, f.id, lead.formulario, lead.campana, lead.anuncio, lead.creado_en, d.nombre, d.correo, d.telefono, JSON.stringify(l.field_data || [])]);
+          if (!nuevo.rowCount) continue;   // ya estaba
+          nuevos++;
+          try { const id = await alCRM(empresaId, lead); await client.query("UPDATE meta_ads_leads SET crm_id = $2, crm_estado = 'en_crm' WHERE lead_id = $1", [lead.lead_id, id]); }
+          catch (e) { await client.query('UPDATE meta_ads_leads SET crm_estado = $2 WHERE lead_id = $1', [lead.lead_id, ('error: ' + e.message).slice(0, 300)]); }
+        }
+      }
+    }
+    return { nuevos, paginas: vistas };
+  }
+  // Reintenta los que no pudieron entrar al CRM (ej. la base de la empresa no respondió).
+  async function reintentarCRM(empresaId) {
+    const malos = (await client.query("SELECT * FROM meta_ads_leads WHERE empresa_id = $1 AND crm_estado <> 'en_crm' AND recibido > NOW() - INTERVAL '7 days' LIMIT 20", [empresaId])).rows;
+    for (const m of malos) {
+      const d = datosDeLead(m.datos);
+      try { const id = await alCRM(empresaId, { ...m, otros: d.otros }); await client.query("UPDATE meta_ads_leads SET crm_id = $2, crm_estado = 'en_crm' WHERE lead_id = $1", [m.lead_id, id]); }
+      catch (e) { await client.query('UPDATE meta_ads_leads SET crm_estado = $2 WHERE lead_id = $1', [m.lead_id, ('error: ' + e.message).slice(0, 300)]); }
+    }
+  }
+
   let revisando = false;
   async function revisarTodo(empresaId) {
     if (revisando) return { ocupado: true };
@@ -119,6 +201,8 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social }) {
             await client.query('UPDATE meta_ads_cuentas SET ultimo = NOW(), error = $2 WHERE id = $1', [c.id, String(e.message).slice(0, 300)]);
           }
         }
+        try { await reintentarCRM(con.empresa_id); await revisarLeads(con.empresa_id, token); }
+        catch (e) { if (e.meta && Number(e.meta.code) === 190) vencido = true; else console.log('Clientes potenciales:', e.message); }
         await client.query('UPDATE meta_ads_conexion SET error = $2 WHERE empresa_id = $1',
           [con.empresa_id, vencido ? 'Facebook cerró el permiso (venció o se cambió la contraseña). Presiona «Volver a conectar».' : '']);
       }
@@ -154,10 +238,14 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social }) {
     let porElegir = null;
     if (con && con.disponibles) { try { porElegir = JSON.parse(con.disponibles); } catch (e) { porElegir = null; } }
     const moneda = (cuentas[0] && cuentas[0].moneda) || '';
+    const leads = (await client.query(`SELECT lead_id, formulario, campana, creado_en, nombre, correo, telefono, crm_estado, recibido FROM meta_ads_leads
+      WHERE empresa_id = $1 ORDER BY COALESCE(creado_en, recibido) DESC LIMIT 20`, [empresaId])).rows;
+    const leadsSemana = Number((await client.query("SELECT COUNT(*) AS n FROM meta_ads_leads WHERE empresa_id = $1 AND COALESCE(creado_en, recibido) > NOW() - INTERVAL '7 days'", [empresaId])).rows[0].n);
+    const paginasFb = Number((await client.query("SELECT COUNT(*) AS n FROM meta_cuentas WHERE empresa_id = $1 AND red = 'facebook'", [empresaId]).catch(() => ({ rows: [{ n: 0 }] }))).rows[0].n);
     return {
       conexion: con ? { conectado: con.conectado, usuario: con.usuario, vence: con.vence, error: con.error,
         dias_restantes: con.vence ? Math.floor((new Date(con.vence).getTime() - Date.now()) / 86400000) : null } : null,
-      cuentas, campanas, semana, anterior, moneda, por_elegir: porElegir && porElegir.length ? porElegir : null,
+      cuentas, campanas, semana, anterior, moneda, leads, leads_semana: leadsSemana, paginas_facebook: paginasFb, por_elegir: porElegir && porElegir.length ? porElegir : null,
       llamadas: { ok: llOk, error: llErr, total: llOk + llErr, exito: llOk + llErr ? Math.round(llOk / (llOk + llErr) * 100) : null, meta: 500 },
       texto_semanal: cuentas.length ? textoSemanal(semana, anterior, moneda, campanas) : ''
     };
@@ -227,5 +315,5 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social }) {
     }
   }
 
-  return { activo, preparar, manejarOficina, revisarTodo, _probar: { accion, textoSemanal } };
+  return { activo, preparar, manejarOficina, revisarTodo, _probar: { accion, textoSemanal, datosDeLead } };
 };

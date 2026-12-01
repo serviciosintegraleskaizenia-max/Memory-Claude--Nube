@@ -12,7 +12,7 @@
 // Regla de Meta: en WhatsApp, Instagram y Messenger solo se puede escribir libremente dentro de las 24 h
 // desde el último mensaje de la persona. Fuera de ese plazo, el seguimiento queda como "requiere plantilla".
 
-const CANALES = { whatsapp: 'WhatsApp', instagram: 'Instagram', messenger: 'Messenger', tiktok: 'TikTok', web: 'Web / chat', correo: 'Correo', manual: 'Carga manual' };
+const CANALES = { whatsapp: 'WhatsApp', instagram: 'Instagram', messenger: 'Messenger', tiktok: 'TikTok', web: 'Web / chat', correo: 'Correo', anuncio: 'Anuncio de Meta', manual: 'Carga manual' };
 // Redes sociales que se guardan en la ficha (mismas claves que los canales).
 const REDES_CRM = ['instagram', 'messenger', 'tiktok'];
 const redesDeCanal = (canal, identificador) => (REDES_CRM.includes(canal) ? { [canal]: identificador } : {});

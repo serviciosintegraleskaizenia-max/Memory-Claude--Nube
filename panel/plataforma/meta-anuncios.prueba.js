@@ -1,6 +1,7 @@
 // Uso: PGPASSWORD=... node panel/plataforma/meta-anuncios.prueba.js (base de prueba «meta_prueba»; necesita el módulo pg).
 // Prueba del módulo de anuncios (meta-anuncios.js) con un Meta simulado:
 // conectar (misma vuelta de Facebook) → elegir cuenta → lectura cada hora → reporte de 7 días → contador de llamadas → token vencido → quitar.
+// Parte 2: clientes potenciales de los formularios → CRM del central (empresa sin panel) y CRM del panel de la empresa.
 process.env.META_GRAPH = 'http://127.0.0.1:3996';
 const http = require('http');
 const { Client } = require('pg');
@@ -11,7 +12,7 @@ const dia = n => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
 
 // ---------- Meta simulado ----------
 const llamadas = [];
-const estado = { tokenMalo: false, conSegundaPagina: true };
+const estado = { tokenMalo: false, conSegundaPagina: true, leads: [], leadsSV: [] };
 function enviar(res, code, d) { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(d)); }
 http.createServer((req, res) => {
   let cuerpo = ''; req.on('data', d => cuerpo += d); req.on('end', () => {
@@ -23,6 +24,11 @@ http.createServer((req, res) => {
     if (ruta === 'me/adaccounts') return enviar(res, 200, { data: [
       { id: 'act_1131629452789823', account_id: '1131629452789823', name: 'Marketing Kaizen Consulting', account_status: 1, currency: 'USD' },
       { id: 'act_1385248343683667', account_id: '1385248343683667', name: 'Somos viaje punta cana', account_status: 1, currency: 'USD' }] });
+    if (ruta === 'me/accounts') return enviar(res, 200, { data: [{ id: '1263788503473729', name: 'Kaizen Consulting', access_token: 'PAGINA-KAIZEN' }, { id: '555', name: 'Somos Viajes PC', access_token: 'PAGINA-SV' }] });
+    if (ruta === '1263788503473729/leadgen_forms') return params.access_token === 'PAGINA-KAIZEN' ? enviar(res, 200, { data: [{ id: '1128751126733751', name: 'Diagnóstico gratis', status: 'ACTIVE' }] }) : enviar(res, 400, { error: { message: 'token de página equivocado' } });
+    if (ruta === '1128751126733751/leads') return enviar(res, 200, { data: estado.leads });
+    if (ruta === '555/leadgen_forms') return enviar(res, 200, { data: [{ id: 'f-sv', name: 'Traslados PUJ', status: 'ACTIVE' }] });
+    if (ruta === 'f-sv/leads') return enviar(res, 200, { data: estado.leadsSV });
     if (ruta === 'act_1131629452789823') return enviar(res, 200, { name: 'Marketing Kaizen Consulting', account_status: 1, currency: 'USD', amount_spent: '12345' });
     if (ruta === 'act_1131629452789823/campaigns') return enviar(res, 200, { data: [
       { id: 'c1', name: 'Mensajes WhatsApp · Automatiza', status: 'ACTIVE', effective_status: 'ACTIVE', objective: 'OUTCOME_ENGAGEMENT', daily_budget: '500' },
@@ -45,9 +51,16 @@ http.createServer((req, res) => {
 
 (async () => {
   const client = new Client({ host: '127.0.0.1', user: 'postgres', password: process.env.PGPASSWORD || 'prueba123', database: process.env.PGDATABASE || 'meta_prueba' }); await client.connect();
+  const sv = new Client({ host: '127.0.0.1', user: 'postgres', password: process.env.PGPASSWORD || 'prueba123', database: 'sv_prueba' }); await sv.connect();
+  await client.query('DROP TABLE IF EXISTS meta_ads_leads, crm_historial, crm_mensajes, crm_seguimientos, crm_citas, crm_contactos, crm_etapas, crm_config, empresas CASCADE');
+  await sv.query('DROP TABLE IF EXISTS crm_historial, crm_mensajes, crm_seguimientos, crm_citas, crm_contactos, crm_etapas, crm_config CASCADE');
+  await client.query('CREATE TABLE empresas (id INT PRIMARY KEY, nombre TEXT, base_datos TEXT)');
+  await client.query("INSERT INTO empresas VALUES (8, 'Kaizen Consulting IA', NULL), (28, 'Somos Viajes', 'sv_prueba')");
+  const crmDe = db => require('./crm.js')({ client: db, cuenta: { tiene: async () => true }, registrar: async () => {}, chatwoot: () => null, claveIA: () => null, enviarPlantilla: async () => {} });
+  await crmDe(client).preparar(); await crmDe(sv).preparar();
   await client.query('DROP TABLE IF EXISTS meta_ads_diario, meta_ads_campanas, meta_ads_cuentas, meta_ads_conexion, meta_ads_llamadas, meta_comentarios, meta_publicaciones, meta_cuentas, meta_disponibles, meta_ajustes CASCADE');
   const cifrar = s => s ? 'enc:' + Buffer.from(String(s)).toString('base64') : '';
-  const A = { cifrarAuto: cifrar, descifrarAuto: s => String(s || '').startsWith('enc:') ? Buffer.from(s.slice(4), 'base64').toString() : '', secretoAppMeta: async () => 'SECRETO-APP' };
+  const A = { conEmpresa: async (e, fn) => { if (e.base_datos !== 'sv_prueba') throw new Error('base desconocida'); if (estado.svCaida) throw new Error('La base de la empresa no respondió.'); return fn(sv); }, cifrarAuto: cifrar, descifrarAuto: s => String(s || '').startsWith('enc:') ? Buffer.from(s.slice(4), 'base64').toString() : '', secretoAppMeta: async () => 'SECRETO-APP' };
   const auditoria = [];
   const registrar = async (...a) => auditoria.push(a);
   const social = crearMetaSocial({ client, config: { sesion: { secreto: 'secreto-sesion' } }, registrar, A, conocimiento: {} });
@@ -144,8 +157,54 @@ http.createServer((req, res) => {
   ok('todo queda en la auditoría', ['meta_ads_vuelta', 'meta_ads_elegir', 'meta_ads_quitar'].every(t => auditoria.some(a => a[1] === t)), auditoria.map(a => a[1]));
   ok('función de acciones: toma la primera que existe', ads._probar.accion([{ action_type: 'lead', value: '3' }, { action_type: 'onsite_conversion.lead_grouped', value: '3' }], ['lead', 'onsite_conversion.lead_grouped']) === 3);
 
+  // 6. Parte 2: clientes potenciales → CRM
+  const lead = (id, nombre, correo, tel, extra = []) => ({ id, created_time: new Date().toISOString(), ad_name: 'Anuncio A', campaign_name: 'Formulario · Diagnóstico gratis',
+    field_data: [{ name: 'full_name', values: [nombre] }, { name: 'email', values: [correo] }, { name: 'phone_number', values: [tel] }, ...extra] });
+  estado.leads = [lead('L1', 'Ana Pérez', 'Ana@Correo.com', '+18095551234', [{ name: '¿qué_quieres_automatizar?', values: ['WhatsApp'] }])];
+  r = await llamar(prog, 'GET', '/api/oficina/meta/anuncios?empresa=8');
+  ok('sin página de Facebook conectada: avisa que hay que conectarla', r.d.paginas_facebook === 0);
+  await client.query("INSERT INTO meta_cuentas (empresa_id, red, cuenta_id, nombre, page_id) VALUES (8, 'facebook', '1263788503473729', 'Kaizen Consulting', '1263788503473729')");
+  llamadas.length = 0;
+  await ads.revisarTodo();
+  ok('lee los formularios con el token de la página (no el de usuario)', llamadas.some(l => l.ruta === '1263788503473729/leadgen_forms' && l.params.access_token === 'PAGINA-KAIZEN'));
+  ok('no lee páginas que no son de la empresa', !llamadas.some(l => l.ruta.startsWith('555/')));
+  let crmK = (await client.query("SELECT * FROM crm_contactos WHERE canal = 'anuncio'")).rows;
+  ok('Kaizen (sin panel): la persona entra al CRM del central con nombre, correo, teléfono, etapa Nuevo y etiqueta', crmK.length === 1 && crmK[0].nombre === 'Ana Pérez'
+    && crmK[0].correo === 'ana@correo.com' && crmK[0].telefono === '+18095551234' && crmK[0].etapa === 'nuevo' && crmK[0].etiquetas.includes('cliente potencial'), crmK[0]);
+  ok('las otras respuestas del formulario quedan en las notas', /qué quieres automatizar\?: WhatsApp/.test(crmK[0].notas) && /Anuncio A/.test(crmK[0].notas), crmK[0].notas);
+  ok('el historial del CRM dice de dónde vino', (await client.query('SELECT detalle FROM crm_historial WHERE contacto_id = $1', [crmK[0].id])).rows.some(h => /Anuncio de Meta/.test(h.detalle)));
+  await ads.revisarTodo();
+  ok('leer otra vez no la duplica', (await client.query("SELECT COUNT(*) AS n FROM crm_contactos WHERE canal = 'anuncio'")).rows[0].n === '1');
+  estado.leads.push(lead('L2', 'Ana Pérez', 'ana@correo.com', '+18095551234'));
+  await ads.revisarTodo();
+  crmK = (await client.query("SELECT * FROM crm_contactos WHERE canal = 'anuncio'")).rows;
+  ok('si la misma persona llena otra vez el formulario: una sola ficha, con nota e historial', crmK.length === 1 && (crmK[0].notas.match(/Cliente potencial/g) || []).length === 2
+    && (await client.query('SELECT detalle FROM crm_historial WHERE contacto_id = $1', [crmK[0].id])).rows.some(h => /Volvió a llenar/.test(h.detalle)));
+  r = await llamar(prog, 'GET', '/api/oficina/meta/anuncios?empresa=8');
+  ok('pantalla: lista de clientes potenciales con su estado en el CRM y total de 7 días', r.d.leads.length === 2 && r.d.leads.every(l => l.crm_estado === 'en_crm') && r.d.leads_semana === 2 && r.d.paginas_facebook === 1, r.d.leads);
+  // Empresa con panel propio (Somos Viajes): va al CRM de SU base.
+  await client.query("INSERT INTO meta_ads_conexion (empresa_id, usuario, token_enc) VALUES (28, 'kaizen', $1)", [cifrar('USUARIO-LARGO')]);
+  await client.query("INSERT INTO meta_cuentas (empresa_id, red, cuenta_id, nombre, page_id) VALUES (28, 'facebook', '555', 'Somos Viajes PC', '555')");
+  estado.leadsSV = [lead('S1', 'Carlos Ruiz', '', '+18295550000')];
+  estado.svCaida = true;
+  await ads.revisarTodo();
+  let fila = (await client.query("SELECT crm_estado FROM meta_ads_leads WHERE lead_id = 'S1'")).rows[0];
+  ok('si la base de la empresa no responde: se guarda con el error para reintentar', /no respondió/.test(fila.crm_estado), fila);
+  estado.svCaida = false;
+  await ads.revisarTodo();
+  fila = (await client.query("SELECT crm_estado, crm_id FROM meta_ads_leads WHERE lead_id = 'S1'")).rows[0];
+  const crmSV = (await sv.query("SELECT * FROM crm_contactos WHERE canal = 'anuncio'")).rows;
+  ok('al volver la base: se reintenta y entra al CRM del panel de Somos Viajes (identificado por teléfono)', fila.crm_estado === 'en_crm' && crmSV.length === 1 && crmSV[0].identificador === '+18295550000' && crmSV[0].id === fila.crm_id, { fila, crmSV });
+  ok('lo de Somos Viajes NO entra al CRM de Kaizen', (await client.query("SELECT COUNT(*) AS n FROM crm_contactos WHERE nombre = 'Carlos Ruiz'")).rows[0].n === '0');
+  r = await llamar(prog, 'GET', '/api/oficina/meta/anuncios?empresa=8');
+  ok('Kaizen no ve los clientes de Somos Viajes', r.d.leads.every(l => l.nombre !== 'Carlos Ruiz'));
+  ok('las llamadas de formularios también suman al contador', r.d.llamadas.ok > 20, r.d.llamadas);
+  const dl = ads._probar.datosDeLead([{ name: 'first_name', values: ['Luis'] }, { name: 'last_name', values: ['Gómez'] }]);
+  ok('nombre armado con nombre y apellido cuando no viene completo', dl.nombre === 'Luis Gómez');
+
   console.log(pasos.join('\n'));
   const fallas = pasos.filter(p => p.startsWith('FALLA')).length;
   console.log(`\n${pasos.length - fallas} de ${pasos.length} pasos bien`);
-  await client.end(); process.exit(fallas ? 1 : 0);
+  await client.query('DROP TABLE IF EXISTS empresas CASCADE');   // la prueba de comentarios crea la suya con otras columnas
+  await client.end(); await sv.end(); process.exit(fallas ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

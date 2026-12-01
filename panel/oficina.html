@@ -2563,9 +2563,20 @@ function htmlAnuncios() {
       <h3 style="margin-top:12px">Reporte semanal</h3>
       <pre id="aTexto" style="white-space:pre-wrap;background:var(--fondo2,rgba(148,163,184,.08));padding:10px;border-radius:8px;font-family:inherit;font-size:.9em">${esc(ADS.texto_semanal)}</pre>
       <button class="btn-mini" data-k="a-copiar">Copiar reporte</button>` : ''}
+    ${con && con.conectado ? htmlLeads() : ''}
     <div style="margin-top:12px"><small style="color:var(--suave)">Llamadas a la API de anuncios en los últimos 15 días (Meta pide ${ll.meta} con 85 % de éxito para el acceso avanzado): <b>${ll.ok}</b> bien${ll.error ? ` · ${ll.error} con error` : ''}${ll.exito !== null ? ` · éxito ${ll.exito} %` : ''}</small>
       <div style="height:6px;background:var(--fondo2,rgba(148,163,184,.2));border-radius:4px;margin-top:4px"><div style="height:6px;width:${barra}%;background:${ll.exito !== null && ll.exito < 85 ? 'var(--rojo)' : 'var(--verde,#16a34a)'};border-radius:4px"></div></div></div>
   </div>`;
+}
+function htmlLeads() {
+  const est = x => x === 'en_crm' ? '<span class="chip ok">✅ En el CRM</span>' : x === 'guardando' ? '<span class="chip ojo">…</span>' : `<span class="chip mal" title="${esc(x)}">⚠️ ${esc(String(x).slice(0, 50))}</span>`;
+  const filas = (ADS.leads || []).map(l => `<tr><td><small>${l.creado_en ? fechaCorta(l.creado_en) : '—'}</small></td><td><b>${esc(l.nombre || '—')}</b></td>
+      <td><small>${esc(l.telefono || '')}${l.telefono && l.correo ? '<br>' : ''}${esc(l.correo || '')}</small></td><td class="envolver" style="max-width:220px"><small>${esc(l.formulario)}${l.campana ? '<br>' + esc(l.campana) : ''}</small></td><td>${est(l.crm_estado)}</td></tr>`).join('');
+  return `<h3 style="margin-top:12px">🧲 Clientes potenciales (formularios de anuncios) · ${ADS.leads_semana} en 7 días</h3>
+    ${!ADS.paginas_facebook ? '<div class="vacio">Para leer los formularios, primero conecta la página de Facebook de esta empresa arriba, en «Facebook e Instagram».</div>'
+      : filas ? `<table><thead><tr><th>Fecha</th><th>Nombre</th><th>Contacto</th><th>Formulario</th><th>CRM</th></tr></thead><tbody>${filas}</tbody></table>`
+      : '<div class="vacio">Todavía no llegó ningún cliente potencial.</div>'}
+    <p class="sub">Cada hora se leen los formularios de las páginas de esta empresa y cada persona nueva entra sola al CRM (etapa Nuevo, etiqueta «cliente potencial»). Cuando Meta apruebe WhatsApp, la IA les escribirá sola.</p>`;
 }
 function formElegirAnuncios() {
   const lista = (ADS && ADS.por_elegir) || [];
