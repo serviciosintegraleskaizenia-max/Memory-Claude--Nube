@@ -3515,52 +3515,75 @@ http.createServer(async (req, res) => {
         return json(res, 200, [...new Set([...buzonesMicrosoftEnvio(), ...Object.keys(config.correo || {})])]);
       }
 
+      // Responder, Responder a todos o Reenviar (pedido del dueño, 1 dic): con Para, CC y CCO de varias direcciones.
+      // Sin «modo» ni direcciones funciona como antes: responde solo al remitente.
       if (req.method === 'POST' && url === '/api/correo/responder') {
         if (!puede('responder_correo')) return json(res, 403, { error: 'No tienes permiso para responder correos.' });
-        const { id, texto: respuesta, adjuntos } = await leerCuerpo(req);
+        const { id, texto: respuesta, adjuntos, modo: modoPedido, para: paraPedido, cc: ccPedido, cco: ccoPedido } = await leerCuerpo(req);
+        const modo = ['responder', 'todos', 'reenviar'].includes(modoPedido) ? modoPedido : 'responder';
         const limpio = String(respuesta || '').trim();
-        if (!limpio || limpio.length > 5000) return json(res, 400, { error: 'El mensaje debe tener entre 1 y 5000 caracteres.' });
+        if ((!limpio && modo !== 'reenviar') || limpio.length > 5000) return json(res, 400, { error: 'El mensaje debe tener entre 1 y 5000 caracteres.' });
         const archivos = adjuntosParaEnviar(adjuntos);
         if (archivos.error) return json(res, 400, { error: archivos.error });
         const fila = (await client.query(
           'SELECT id, remitente, asunto, message_id, buzon, cuerpo, fecha FROM clasificacion WHERE id = $1', [Number(id)]
         )).rows[0];
         if (!fila) return json(res, 404, { error: 'Reserva no encontrada' });
-        const para = emailDeRemitente(fila.remitente);
-        if (!para) return json(res, 400, { error: 'No se encontró un correo válido del remitente.' });
+        // Listas de direcciones: se aceptan como lista o como texto separado por comas o punto y coma. Sin repetidas.
+        const lista = v => (Array.isArray(v) ? v : String(v || '').split(/[,;\n]+/)).map(x => String(x).trim()).filter(Boolean);
+        const malas = [];
+        const validas = v => [...new Set(lista(v).map(x => { const e = emailDeRemitente(x); if (!e) malas.push(x); return e ? e.toLowerCase() : null; }).filter(Boolean))];
+        let para = validas(paraPedido), cc = validas(ccPedido), cco = validas(ccoPedido);
+        if (malas.length) return json(res, 400, { error: 'Revisa estas direcciones: ' + malas.slice(0, 5).join(', ') });
+        if (!para.length && modo !== 'reenviar') { const r0 = emailDeRemitente(fila.remitente); if (r0) para = [r0.toLowerCase()]; }
+        if (!para.length) return json(res, 400, { error: modo === 'reenviar' ? 'Escribe a quién reenviarlo (Para).' : 'No se encontró un correo válido del remitente.' });
+        if (para.length + cc.length + cco.length > 30) return json(res, 400, { error: 'Máximo 30 direcciones en total.' });
+        cc = cc.filter(x => !para.includes(x)); cco = cco.filter(x => !para.includes(x) && !cc.includes(x));
+        const resumen = 'Para: ' + para.join(', ') + (cc.length ? ' · CC: ' + cc.join(', ') : '') + (cco.length ? ' · CCO: ' + cco.join(', ') : '');
+        const accionAud = modo === 'reenviar' ? 'Reenviado' : modo === 'todos' ? 'Respuesta a todos enviada' : 'Respuesta enviada';
         const detalleAdjuntos = archivos.adjuntos.length ? '. Adjuntos: ' + archivos.adjuntos.map(a => a.filename).join(', ') : '';
         if (esMicrosoft(fila.buzon)) {
-          // Microsoft 365: la respuesta va dentro de la misma conversación y queda en Elementos enviados.
+          // Microsoft 365: va dentro de la misma conversación (al reenviar, con los adjuntos originales) y queda en Elementos enviados.
           if (!config.demo && !buzonesMicrosoftEnvio().includes(fila.buzon)) {
             return json(res, 400, { error: 'El envío desde ' + fila.buzon + ' no está configurado (flujo "Enviar correo" en config.js).' });
           }
+          let respuestaMs;
           try {
-            await enviarPorMicrosoft({ accion: 'responder', buzon: fila.buzon, message_id: fila.message_id, texto: limpio }, archivos.adjuntos);
+            respuestaMs = await enviarPorMicrosoft({ accion: modo === 'reenviar' ? 'reenviar' : 'responder', buzon: fila.buzon, message_id: fila.message_id, texto: limpio, para, cc, cco }, archivos.adjuntos);
           } catch (e) {
-            return json(res, e.codigo || 502, { error: e.message });
+            return json(res, e.codigo || 502, { error: modo === 'reenviar' ? e.message + ' (Si el flujo «Enviar correo» de n8n no está actualizado, Reenviar no funciona todavía.)' : e.message });
           }
-          await registrar(u, 'responder_correo', 'reserva', fila.id, '', para, 'Respuesta enviada desde ' + fila.buzon + detalleAdjuntos);
+          // Flujo de n8n viejo (sin v: 2): solo sabe responder al remitente; CC, CCO y otros destinatarios no se aplicaron.
+          const viejo = !config.demo && !(respuestaMs && respuestaMs.v >= 2);
+          const remitente = (emailDeRemitente(fila.remitente) || '').toLowerCase();
+          const extra = cc.length || cco.length || para.some(x => x !== remitente);
+          await registrar(u, 'responder_correo', 'reserva', fila.id, '', para.join(', '), accionAud + ' desde ' + fila.buzon + ' · ' + (viejo ? 'solo al remitente (n8n sin actualizar)' : resumen) + detalleAdjuntos);
+          if (viejo && extra) return json(res, 200, { ok: true, aviso: 'Se envió SOLO al remitente: el flujo «Enviar correo» de n8n todavía no está actualizado, así que CC, CCO y los demás destinatarios no se aplicaron.' });
           return json(res, 200, { ok: true });
         }
         const salida = transporteDe(fila.buzon);
         if (!salida) return json(res, 400, { error: 'Esa cuenta no está configurada para enviar correos.' });
-        const asunto = /^re:/i.test(fila.asunto || '') ? fila.asunto : 'Re: ' + (fila.asunto || '');
+        const asuntoBase = fila.asunto || '';
+        const asunto = modo === 'reenviar' ? (/^(rv|fw|fwd):/i.test(asuntoBase) ? asuntoBase : 'RV: ' + asuntoBase) : (/^re:/i.test(asuntoBase) ? asuntoBase : 'Re: ' + asuntoBase);
         const citado = String(fila.cuerpo || '').slice(0, 3000).split('\n').map(l => '> ' + l).join('\n');
-        const cuerpoCompleto = limpio + '\n\nEl ' + fila.fecha + ', ' + fila.remitente + ' escribió:\n' + citado;
+        const cuerpoCompleto = modo === 'reenviar'
+          ? (limpio ? limpio + '\n\n' : '') + '---------- Mensaje reenviado ----------\nDe: ' + fila.remitente + '\nFecha: ' + fila.fecha + '\nAsunto: ' + asuntoBase + '\n\n' + String(fila.cuerpo || '').slice(0, 20000)
+          : limpio + '\n\nEl ' + fila.fecha + ', ' + fila.remitente + ' escribió:\n' + citado;
         const cabeceras = {};
-        if (fila.message_id) {
+        if (fila.message_id && modo !== 'reenviar') {
           cabeceras['In-Reply-To'] = fila.message_id;
           cabeceras['References'] = fila.message_id;
         }
         try {
           await enviarPorSmtp(salida, {
             from: `"${salida.nombre}" <${fila.buzon}>`,
-            to: para, subject: asunto, text: cuerpoCompleto, headers: cabeceras, attachments: archivos.adjuntos
+            to: para, cc: cc.length ? cc : undefined, bcc: cco.length ? cco : undefined,
+            subject: asunto, text: cuerpoCompleto, headers: cabeceras, attachments: archivos.adjuntos
           });
         } catch (e) {
           return json(res, e.codigo || 502, { error: e.message });
         }
-        await registrar(u, 'responder_correo', 'reserva', fila.id, '', para, 'Respuesta enviada desde ' + fila.buzon + detalleAdjuntos);
+        await registrar(u, 'responder_correo', 'reserva', fila.id, '', para.join(', '), accionAud + ' desde ' + fila.buzon + ' · ' + resumen + detalleAdjuntos);
         return json(res, 200, { ok: true });
       }
 

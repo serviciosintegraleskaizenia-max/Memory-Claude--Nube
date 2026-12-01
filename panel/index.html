@@ -338,6 +338,14 @@
   .lista-adjuntos .chip { gap: 8px; }
   .lista-adjuntos .chip button { background: none; border: none; cursor: pointer; color: var(--texto-suave); font-size: 15px; line-height: 1; padding: 0; }
   #mRespuesta .respuesta-caja { min-height: 170px; resize: vertical; }
+  /* Responder / Responder a todos / Reenviar con Para, CC y CCO */
+  #mRespuesta .modos-resp { display: inline-flex; gap: 4px; flex-wrap: wrap; text-transform: none; letter-spacing: 0; }
+  #mRespuesta .modos-resp .btn-mini.activo { background: #1e40af; color: #fff; border-color: #1e40af; }
+  #mRespuesta .campos-correo { display: grid; gap: 4px; margin: 6px 0 8px; }
+  #mRespuesta .campos-correo label { display: grid; grid-template-columns: 46px 1fr; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: var(--suave); }
+  #mRespuesta .campos-correo input { width: 100%; padding: 6px 8px; border: 1px solid var(--borde); border-radius: 6px; background: var(--fondo); color: var(--texto); font-size: 13.5px; font-family: inherit; box-sizing: border-box; }
+  #mRespuesta .campos-correo input.mal { border-color: #dc2626; }
+  #mRespuesta .ay-correo { font-size: 11.5px; color: var(--suave); padding-left: 54px; }
   #fondoModal .modal.respondiendo .correo-marco { height: 28vh; }
   .modal-cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 18px 20px 10px; border-bottom: 1px solid var(--borde); }
   .modal-cabecera h2 { margin: 0; font-size: 17px; }
@@ -1059,8 +1067,16 @@ body.oscuro .k-card{background:linear-gradient(155deg,#16284a,#0f1c33)}
       <details class="hist-plegado" id="mHistDetalle"><summary>Historial de la reserva</summary><div id="mHistorial"></div></details>
     </div>
     <div class="modal-cuerpo" id="mRespuesta" style="display:none; border-top:1px solid var(--borde);">
-      <div class="titulo-seccion">Responder a <span id="mDestino"></span></div>
-      <textarea id="mTexto" rows="8" class="respuesta-caja" placeholder="Escribe la respuesta. El correo original se incluye citado debajo."></textarea>
+      <div class="titulo-seccion" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span id="mTituloResp">Responder</span>
+        <span class="modos-resp"><button type="button" class="btn-mini" data-modo-resp="responder">↩ Responder</button><button type="button" class="btn-mini" data-modo-resp="todos">↩↩ Responder a todos</button><button type="button" class="btn-mini" data-modo-resp="reenviar">↪ Reenviar</button></span></div>
+      <div class="campos-correo">
+        <label>Para<input id="mPara" placeholder="correo@ejemplo.com, otro@ejemplo.com" autocomplete="off"></label>
+        <label>CC<input id="mCc" placeholder="Con copia (opcional)" autocomplete="off"></label>
+        <label>CCO<input id="mCco" placeholder="Con copia oculta (opcional)" autocomplete="off"></label>
+        <div class="ay-correo">Varias direcciones separadas por coma. <span id="mNotaResp"></span></div>
+      </div>
+      <span id="mDestino" hidden></span>
+      <textarea id="mTexto" rows="8" class="respuesta-caja" placeholder="Escribe el mensaje. El correo original va debajo."></textarea>
       <div class="lista-adjuntos" id="adjuntos-respuesta"></div>
       <div class="pie-acciones">
         <button type="button" class="btn-sec" data-elegir-adjuntos="respuesta">📎 Adjuntar archivos</button>
@@ -4154,9 +4170,32 @@ function pedirDatos() {
   caja.setSelectionRange(0, 0);
 }
 
-function mostrarRespuesta() {
+// Modo de la respuesta: responder (al remitente), todos (remitente + los demás del correo original) o reenviar (a quien elijas).
+let modoResp = 'responder';
+const emailDe = t => { const m = String(t || '').match(/<([^>]+)>/); const e = (m ? m[1] : String(t || '')).trim().toLowerCase(); return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) ? e : ''; };
+function ponerModoResp(modo) {
+  modoResp = modo;
+  const r = seleccionado || {};
+  const propio = String(r.buzon || '').toLowerCase();
+  const remitente = emailDe(r.remitente);
+  const c = (typeof correoActual !== 'undefined' && correoActual) || {};
+  const dirs = l => (Array.isArray(l) ? l : []).map(x => String((x && (x.correo || x.address)) || x || '').toLowerCase()).filter(e => e && e !== propio && e !== remitente);
+  const paraTodos = [...new Set([remitente, ...dirs(c.para)].filter(Boolean))];
+  document.getElementById('mPara').value = modo === 'reenviar' ? '' : modo === 'todos' ? paraTodos.join(', ') : remitente;
+  document.getElementById('mCc').value = modo === 'todos' ? [...new Set(dirs(c.cc))].join(', ') : '';
+  document.getElementById('mCco').value = '';
+  document.querySelectorAll('[data-modo-resp]').forEach(b => b.classList.toggle('activo', b.dataset.modoResp === modo));
+  document.getElementById('mTituloResp').textContent = modo === 'reenviar' ? 'Reenviar' : modo === 'todos' ? 'Responder a todos' : 'Responder';
+  document.getElementById('btnEnviarRespuesta').textContent = modo === 'reenviar' ? 'Reenviar' : 'Enviar respuesta';
+  document.getElementById('mNotaResp').textContent = modo === 'reenviar' ? 'Al reenviar va el correo original con sus adjuntos.'
+    : modo === 'todos' && !c.para ? 'Abre «Ver correo completo» para traer a todos los del correo original.' : '';
+  document.querySelectorAll('#mPara, #mCc, #mCco').forEach(x => x.classList.remove('mal'));
+  if (modo === 'reenviar') document.getElementById('mPara').focus();
+}
+function mostrarRespuesta(modo) {
   if (!seleccionado) return;
   document.getElementById('mDestino').textContent = seleccionado.remitente || '';
+  if (typeof modo === 'string' || document.getElementById('mRespuesta').style.display !== 'block') ponerModoResp(typeof modo === 'string' ? modo : 'responder');
   document.getElementById('mRespuesta').style.display = 'block';
   ventanaReserva().classList.add('respondiendo');
   const caja = document.getElementById('mTexto');
@@ -4311,18 +4350,25 @@ function paraEnviar(clave) {
 async function enviarRespuesta() {
   if (!seleccionado) return;
   const texto = document.getElementById('mTexto').value.trim();
-  if (!texto) return alert('Escribe el mensaje antes de enviar.');
+  if (!texto && modoResp !== 'reenviar') return alert('Escribe el mensaje antes de enviar.');
+  // Direcciones: separadas por coma o punto y coma; se marca en rojo la casilla que tenga una mal escrita.
+  const leer = idc => { const el = document.getElementById(idc); const l = el.value.split(/[,;\n]+/).map(x => x.trim()).filter(Boolean); const mala = l.some(x => !emailDe(x)); el.classList.toggle('mal', mala); return { l, mala }; };
+  const para = leer('mPara'), cc = leer('mCc'), cco = leer('mCco');
+  if (para.mala || cc.mala || cco.mala) return alert('Hay una dirección mal escrita (marcada en rojo). Separa varias con coma.');
+  if (!para.l.length) return alert(modoResp === 'reenviar' ? 'Escribe a quién reenviarlo (Para).' : 'Escribe al menos un destinatario (Para).');
   const boton = document.getElementById('btnEnviarRespuesta');
+  const textoBoton = boton.textContent;
   boton.disabled = true;
   boton.textContent = 'Enviando…';
-  const r = await api('/api/correo/responder', { id: seleccionado.id, texto, adjuntos: paraEnviar('respuesta') });
+  const r = await api('/api/correo/responder', { id: seleccionado.id, texto, adjuntos: paraEnviar('respuesta'), modo: modoResp, para: para.l, cc: cc.l, cco: cco.l });
   boton.disabled = false;
-  boton.textContent = 'Enviar respuesta';
-  if (!r.ok) return alert(r.data.error || 'No se pudo enviar la respuesta.');
+  boton.textContent = textoBoton;
+  if (!r.ok) return alert(r.data.error || 'No se pudo enviar.');
   ocultarRespuesta();
   const mensaje = document.getElementById('mMensaje');
-  mensaje.style.color = '#16a34a';
-  mensaje.textContent = 'Respuesta enviada.';
+  mensaje.style.color = r.data.aviso ? '#b45309' : '#16a34a';
+  mensaje.textContent = r.data.aviso || (modoResp === 'reenviar' ? 'Correo reenviado.' : 'Respuesta enviada.');
+  if (r.data.aviso) alert(r.data.aviso);
   cargarHistorial(seleccionado.id);
 }
 
@@ -7021,6 +7067,7 @@ document.getElementById('btnCopia').addEventListener('click', guardarCopiaCorreo
 document.getElementById('btnSoloTexto').addEventListener('click', () =>
   verSoloTexto(document.getElementById('mCorreo').style.display === 'none'));
 document.getElementById('btnCancelarRespuesta').addEventListener('click', ocultarRespuesta);
+document.addEventListener('click', e => { const b = e.target.closest('[data-modo-resp]'); if (b) ponerModoResp(b.dataset.modoResp); });
 document.getElementById('btnEnviarRespuesta').addEventListener('click', enviarRespuesta);
 document.getElementById('btnCorreoNuevo').addEventListener('click', abrirCorreoNuevo);
 document.getElementById('btnExcel').addEventListener('click', abrirExportar);
