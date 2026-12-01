@@ -136,13 +136,15 @@ async function llamarIA(ia, cuerpo) {
 // Tipo de pasajero según la marca junto al nombre: adl (ADT/ADL/adulto), nino (CHD/niño) o inf (INF/infante/bebé).
 function tipoPasajero(nombre) {
   const t = String(nombre || '');
-  if (/\b(INF|INFANTE|BEBE|BEBÉ)\b/i.test(t)) return 'inf';
-  if (/\b(CHD|CHILD|NI[ÑN]O|NI[ÑN]A)\b/i.test(t)) return 'nino';
-  if (/\b(ADL|ADT|ADULTO|ADULTA)\b/i.test(t)) return 'adl';
+  if (/\bINF\b|\(\s*(INFANTE|BEBE|BEBÉ)\s*\)/i.test(t)) return 'inf';
+  if (/\b(CHD|CHILD)\b|\(\s*(NI[ÑN]O|NI[ÑN]A)\s*\)/i.test(t)) return 'nino';
+  if (/\b(ADL|ADT)\b|\(\s*(ADULTO|ADULTA)\s*\)/i.test(t)) return 'adl';
   return '';
 }
+// Quita la marca: las palabras (niño), (bebé)… solo entre paréntesis (podrían ser parte del nombre); los códigos ADT/CHD/INF siempre.
 function sinMarcaPasajero(nombre) {
-  return String(nombre || '').replace(/\(?\s*\b(INF|INFANTE|BEBE|BEBÉ|CHD|CHILD|NI[ÑN]O|NI[ÑN]A|ADL|ADT|ADULTO|ADULTA)\b\s*\)?/gi, ' ').replace(/\s+/g, ' ').trim();
+  return String(nombre || '').replace(/\(\s*(INF|INFANTE|BEBE|BEBÉ|CHD|CHILD|NI[ÑN]O|NI[ÑN]A|ADL|ADT|ADULTO|ADULTA)\s*\)/gi, ' ')
+    .replace(/\b(INF|CHD|CHILD|ADL|ADT)\b/gi, ' ').replace(/\s+/g, ' ').trim();
 }
 // Cantidad de pasajeros que trae el asunto, por ejemplo «Sebastian Lopez x 3» o «PAX MEDINA JUAN X 09».
 function paxDeAsunto(asunto) {

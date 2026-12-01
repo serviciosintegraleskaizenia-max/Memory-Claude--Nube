@@ -2971,12 +2971,12 @@ function tarjetasDatos(r, g, celdaAgencia) {
   if (personas.length) {
     // Cada nombre con su color: adulto (A) gris oscuro, niño (N) azul, infante (I) verde. El tipo sale de la marca que pone la IA
     // o el correo (ADT/ADL, CHD, INF). Si la reserva es solo de adultos, todos son (A). Si no se sabe, el nombre queda sin color.
-    const tipoDe = (nombre) => /\b(INF|INFANTE|BEBE|BEBÉ)\b/i.test(nombre) ? 'inf' : /\b(CHD|CHILD|NI[ÑN]O|NI[ÑN]A)\b/i.test(nombre) ? 'nino' : /\b(ADL|ADT|ADULTO|ADULTA)\b/i.test(nombre) ? 'adl' : '';
+    const tipoDe = (nombre) => /\bINF\b|\(\s*(INFANTE|BEBE|BEBÉ)\s*\)/i.test(nombre) ? 'inf' : /\b(CHD|CHILD)\b|\(\s*(NI[ÑN]O|NI[ÑN]A)\s*\)/i.test(nombre) ? 'nino' : /\b(ADL|ADT)\b|\(\s*(ADULTO|ADULTA)\s*\)/i.test(nombre) ? 'adl' : '';
     const soloAdultos = !g.some(x => Number(x.ninos) || Number(x.infantes));
     const letra = { adl: 'A', nino: 'N', inf: 'I' };
     const lista = personas.map(x => {
       const guardados = Object.assign({}, ...g.map(s => (s.pax_tipos && typeof s.pax_tipos === 'object') ? s.pax_tipos : {}));
-      const limpio = x.replace(/\(?\s*\b(INF|INFANTE|BEBE|BEBÉ|CHD|CHILD|NI[ÑN]O|NI[ÑN]A|ADL|ADT|ADULTO|ADULTA)\b\s*\)?/gi, ' ').replace(/\s+/g, ' ').trim();
+      const limpio = x.replace(/\(\s*(INF|INFANTE|BEBE|BEBÉ|CHD|CHILD|NI[ÑN]O|NI[ÑN]A|ADL|ADT|ADULTO|ADULTA)\s*\)/gi, ' ').replace(/\b(INF|CHD|CHILD|ADL|ADT)\b/gi, ' ').replace(/\s+/g, ' ').trim();
       // Lo marcado a mano manda; después, la marca del correo o de la IA; si es solo de adultos, adulto.
       const tipo = (limpio in guardados ? guardados[limpio] : '') || tipoDe(x) || (soloAdultos ? 'adl' : '');
       // Tocar el nombre cambia su tipo: A → N → I → sin marca (se guarda en la reserva).

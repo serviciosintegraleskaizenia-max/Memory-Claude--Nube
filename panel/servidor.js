@@ -280,6 +280,27 @@ async function inicializarTablas() {
   await client.query('ALTER TABLE clasificacion ADD COLUMN IF NOT EXISTS estado_antes TEXT');
   // Tipo de cada pasajero ({"NOMBRE": "adl" | "nino" | "inf"}), para pintar los nombres por color en la reserva.
   await client.query("ALTER TABLE clasificacion ADD COLUMN IF NOT EXISTS pax_tipos JSONB NOT NULL DEFAULT '{}'::jsonb");
+  // Venga de n8n o del motor: si un nombre trae su marca (ADT, CHD, INF, niño, bebé…), la base la pasa a pax_tipos y deja el nombre limpio.
+  await client.query(`CREATE OR REPLACE FUNCTION zentralia_pax_tipos() RETURNS trigger AS $f$
+    DECLARE parte text; limpio text; tipo text; nombres text[] := '{}'; tipos jsonb := COALESCE(NEW.pax_tipos, '{}'::jsonb);
+    BEGIN
+      IF NEW.nombre_cliente IS NULL OR NEW.nombre_cliente !~* '(\\m(INF|CHD|CHILD|ADL|ADT)\\M|\\(\\s*(INFANTE|BEBE|BEBÉ|NIÑO|NIÑA|NINO|NINA|ADULTO|ADULTA)\\s*\\))' THEN RETURN NEW; END IF;
+      FOREACH parte IN ARRAY regexp_split_to_array(NEW.nombre_cliente, '\\s*,\\s*') LOOP
+        tipo := CASE WHEN parte ~* '(\\mINF\\M|\\(\\s*(INFANTE|BEBE|BEBÉ)\\s*\\))' THEN 'inf' WHEN parte ~* '(\\m(CHD|CHILD)\\M|\\(\\s*(NIÑO|NIÑA|NINO|NINA)\\s*\\))' THEN 'nino'
+          WHEN parte ~* '(\\m(ADL|ADT)\\M|\\(\\s*(ADULTO|ADULTA)\\s*\\))' THEN 'adl' ELSE '' END;
+        limpio := btrim(regexp_replace(regexp_replace(regexp_replace(parte, '\\(\\s*(INF|INFANTE|BEBE|BEBÉ|CHD|CHILD|NIÑO|NIÑA|NINO|NINA|ADL|ADT|ADULTO|ADULTA)\\s*\\)', ' ', 'gi'),
+          '\\m(INF|CHD|CHILD|ADL|ADT)\\M', ' ', 'gi'), '\\s+', ' ', 'g'));
+        IF limpio <> '' THEN
+          nombres := nombres || limpio;
+          IF tipo <> '' THEN tipos := tipos || jsonb_build_object(limpio, tipo); END IF;
+        END IF;
+      END LOOP;
+      NEW.nombre_cliente := array_to_string(nombres, ', ');
+      NEW.pax_tipos := tipos;
+      RETURN NEW;
+    END $f$ LANGUAGE plpgsql`);
+  await client.query('DROP TRIGGER IF EXISTS clasificacion_pax_tipos ON clasificacion');
+  await client.query('CREATE TRIGGER clasificacion_pax_tipos BEFORE INSERT OR UPDATE OF nombre_cliente ON clasificacion FOR EACH ROW EXECUTE FUNCTION zentralia_pax_tipos()');
   await client.query(`CREATE OR REPLACE FUNCTION clasificacion_historico() RETURNS trigger AS $$
     BEGIN
       IF COALESCE(NEW.message_id, '') <> '' AND EXISTS (SELECT 1 FROM correo_historico h WHERE h.message_id = NEW.message_id) THEN
