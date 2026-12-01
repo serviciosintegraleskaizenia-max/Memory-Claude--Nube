@@ -2664,7 +2664,7 @@ async function formCrearAnuncio() {
       ${campo('caIdea', 'Idea para la IA (opcional)', '<div style="display:flex;gap:6px"><input id="caIdea" placeholder="Ej.: automatizar WhatsApp para negocios de turismo" style="flex:1"><button class="btn-sec" type="button" id="caIA">✨ Proponer texto</button></div>')}
       ${campo('caTitulo', 'Título', '<input id="caTitulo" maxlength="120">')}
       ${campo('caTexto', 'Texto del anuncio', '<textarea id="caTexto" rows="4" maxlength="2000"></textarea>')}
-      ${campo('caImg', 'Imagen (JPG o PNG, hasta 8 MB)', '<input id="caImg" type="file" accept="image/jpeg,image/png">')}
+      ${campo('caImg', 'Imagen (JPG o PNG; se achica sola a 1200 px)', '<input id="caImg" type="file" accept="image/jpeg,image/png">')}
     </div>
     ${pieModal(false)}`);
   const ver = () => { const ob = v('caObj'); document.getElementById('caSoloMensajes').style.display = ob === 'mensajes' ? '' : 'none'; document.getElementById('caSoloVisitas').style.display = ob === 'visitas' ? '' : 'none'; document.getElementById('caSoloClientes').style.display = ob === 'clientes' ? '' : 'none'; document.getElementById('caNuevo').style.display = v('caPub') ? 'none' : ''; };
@@ -2676,13 +2676,27 @@ async function formCrearAnuncio() {
     if (!rr.ok) { document.getElementById('errForm').textContent = rr.data.error || 'La IA no respondió.'; return; }
     document.getElementById('caTitulo').value = rr.data.titulo; document.getElementById('caTexto').value = rr.data.texto;
   };
-  const leerImagen = () => new Promise(res => { const f = document.getElementById('caImg').files[0]; if (!f) return res(''); const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => res(''); fr.readAsDataURL(f); });
+  // La imagen se achica aquí antes de enviarla (máx. 1200 px, JPG con fondo blanco): Meta recomienda 1080 px y así el envío
+  // nunca pasa el límite del servidor (un logo de muchos MB cortaba la conexión: «el servidor respondió 502»).
+  const leerImagen = () => new Promise(res => {
+    const f = document.getElementById('caImg').files[0]; if (!f) return res('');
+    const url = URL.createObjectURL(f), img = new Image();
+    img.onload = () => {
+      const lado = Math.max(img.naturalWidth, img.naturalHeight) || 1, k = Math.min(1, 1200 / lado);
+      const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+      const g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.9));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); res('ERROR'); };
+    img.src = url;
+  });
   document.getElementById('fGuardar').onclick = async () => {
     const b = document.getElementById('fGuardar'); b.disabled = true; b.textContent = 'Creando en Meta…';
     const cuerpo = { empresa_id: Number(kEmpresa), cuenta: Number(v('caCuenta')), pagina_id: v('caPagina'), objetivo: v('caObj'), destino: v('caDestino'), enlace: v('caEnlace'),
       formulario_id: v('caForm'), nombre: v('caNombre'), presupuesto_diario: Number(v('caPres')), inicio: v('caIni'), fin: v('caFin'),
       paises: [...document.querySelectorAll('#caPaises input:checked')].map(x => x.value), edad_min: Number(v('caEdMin')), edad_max: Number(v('caEdMax')),
       publicacion_id: v('caPub'), titulo: v('caTitulo'), texto: v('caTexto'), imagen: v('caPub') ? '' : await leerImagen() };
+    if (cuerpo.imagen === 'ERROR') { b.disabled = false; b.textContent = 'Guardar'; document.getElementById('errForm').textContent = 'No se pudo leer la imagen. Usa un JPG o PNG.'; return; }
     const rr = await api('/api/oficina/meta/anuncios/crear', cuerpo);
     b.disabled = false; b.textContent = 'Guardar';
     if (!rr.ok) { document.getElementById('errForm').textContent = rr.data.error || `No se pudo crear: el servidor respondió ${rr.status || 'sin conexión'}${rr.status === 413 ? ' (la imagen es muy pesada)' : rr.status >= 520 ? ' (tardó demasiado o se cortó la conexión)' : ''}. Revisa abajo «Anuncios creados desde Oficina».`; await cargarMeta(kEmpresa); return; }
