@@ -1052,7 +1052,10 @@ function leerCookie(req, nombre) {
   return par ? par.split('=')[1] : null;
 }
 
+// Cloudflare tapa las respuestas 502 y 504 del servidor con su propia página de error y el mensaje se pierde
+// («el servidor respondió 502»). Los errores de servicios externos (Meta, Microsoft 365, n8n) salen como 424.
 function json(res, codigo, obj, cabeceras = {}) {
+  if (codigo === 502 || codigo === 504) codigo = 424;
   res.writeHead(codigo, { 'Content-Type': 'application/json; charset=utf-8', ...cabeceras });
   res.end(JSON.stringify(obj));
 }
