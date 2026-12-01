@@ -37,7 +37,7 @@ const crm = require('./plataforma/crm')({ client, cuenta, registrar: (...a) => r
 // Panel central de Kaizen IA (pestaña Empresas): solo si config.central.activo es true.
 const central = crearCentral({ client, config, registrar: (...a) => registrar(...a), CARPETA: __dirname });
 // Oficina de Kaizen IA (solo en el central): clientes, cobros, gastos, calendario, estado de cada negocio, chat y enlaces.
-const oficina = crearOficina({ client, config, registrar: (...a) => registrar(...a), central });
+const oficina = crearOficina({ client, config, registrar: (...a) => registrar(...a), central, correo: (...a) => correoSistema(...a) });
 const operaciones = require('./plataforma/operaciones')({ client, config, registrar: (...a) => registrar(...a),
   fechaServicioISO: (...a) => fechaServicioISO(...a), hoyLocal: () => require('./plataforma/cuenta').hoyLocal(),
   esCancelacion: (...a) => esCancelacion(...a), indiceReservas: (...a) => indiceReservas(...a), originalDe: (...a) => originalDe(...a) });

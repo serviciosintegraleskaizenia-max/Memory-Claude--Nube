@@ -77,7 +77,7 @@ function mesMas(mes, n) { const d = new Date(mes + '-15T12:00:00Z'); d.setUTCMon
 function nombreMes(mes) { return MESES[Number(mes.slice(5, 7)) - 1] + ' ' + mes.slice(0, 4); }
 const pad = n => String(n).padStart(2, '0');
 
-module.exports = function crearOficina({ client, config, registrar, central }) {
+module.exports = function crearOficina({ client, config, registrar, central, correo }) {
   const activo = central.activo;
   const A = central.ayudantes;
   // Base de conocimiento del asistente de redes (tarifarios, fichas y notas de cada empresa).
@@ -105,7 +105,7 @@ module.exports = function crearOficina({ client, config, registrar, central }) {
   // Facebook e Instagram de cada empresa: comentarios automáticos con la IA y reporte de me gusta.
   const metaSocial = crearMetaSocial({ client, config, registrar, A: activo ? A : null, conocimiento });
   // Anuncios de Meta de cada empresa: conexión con la cuenta publicitaria y reporte (lee cada hora).
-  const metaAnuncios = crearMetaAnuncios({ client, registrar, A: activo ? A : null, social: metaSocial.interno });
+  const metaAnuncios = crearMetaAnuncios({ client, registrar, A: activo ? A : null, social: metaSocial.interno, correo });
   // Gastos de creación de cada sistema y reparto entre socios (aparte de los gastos del negocio).
   const proyectos = crearProyectos({ client });
   // Apps instalables (PWA) para probar y publicar desde la Oficina.

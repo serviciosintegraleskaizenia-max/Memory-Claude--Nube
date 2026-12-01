@@ -2,6 +2,7 @@
 // · parte 3: crear anuncios desde Oficina, SIEMPRE en pausa (no gastan hasta que alguien los active en Meta)
 // · parte 4: reglas automáticas por empresa (pausar campañas caras, subir presupuesto a las que rinden). Cada regla «solo avisa»
 //   o «lo hace sola». Se revisan después de cada lectura (cada hora) con los números de los últimos 3 días.
+// · envío del reporte semanal por correo (el día elegido, desde las 8:00 de Rep. Dominicana). Por WhatsApp: cuando Meta apruebe WhatsApp.
 //   - «Conectar anuncios»: inicio de sesión de Facebook (misma app Zentralia WB y misma dirección de vuelta que las páginas),
 //     se guarda el token de usuario cifrado y se eligen las cuentas publicitarias de la empresa.
 //   - Cada hora se leen de Meta la cuenta, sus campañas y sus números por día (gasto, alcance, clics, mensajes, clientes).
@@ -29,7 +30,7 @@ function accion(lista, tipos) {
 }
 const actId = id => 'act_' + String(id || '').replace(/^act_/, '');
 
-module.exports = function crearMetaAnuncios({ client, registrar, A, social }) {
+module.exports = function crearMetaAnuncios({ client, registrar, A, social, correo }) {
   const activo = Boolean(A && social);
 
   async function preparar() {
@@ -66,6 +67,8 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social }) {
     await client.query(`CREATE TABLE IF NOT EXISTS meta_ads_avisos (
       id SERIAL PRIMARY KEY, empresa_id INTEGER NOT NULL, regla INTEGER, cuenta INTEGER, campana_id TEXT NOT NULL DEFAULT '', campana TEXT NOT NULL DEFAULT '',
       texto TEXT NOT NULL DEFAULT '', hecho TEXT NOT NULL DEFAULT '', creado TIMESTAMPTZ NOT NULL DEFAULT NOW())`);
+    await client.query(`CREATE TABLE IF NOT EXISTS meta_ads_envio (empresa_id INTEGER PRIMARY KEY, correos TEXT NOT NULL DEFAULT '',
+      dia INTEGER NOT NULL DEFAULT 1, activo BOOLEAN NOT NULL DEFAULT FALSE, ultimo DATE, error TEXT NOT NULL DEFAULT '')`);
     await client.query(`CREATE TABLE IF NOT EXISTS meta_ads_llamadas (fecha DATE PRIMARY KEY, ok INTEGER NOT NULL DEFAULT 0, error INTEGER NOT NULL DEFAULT 0)`);
     social.alVolverAnuncios(alVolver);
     setTimeout(() => revisarTodo().catch(e => console.log('Anuncios de Meta:', e.message)), 60 * 1000).unref();
@@ -457,6 +460,49 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social }) {
     return { ok: true };
   }
 
+
+  // ---------- Envío del reporte semanal por correo ----------
+  const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  const ZONA = 'America/Santo_Domingo';
+  const ahoraRD = () => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: ZONA, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hour12: false, weekday: 'short' })
+    .formatToParts(new Date()).map(x => [x.type, x.value])); return { fecha: `${p.year}-${p.month}-${p.day}`, hora: Number(p.hour) % 24, dia: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday) }; };
+  const correosDe = t => String(t || '').split(/[\s,;]+/).map(x => x.trim().toLowerCase()).filter(Boolean);
+  async function enviarReporte(empresaId, para) {
+    if (!correo) throw Object.assign(new Error('Este servidor no tiene correo para enviar.'), { codigo: 400 });
+    const e = (await client.query('SELECT nombre FROM empresas WHERE id = $1', [empresaId]).catch(() => ({ rows: [] }))).rows[0] || {};
+    const d = await datosPantalla(empresaId);
+    if (!d.cuentas.length) throw Object.assign(new Error('Esta empresa no tiene cuenta publicitaria conectada.'), { codigo: 400 });
+    const texto = `${d.texto_semanal}\n\nClientes potenciales en 7 días: ${d.leads_semana}\n\n— Zentralia · Kaizen IA`;
+    await correo(para.join(', '), `Reporte semanal de anuncios · ${e.nombre || 'tu empresa'}`, texto);
+    return texto;
+  }
+  async function enviosPendientes(t = ahoraRD()) {
+    if (t.hora < 8) return 0;
+    const filas = (await client.query('SELECT * FROM meta_ads_envio WHERE activo AND dia = $1 AND (ultimo IS NULL OR ultimo < $2::date)', [t.dia, t.fecha])).rows;
+    let n = 0;
+    for (const f of filas) {
+      try { await enviarReporte(f.empresa_id, correosDe(f.correos)); await client.query("UPDATE meta_ads_envio SET ultimo = $2, error = '' WHERE empresa_id = $1", [f.empresa_id, t.fecha]); n++; }
+      catch (e) { await client.query('UPDATE meta_ads_envio SET ultimo = $2, error = $3 WHERE empresa_id = $1', [f.empresa_id, t.fecha, String(e.message).slice(0, 300)]); }
+    }
+    return n;
+  }
+  async function guardarEnvio(empresaId, f, u) {
+    const lista = correosDe(f.correos);
+    if (lista.some(x => !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(x))) throw Object.assign(new Error('Revisa los correos (sepáralos con comas).'), { codigo: 400 });
+    if (lista.length > 5) throw Object.assign(new Error('Máximo 5 correos.'), { codigo: 400 });
+    const dia = Math.max(0, Math.min(6, Number(f.dia) || 0)), activo = Boolean(f.activo) && lista.length > 0;
+    await client.query(`INSERT INTO meta_ads_envio (empresa_id, correos, dia, activo) VALUES ($1, $2, $3, $4)
+      ON CONFLICT (empresa_id) DO UPDATE SET correos = EXCLUDED.correos, dia = EXCLUDED.dia, activo = EXCLUDED.activo`, [empresaId, lista.join(', '), dia, activo]);
+    await registrar(u, 'meta_ads_envio', 'meta_anuncios', empresaId, '', '', `${activo ? 'activo' : 'apagado'} · ${DIAS[dia]} · ${lista.join(', ')}`);
+    if (f.probar) {
+      if (!lista.length) throw Object.assign(new Error('Escribe al menos un correo.'), { codigo: 400 });
+      await enviarReporte(empresaId, lista);
+      await registrar(u, 'meta_ads_envio_prueba', 'meta_anuncios', empresaId, '', '', lista.join(', '));
+      return { ok: true, enviado: true };
+    }
+    return { ok: true };
+  }
+
   let revisando = false;
   async function revisarTodo(empresaId) {
     if (revisando) return { ocupado: true };
@@ -481,6 +527,7 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social }) {
         await client.query('UPDATE meta_ads_conexion SET error = $2 WHERE empresa_id = $1',
           [con.empresa_id, vencido ? 'Facebook cerró el permiso (venció o se cambió la contraseña). Presiona «Volver a conectar».' : '']);
       }
+      if (!empresaId) await enviosPendientes().catch(e => console.log('Reporte semanal:', e.message));
       return { revisadas };
     } finally { revisando = false; }
   }
@@ -520,12 +567,13 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social }) {
     const reglas = (await client.query('SELECT id, tipo, metrica, umbral, minimo_gasto, porcentaje, tope, modo, activa FROM meta_ads_reglas WHERE empresa_id = $1 ORDER BY id', [empresaId])).rows
       .map(r => ({ ...r, umbral: numero(r.umbral), minimo_gasto: numero(r.minimo_gasto), tope: r.tope === null ? null : numero(r.tope), nombre: TIPOS_REGLA[r.tipo] || r.tipo }));
     const avisos = (await client.query('SELECT id, campana, texto, hecho, creado FROM meta_ads_avisos WHERE empresa_id = $1 ORDER BY creado DESC LIMIT 15', [empresaId])).rows;
+    const envio = (await client.query('SELECT correos, dia, activo, ultimo, error FROM meta_ads_envio WHERE empresa_id = $1', [empresaId])).rows[0] || { correos: '', dia: 1, activo: false, ultimo: null, error: '' };
     const leadsSemana = Number((await client.query("SELECT COUNT(*) AS n FROM meta_ads_leads WHERE empresa_id = $1 AND COALESCE(creado_en, recibido) > NOW() - INTERVAL '7 days'", [empresaId])).rows[0].n);
     const paginasFb = Number((await client.query("SELECT COUNT(*) AS n FROM meta_cuentas WHERE empresa_id = $1 AND red = 'facebook'", [empresaId]).catch(() => ({ rows: [{ n: 0 }] }))).rows[0].n);
     return {
       conexion: con ? { conectado: con.conectado, usuario: con.usuario, vence: con.vence, error: con.error,
         dias_restantes: con.vence ? Math.floor((new Date(con.vence).getTime() - Date.now()) / 86400000) : null } : null,
-      cuentas, campanas, semana, anterior, moneda, leads, creados, reglas, avisos, leads_semana: leadsSemana, paginas_facebook: paginasFb, por_elegir: porElegir && porElegir.length ? porElegir : null,
+      cuentas, campanas, semana, anterior, moneda, leads, creados, reglas, avisos, envio, puede_correo: Boolean(correo), leads_semana: leadsSemana, paginas_facebook: paginasFb, por_elegir: porElegir && porElegir.length ? porElegir : null,
       llamadas: { ok: llOk, error: llErr, total: llOk + llErr, exito: llOk + llErr ? Math.round(llOk / (llOk + llErr) * 100) : null, meta: 500 },
       texto_semanal: cuentas.length ? textoSemanal(semana, anterior, moneda, campanas) : ''
     };
@@ -559,6 +607,7 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social }) {
       if (!esProg) return json(res, 403, { error: 'Solo el programador conecta, crea o cambia anuncios.' });
       if (req.method === 'GET' && url === '/api/oficina/meta/anuncios/opciones') return json(res, 200, await opcionesCrear(empresaId));
       if (req.method === 'POST' && url === '/api/oficina/meta/anuncios/proponer') return json(res, 200, await proponerTexto(empresaId, f.idea, f.objetivo));
+      if (req.method === 'POST' && url === '/api/oficina/meta/anuncios/envio') return json(res, 200, await guardarEnvio(empresaId, f, u));
       if (req.method === 'POST' && url === '/api/oficina/meta/anuncios/regla') return json(res, 200, await guardarRegla(empresaId, f, u));
       if (req.method === 'POST' && url === '/api/oficina/meta/anuncios/crear') return json(res, 200, await crearAnuncio(empresaId, f, u));
       if (req.method === 'GET' && url === '/api/oficina/meta/anuncios/conectar') {
@@ -599,5 +648,5 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social }) {
     }
   }
 
-  return { activo, preparar, manejarOficina, revisarTodo, _probar: { accion, textoSemanal, datosDeLead, validarAnuncio, decidir } };
+  return { activo, preparar, manejarOficina, revisarTodo, _probar: { accion, textoSemanal, datosDeLead, validarAnuncio, decidir, enviosPendientes, ahoraRD } };
 };

@@ -2562,7 +2562,8 @@ function htmlAnuncios() {
       <table><thead><tr><th>Campaña</th><th>Estado</th><th class="n">Gasto</th><th class="n">Clics</th><th class="n">Mensajes</th><th class="n">Clientes</th></tr></thead><tbody>${camps || '<tr><td colspan="6" class="vacio">Esta cuenta no tiene campañas.</td></tr>'}</tbody></table>
       <h3 style="margin-top:12px">Reporte semanal</h3>
       <pre id="aTexto" style="white-space:pre-wrap;background:var(--fondo2,rgba(148,163,184,.08));padding:10px;border-radius:8px;font-family:inherit;font-size:.9em">${esc(ADS.texto_semanal)}</pre>
-      <button class="btn-mini" data-k="a-copiar">Copiar reporte</button>` : ''}
+      <button class="btn-mini" data-k="a-copiar">Copiar reporte</button>${esProg ? ' <button class="btn-mini" data-k="a-envio">📧 Enviar cada semana por correo</button>' : ''}
+      ${ADS.envio && ADS.envio.activo ? `<p class="sub">📧 Se envía cada ${['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][ADS.envio.dia]} desde las 8:00 a ${esc(ADS.envio.correos)}${ADS.envio.ultimo ? ' · último: ' + fechaCorta(ADS.envio.ultimo) : ''}${ADS.envio.error ? ` · <span style="color:var(--rojo)">⚠️ ${esc(ADS.envio.error)}</span>` : ''}. Por WhatsApp: cuando Meta apruebe WhatsApp.</p>` : ''}` : ''}
     ${con && con.conectado ? htmlLeads() : ''}
     ${ADS.cuentas.length ? htmlReglas(esProg, din) : ''}
     ${(ADS.creados || []).length ? `<h3 style="margin-top:12px">➕ Anuncios creados desde Oficina</h3><table><thead><tr><th>Cuándo</th><th>Anuncio</th><th>Estado</th></tr></thead><tbody>${ADS.creados.map(c => `<tr><td><small>${fechaCorta(c.creado)}</small></td><td><b>${esc(c.nombre)}</b><br><small style="color:var(--suave)">${esc({ mensajes: 'Mensajes', visitas: 'Visitas a la web', clientes: 'Clientes potenciales' }[c.objetivo] || c.objetivo)}${c.campana_id ? ' · campaña ' + esc(c.campana_id) : ''}</small></td><td>${c.estado === 'en_pausa' ? '<span class="chip gris">⏸ En pausa (no gasta)</span>' : c.estado === 'error' ? `<span class="chip mal" title="${esc(c.error)}">⚠️ ${esc(c.error.slice(0, 80))}</span>` : '<span class="chip ojo">…</span>'}</td></tr>`).join('')}</tbody></table>
@@ -2602,6 +2603,28 @@ function formRegla(id) {
       minimo_gasto: Number(v('rgMin')), porcentaje: Number(v('rgPct')), tope: v('rgTope'), modo: v('rgModo') });
     if (!rr.ok) { document.getElementById('errForm').textContent = rr.data.error || 'No se pudo guardar.'; return; }
     cerrarModal(); await cargarMeta(kEmpresa); pintar(); aviso('Regla guardada.');
+  };
+}
+function formEnvio() {
+  const e = ADS.envio || {};
+  const dias = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  abrirModal(`<h2>📧 Reporte semanal por correo</h2>
+    ${!ADS.puede_correo ? '<div class="vacio">Este servidor no tiene una cuenta de correo para enviar.</div>' : ''}
+    ${campo('enCorreos', 'Correos (separados por comas, máximo 5)', `<input id="enCorreos" value="${esc(e.correos || '')}" placeholder="dueno@empresa.com">`, 'El reporte de anuncios de esta empresa: gasto, mensajes, clientes y campañas de los últimos 7 días.')}
+    ${campo('enDia', 'Qué día', `<select id="enDia">${dias.map((d, i) => `<option value="${i}" ${Number(e.dia ?? 1) === i ? 'selected' : ''}>${d}</option>`).join('')}</select>`, 'Se manda ese día desde las 8:00 (hora de Rep. Dominicana).')}
+    <label style="display:flex;gap:8px;align-items:center;padding:6px 0"><input type="checkbox" id="enActivo" ${e.activo ? 'checked' : ''}> Enviar cada semana</label>
+    <button class="btn-sec" id="enProbar" type="button">Enviar uno ahora</button>
+    ${pieModal(false)}`);
+  const cuerpo = probar => ({ empresa_id: Number(kEmpresa), correos: v('enCorreos'), dia: Number(v('enDia')), activo: document.getElementById('enActivo').checked, probar });
+  document.getElementById('enProbar').onclick = async () => {
+    const rr = await api('/api/oficina/meta/anuncios/envio', cuerpo(true));
+    if (!rr.ok) { document.getElementById('errForm').textContent = rr.data.error || 'No se pudo enviar.'; return; }
+    aviso('Reporte enviado.');
+  };
+  document.getElementById('fGuardar').onclick = async () => {
+    const rr = await api('/api/oficina/meta/anuncios/envio', cuerpo(false));
+    if (!rr.ok) { document.getElementById('errForm').textContent = rr.data.error || 'No se pudo guardar.'; return; }
+    cerrarModal(); await cargarMeta(kEmpresa); pintar(); aviso('Envío semanal guardado.');
   };
 }
 function htmlLeads() {
@@ -2997,6 +3020,7 @@ document.addEventListener('click', async ev => {
   if (accion === 'a-elegir') return formElegirAnuncios();
   if (accion === 'a-crear') return formCrearAnuncio();
   if (accion === 'a-regla') return formRegla(id);
+  if (accion === 'a-envio') return formEnvio();
   if (accion === 'a-regla-on' || accion === 'a-regla-x') {
     if (accion === 'a-regla-x' && !confirm('¿Borrar esta regla?')) return;
     const r = await api('/api/oficina/meta/anuncios/regla', accion === 'a-regla-x' ? { empresa_id: Number(kEmpresa), id: Number(id), borrar: true } : { empresa_id: Number(kEmpresa), id: Number(id), activa: t.dataset.v === '1' });

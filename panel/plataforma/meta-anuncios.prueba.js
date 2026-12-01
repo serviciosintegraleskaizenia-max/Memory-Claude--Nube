@@ -4,6 +4,7 @@
 // Parte 2: clientes potenciales de los formularios → CRM del central (empresa sin panel) y CRM del panel de la empresa.
 // Parte 3: crear anuncios (campaña + conjunto + imagen + creatividad + anuncio) SIEMPRE en pausa; si falla a mitad, se borra la campaña.
 // Parte 4: reglas automáticas (solo avisar / hacerlo sola), una vez cada 24 h por campaña.
+// Envío del reporte semanal por correo (con un correo simulado: nunca sale un correo de verdad).
 process.env.META_GRAPH = 'http://127.0.0.1:3996';
 const http = require('http');
 const { Client } = require('pg');
@@ -72,7 +73,7 @@ http.createServer((req, res) => {
   await client.query("INSERT INTO empresas VALUES (8, 'Kaizen Consulting IA', NULL), (28, 'Somos Viajes', 'sv_prueba')");
   const crmDe = db => require('./crm.js')({ client: db, cuenta: { tiene: async () => true }, registrar: async () => {}, chatwoot: () => null, claveIA: () => null, enviarPlantilla: async () => {} });
   await crmDe(client).preparar(); await crmDe(sv).preparar();
-  await client.query('DROP TABLE IF EXISTS meta_ads_diario, meta_ads_campanas, meta_ads_cuentas, meta_ads_conexion, meta_ads_llamadas, meta_comentarios, meta_publicaciones, meta_cuentas, meta_disponibles, meta_ajustes CASCADE');
+  await client.query('DROP TABLE IF EXISTS meta_ads_reglas, meta_ads_avisos, meta_ads_creados, meta_ads_envio, meta_ads_diario, meta_ads_campanas, meta_ads_cuentas, meta_ads_conexion, meta_ads_llamadas, meta_comentarios, meta_publicaciones, meta_cuentas, meta_disponibles, meta_ajustes CASCADE');
   const cifrar = s => s ? 'enc:' + Buffer.from(String(s)).toString('base64') : '';
   const pedidosIA = [];
   http.createServer((rq, rs) => { let b = ''; rq.on('data', x => b += x); rq.on('end', () => { pedidosIA.push(JSON.parse(b));
@@ -81,7 +82,8 @@ http.createServer((req, res) => {
   const auditoria = [];
   const registrar = async (...a) => auditoria.push(a);
   const social = crearMetaSocial({ client, config: { sesion: { secreto: 'secreto-sesion' } }, registrar, A, conocimiento: {} });
-  const ads = crearMetaAnuncios({ client, registrar, A, social: social.interno });
+  const correos = [];
+  const ads = crearMetaAnuncios({ client, registrar, A, social: social.interno, correo: async (para, asunto, texto) => { if (estado.correoFalla) throw new Error('SMTP rechazó'); correos.push({ para, asunto, texto }); } });
   await social.preparar(); await ads.preparar();
   const prog = { usuario: 'kaizen', grupo: 'Programador' }, socio = { usuario: 'jose', grupo: 'Socio' };
   const req = (metodo, ruta) => ({ method: metodo, url: ruta, headers: { host: 'oficina.prueba', 'x-forwarded-proto': 'https' } });
@@ -311,6 +313,34 @@ http.createServer((req, res) => {
   ok('decidir: gastó menos del mínimo → no juzga todavía', dec({ tipo: 'pausar_caro', metrica: 'mensaje', umbral: 1, minimo_gasto: 5 }, { estado: 'ACTIVE', gasto: 4, mensajes: 0, clientes: 0 }) === null);
   r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/regla', { empresa_id: 8, id: regla1, borrar: true });
   ok('borrar regla', r.code === 200 && (await client.query('SELECT COUNT(*) AS n FROM meta_ads_reglas')).rows[0].n === '1');
+
+  // 9. Reporte semanal por correo
+  await client.query("INSERT INTO empresas VALUES (8, 'Kaizen Consulting IA', NULL) ON CONFLICT DO NOTHING");
+  r = await llamar(socio, 'POST', '/api/oficina/meta/anuncios/envio', { empresa_id: 8, correos: 'a@b.com', dia: 1, activo: true });
+  ok('el socio no puede programar el envío', r.code === 403);
+  r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/envio', { empresa_id: 8, correos: 'no-es-correo', dia: 1, activo: true });
+  ok('correo mal escrito: lo rechaza', r.code === 400 && /correos/.test(r.d.error));
+  r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/envio', { empresa_id: 8, correos: 'Dueno@Prueba.test, socio@prueba.test', dia: 1, activo: true, probar: true });
+  ok('«Enviar uno ahora»: manda el reporte con asunto, gasto y clientes potenciales', r.code === 200 && correos.length === 1 && correos[0].para === 'dueno@prueba.test, socio@prueba.test'
+    && /Reporte semanal de anuncios · Kaizen Consulting IA/.test(correos[0].asunto) && /Gasto:/.test(correos[0].texto) && /Clientes potenciales en 7 días: \d/.test(correos[0].texto), correos[0]);
+  correos.length = 0;
+  let n = await ads._probar.enviosPendientes({ fecha: '2026-12-07', hora: 7, dia: 1 });
+  ok('el lunes antes de las 8:00: todavía no envía', n === 0 && correos.length === 0);
+  n = await ads._probar.enviosPendientes({ fecha: '2026-12-07', hora: 9, dia: 1 });
+  ok('el lunes desde las 8:00: envía una vez', n === 1 && correos.length === 1);
+  n = await ads._probar.enviosPendientes({ fecha: '2026-12-07', hora: 15, dia: 1 });
+  ok('el mismo lunes no lo repite', n === 0 && correos.length === 1);
+  n = await ads._probar.enviosPendientes({ fecha: '2026-12-08', hora: 9, dia: 2 });
+  ok('el martes no envía (eligió lunes)', n === 0);
+  estado.correoFalla = true;
+  await ads._probar.enviosPendientes({ fecha: '2026-12-14', hora: 9, dia: 1 });
+  r = await llamar(prog, 'GET', '/api/oficina/meta/anuncios?empresa=8');
+  ok('si el correo falla: queda el error a la vista y no reintenta ese día', /SMTP rechazó/.test(r.d.envio.error) && r.d.envio.activo === true, r.d.envio);
+  estado.correoFalla = false;
+  r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/envio', { empresa_id: 8, correos: '', dia: 1, activo: true });
+  ok('sin correos queda apagado', r.code === 200 && (await client.query('SELECT activo FROM meta_ads_envio WHERE empresa_id = 8')).rows[0].activo === false);
+  const t = ads._probar.ahoraRD();
+  ok('hora de Rep. Dominicana bien leída', /^\d{4}-\d{2}-\d{2}$/.test(t.fecha) && t.hora >= 0 && t.hora < 24 && t.dia >= 0 && t.dia < 7, t);
 
   console.log(pasos.join('\n'));
   const fallas = pasos.filter(p => p.startsWith('FALLA')).length;
