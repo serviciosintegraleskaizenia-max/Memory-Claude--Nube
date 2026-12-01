@@ -47,6 +47,15 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social, corr
       cuenta INTEGER NOT NULL REFERENCES meta_ads_cuentas(id) ON DELETE CASCADE, campana_id TEXT NOT NULL, nombre TEXT NOT NULL DEFAULT '',
       estado TEXT NOT NULL DEFAULT '', objetivo TEXT NOT NULL DEFAULT '', presupuesto_diario NUMERIC, presupuesto_total NUMERIC,
       actualizado TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY (cuenta, campana_id))`);
+    // Árbol de cada campaña (como en el Administrador de anuncios): conjuntos y anuncios.
+    await client.query(`CREATE TABLE IF NOT EXISTS meta_ads_conjuntos (
+      cuenta INTEGER NOT NULL REFERENCES meta_ads_cuentas(id) ON DELETE CASCADE, conjunto_id TEXT NOT NULL, campana_id TEXT NOT NULL DEFAULT '',
+      nombre TEXT NOT NULL DEFAULT '', estado TEXT NOT NULL DEFAULT '', presupuesto_diario NUMERIC, presupuesto_total NUMERIC,
+      actualizado TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY (cuenta, conjunto_id))`);
+    await client.query(`CREATE TABLE IF NOT EXISTS meta_ads_lista_anuncios (
+      cuenta INTEGER NOT NULL REFERENCES meta_ads_cuentas(id) ON DELETE CASCADE, anuncio_id TEXT NOT NULL, conjunto_id TEXT NOT NULL DEFAULT '',
+      campana_id TEXT NOT NULL DEFAULT '', nombre TEXT NOT NULL DEFAULT '', estado TEXT NOT NULL DEFAULT '',
+      actualizado TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY (cuenta, anuncio_id))`);
     await client.query(`CREATE TABLE IF NOT EXISTS meta_ads_diario (
       cuenta INTEGER NOT NULL REFERENCES meta_ads_cuentas(id) ON DELETE CASCADE, campana_id TEXT NOT NULL, fecha DATE NOT NULL,
       gasto NUMERIC NOT NULL DEFAULT 0, impresiones INTEGER NOT NULL DEFAULT 0, alcance INTEGER NOT NULL DEFAULT 0, clics INTEGER NOT NULL DEFAULT 0,
@@ -112,6 +121,19 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social, corr
         [cuenta.id, String(c.id), c.name || '', c.effective_status || c.status || '', c.objective || '',
           c.daily_budget ? numero(c.daily_budget) / 100 : null, c.lifetime_budget ? numero(c.lifetime_budget) / 100 : null]);
     }
+    // Conjuntos y anuncios de la cuenta (para ver cada campaña abierta como en Meta). Lo que ya no existe en Meta se borra.
+    const conj = await graph(`${act}/adsets`, { fields: 'id,name,campaign_id,effective_status,daily_budget,lifetime_budget', limit: 200 }, token);
+    await client.query('DELETE FROM meta_ads_conjuntos WHERE cuenta = $1 AND NOT (conjunto_id = ANY($2::text[]))', [cuenta.id, (conj.data || []).map(x => String(x.id))]);
+    for (const x of conj.data || []) await client.query(`INSERT INTO meta_ads_conjuntos (cuenta, conjunto_id, campana_id, nombre, estado, presupuesto_diario, presupuesto_total, actualizado)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, NOW()) ON CONFLICT (cuenta, conjunto_id) DO UPDATE SET campana_id = EXCLUDED.campana_id, nombre = EXCLUDED.nombre, estado = EXCLUDED.estado,
+      presupuesto_diario = EXCLUDED.presupuesto_diario, presupuesto_total = EXCLUDED.presupuesto_total, actualizado = NOW()`,
+      [cuenta.id, String(x.id), String(x.campaign_id || ''), x.name || '', x.effective_status || '', x.daily_budget ? numero(x.daily_budget) / 100 : null, x.lifetime_budget ? numero(x.lifetime_budget) / 100 : null]);
+    const ads = await graph(`${act}/ads`, { fields: 'id,name,adset_id,campaign_id,effective_status', limit: 300 }, token);
+    await client.query('DELETE FROM meta_ads_lista_anuncios WHERE cuenta = $1 AND NOT (anuncio_id = ANY($2::text[]))', [cuenta.id, (ads.data || []).map(x => String(x.id))]);
+    for (const x of ads.data || []) await client.query(`INSERT INTO meta_ads_lista_anuncios (cuenta, anuncio_id, conjunto_id, campana_id, nombre, estado, actualizado)
+      VALUES ($1, $2, $3, $4, $5, $6, NOW()) ON CONFLICT (cuenta, anuncio_id) DO UPDATE SET conjunto_id = EXCLUDED.conjunto_id, campana_id = EXCLUDED.campana_id,
+      nombre = EXCLUDED.nombre, estado = EXCLUDED.estado, actualizado = NOW()`, [cuenta.id, String(x.id), String(x.adset_id || ''), String(x.campaign_id || ''), x.name || '', x.effective_status || '']);
+    await client.query('DELETE FROM meta_ads_campanas WHERE cuenta = $1 AND NOT (campana_id = ANY($2::text[]))', [cuenta.id, (camps.data || []).map(c => String(c.id))]);
     // Números por campaña y por día, últimos 30 días (Meta corrige los de días pasados: se vuelven a escribir).
     let pagina = await graph(`${act}/insights`, { level: 'campaign', time_increment: 1, date_preset: 'last_30d', limit: 500,
       fields: 'campaign_id,campaign_name,spend,impressions,reach,clicks,actions' }, token);
@@ -224,12 +246,29 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social, corr
   function validarAnuncio(f, zona = ZONA) {
     const o = OBJETIVOS[f.objetivo];
     if (!o) return { error: 'Elige el objetivo del anuncio.' };
-    const nombre = texto(f.nombre, 120);
-    if (!nombre) return { error: 'Ponle un nombre al anuncio (solo lo ves tú).' };
-    const presupuesto = Math.round(Number(f.presupuesto_diario) * 100) / 100;
-    if (!(presupuesto >= 1) || presupuesto > 1000) return { error: 'El presupuesto diario va de 1 a 1000.' };
-    const paises = (Array.isArray(f.paises) ? f.paises : String(f.paises || '').split(',')).map(x => String(x).trim().toUpperCase()).filter(x => PAISES.includes(x));
-    if (!paises.length) return { error: 'Elige al menos un país.' };
+    const nombre = texto(f.nombre_campana || f.nombre, 120);
+    if (!nombre) return { error: 'Ponle un nombre a la campaña (solo lo ves tú).' };
+    const nombreConjunto = texto(f.nombre_conjunto, 120) || nombre + ' · conjunto', nombreAnuncio = texto(f.nombre_anuncio, 120) || nombre;
+    const presupuesto = Math.round(Number(f.presupuesto_tipo === 'total' ? f.presupuesto_total : f.presupuesto_diario) * 100) / 100;
+    if (f.presupuesto_tipo === 'total' ? !(presupuesto >= 1 && presupuesto <= 100000) : (!(presupuesto >= 1) || presupuesto > 1000)) return { error: f.presupuesto_tipo === 'total' ? 'El presupuesto total va de 1 a 100 000.' : 'El presupuesto diario va de 1 a 1000.' };
+    const paises = (Array.isArray(f.paises) ? f.paises : String(f.paises || '').split(',')).map(x => String(x).trim().toUpperCase()).filter(x => /^[A-Z]{2}$/.test(x) && (PAISES.includes(x) || Array.isArray(f.lugares)));
+    // Lugares del asistente: países, regiones, ciudades, distritos o códigos postales de la lista de Meta, y pines con radio.
+    const lugares = (Array.isArray(f.lugares) ? f.lugares : []).slice(0, 50).map(l => ({ tipo: String(l.tipo || ''), key: texto(l.key, 40), nombre: texto(l.nombre, 120),
+      lat: Number(l.lat), lng: Number(l.lng), radio: Math.round(Number(l.radio) || 0) })).filter(l => ['country', 'region', 'city', 'neighborhood', 'zip', 'pin'].includes(l.tipo));
+    for (const l of lugares) {
+      if (l.tipo === 'pin' && !(Math.abs(l.lat) <= 90 && Math.abs(l.lng) <= 180 && l.radio >= 1 && l.radio <= 80)) return { error: 'El pin del mapa necesita un radio de 1 a 80 km.' };
+      if (l.tipo !== 'pin' && !l.key) return { error: 'Un lugar elegido no es válido; vuelve a buscarlo.' };
+    }
+    if (!paises.length && !lugares.length) return { error: 'Elige al menos un lugar (país, ciudad, distrito o un punto en el mapa).' };
+    const genero = f.genero === 'hombres' ? [1] : f.genero === 'mujeres' ? [2] : null;
+    const intereses = (Array.isArray(f.intereses) ? f.intereses : []).slice(0, 25).map(x => ({ id: texto(x.id, 30), name: texto(x.name || x.nombre, 120) })).filter(x => /^\d+$/.test(x.id));
+    const UBIC = { fb_feed: ['facebook', 'facebook_positions', 'feed'], ig_feed: ['instagram', 'instagram_positions', 'stream'], fb_story: ['facebook', 'facebook_positions', 'story'],
+      ig_story: ['instagram', 'instagram_positions', 'story'], fb_reels: ['facebook', 'facebook_positions', 'facebook_reels'], ig_reels: ['instagram', 'instagram_positions', 'reels'],
+      messenger: ['messenger', 'messenger_positions', 'messenger_home'], audience: ['audience_network', 'audience_network_positions', 'classic'] };
+    const ubicaciones = Array.isArray(f.ubicaciones) ? f.ubicaciones.filter(k => UBIC[k]) : [];
+    if (Array.isArray(f.ubicaciones) && !ubicaciones.length) return { error: 'Elige al menos un lugar de dónde se muestra (Facebook, Instagram…), o déjalo en automático.' };
+    const ubic = ubicaciones.length ? ubicaciones.reduce((t, k) => { const [pl, campo, pos] = UBIC[k]; if (!t.publisher_platforms.includes(pl)) t.publisher_platforms.push(pl); (t[campo] = t[campo] || []).includes(pos) || t[campo].push(pos); return t; }, { publisher_platforms: [] }) : null;
+    const presupuestoTotal = f.presupuesto_tipo === 'total';
     const edadMin = Math.max(18, Math.min(65, Number(f.edad_min) || 18)), edadMax = Math.max(edadMin, Math.min(65, Number(f.edad_max) || 65));
     // «Hoy» con la hora de la cuenta publicitaria (no la del servidor, que está en UTC). Se acepta también «ayer» por si quien
     // lo crea está en otro país con la fecha atrasada (ej. desde Perú para una cuenta de Rep. Dominicana a medianoche): empieza ya.
@@ -239,6 +278,7 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social, corr
     if (inicio < ayer) return { error: 'La fecha de inicio no puede ser anterior a hoy.' };
     const fin = /^\d{4}-\d{2}-\d{2}$/.test(f.fin || '') ? f.fin : '';
     if (fin && fin <= inicio) return { error: 'La fecha de fin debe ser después del inicio.' };
+    if (presupuestoTotal && !fin) return { error: 'Con presupuesto total hay que poner la fecha de fin.' };
     const publicacion = texto(f.publicacion_id, 80);
     const mensaje = texto(f.texto, 2000), titulo = texto(f.titulo, 120);
     if (!publicacion && !mensaje) return { error: 'Escribe el texto del anuncio o elige una publicación de la página.' };
@@ -255,7 +295,26 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social, corr
       imagen = m[2];
     }
     if (!publicacion && !imagen) return { error: 'Sube una imagen (JPG o PNG) o elige una publicación de la página.' };
-    return { plan: { objetivo: f.objetivo, o, nombre, presupuesto, paises, edadMin, edadMax, inicio, fin, empiezaHoy: inicio <= hoy, publicacion, mensaje, titulo, enlace, formulario, destino, imagen } };
+    return { plan: { objetivo: f.objetivo, o, nombre, nombreConjunto, nombreAnuncio, presupuesto, presupuestoTotal, paises, lugares, genero, intereses, ubic, edadMin, edadMax, inicio, fin,
+      empiezaHoy: inicio <= hoy, publicacion, mensaje, titulo, enlace, formulario, destino, imagen } };
+  }
+
+  // Público del conjunto (targeting de Meta) con lo que se eligió en el asistente.
+  function armarPublico(p) {
+    const geo = {};
+    const de = t => p.lugares.filter(l => l.tipo === t);
+    const paises = [...new Set([...p.paises, ...de('country').map(l => l.key)])];
+    if (paises.length) geo.countries = paises;
+    if (de('region').length) geo.regions = de('region').map(l => ({ key: l.key }));
+    if (de('city').length) geo.cities = de('city').map(l => ({ key: l.key }));
+    if (de('neighborhood').length) geo.neighborhoods = de('neighborhood').map(l => ({ key: l.key }));
+    if (de('zip').length) geo.zips = de('zip').map(l => ({ key: l.key }));
+    if (de('pin').length) geo.custom_locations = de('pin').map(l => ({ latitude: l.lat, longitude: l.lng, radius: l.radio, distance_unit: 'kilometer' }));
+    const t = { geo_locations: geo, age_min: p.edadMin, age_max: p.edadMax, targeting_automation: { advantage_audience: 0 } };
+    if (p.genero) t.genders = p.genero;
+    if (p.intereses.length) t.flexible_spec = [{ interests: p.intereses }];
+    if (p.ubic) Object.assign(t, p.ubic);
+    return t;
   }
 
   async function crearAnuncio(empresaId, f, u) {
@@ -279,9 +338,8 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social, corr
       ids.campana = (await graph(`${act}/campaigns`, { name: p.nombre, objective: p.o.objective, status: 'PAUSED', special_ad_categories: [],
         is_adset_budget_sharing_enabled: false }, token, 'POST')).id;
       paso = 'conjunto de anuncios';
-      const conjunto = { name: p.nombre + ' · conjunto', campaign_id: ids.campana, status: 'PAUSED', daily_budget: Math.round(p.presupuesto * 100),
-        billing_event: 'IMPRESSIONS', optimization_goal: p.o.optimizacion, bid_strategy: 'LOWEST_COST_WITHOUT_CAP', destination_type: p.destino,
-        targeting: { geo_locations: { countries: p.paises }, age_min: p.edadMin, age_max: p.edadMax, targeting_automation: { advantage_audience: 0 } } };
+      const conjunto = { name: p.nombreConjunto, campaign_id: ids.campana, status: 'PAUSED', ...(p.presupuestoTotal ? { lifetime_budget: Math.round(p.presupuesto * 100) } : { daily_budget: Math.round(p.presupuesto * 100) }),
+        billing_event: 'IMPRESSIONS', optimization_goal: p.o.optimizacion, bid_strategy: 'LOWEST_COST_WITHOUT_CAP', destination_type: p.destino, targeting: armarPublico(p) };
       // Si empieza hoy, no se manda la hora de inicio: Meta lo toma desde que alguien lo active.
       if (!p.empiezaHoy) conjunto.start_time = p.inicio + 'T00:00:00';
       if (p.fin) conjunto.end_time = p.fin + 'T23:59:00';
@@ -307,7 +365,7 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social, corr
       }
       ids.creativo = (await graph(`${act}/adcreatives`, creativo, token, 'POST')).id;
       paso = 'anuncio';
-      ids.anuncio = (await graph(`${act}/ads`, { name: p.nombre, adset_id: ids.conjunto, creative: { creative_id: ids.creativo }, status: 'PAUSED' }, token, 'POST')).id;
+      ids.anuncio = (await graph(`${act}/ads`, { name: p.nombreAnuncio, adset_id: ids.conjunto, creative: { creative_id: ids.creativo }, status: 'PAUSED' }, token, 'POST')).id;
       await client.query(`UPDATE meta_ads_creados SET campana_id = $2, conjunto_id = $3, creativo_id = $4, anuncio_id = $5, estado = 'en_pausa' WHERE id = $1`,
         [fila.id, ids.campana, ids.conjunto, ids.creativo, ids.anuncio]);
       await registrar(u, 'meta_ads_crear', 'meta_anuncios', fila.id, p.nombre, '', `${p.o.nombre} · ${p.presupuesto}/día · en pausa · act_${cuenta.cuenta_id}`);
@@ -328,8 +386,8 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social, corr
   async function proponerTexto(empresaId, idea, objetivo) {
     const auto = A.iaAutomatizacion ? await A.iaAutomatizacion(empresaId, String(idea || '')) : null;
     if (!auto || !auto.clave) throw Object.assign(new Error('Esta empresa no tiene la IA configurada (Empresas → Automatización → IA).'), { codigo: 400 });
-    const instruccion = 'Vas a escribir un anuncio de Facebook e Instagram para este negocio. Responde SOLO con un JSON: {"titulo":"...","texto":"..."}. ' +
-      '"titulo": máximo 40 caracteres. "texto": 2 a 4 frases cortas, cercanas, con 1 o 2 emojis y una invitación clara a ' +
+    const instruccion = 'Vas a escribir un anuncio de Facebook e Instagram para este negocio. Responde SOLO con un JSON: {"opciones":[{"titulo":"...","texto":"..."},{"titulo":"...","texto":"..."},{"titulo":"...","texto":"..."}]} con 3 opciones distintas (una directa, una con pregunta, una con beneficio). ' +
+      'Cada "titulo": máximo 40 caracteres. Cada "texto": 2 a 4 frases cortas, cercanas, con 1 o 2 emojis y una invitación clara a ' +
       (objetivo === 'visitas' ? 'visitar la web' : objetivo === 'clientes' ? 'dejar sus datos en el formulario' : 'escribir por mensaje') + '. No inventes precios ni datos.';
     const control = new AbortController(); const reloj = setTimeout(() => control.abort(), 45000);
     try {
@@ -339,10 +397,78 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social, corr
       const d = await r.json().catch(() => ({}));
       const t = String((d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content) || '');
       const m = t.match(/\{[\s\S]*\}/);
-      if (m) { const j = JSON.parse(m[0]); return { titulo: String(j.titulo || '').slice(0, 120), texto: String(j.texto || '').slice(0, 2000) }; }
+      if (m) {
+        const j = JSON.parse(m[0]);
+        const opciones = (Array.isArray(j.opciones) ? j.opciones : [j]).map(o => ({ titulo: String(o.titulo || '').slice(0, 120), texto: String(o.texto || '').slice(0, 2000) })).filter(o => o.texto).slice(0, 3);
+        if (opciones.length) return { ...opciones[0], opciones };
+      }
       throw new Error('La IA no respondió.');
     } catch (e) { throw Object.assign(new Error(e.name === 'AbortError' ? 'La IA tardó demasiado.' : e.message), { codigo: 502 }); }
     finally { clearTimeout(reloj); }
+  }
+
+  // ---------- Asistente de campañas: búsquedas, tamaño del público, formularios y estado ----------
+  async function tokenDe(empresaId) {
+    const con = (await client.query('SELECT token_enc FROM meta_ads_conexion WHERE empresa_id = $1', [empresaId])).rows[0];
+    const token = con && A.descifrarAuto(con.token_enc);
+    if (!token) throw Object.assign(new Error('Primero presiona «Conectar anuncios» (pestaña Conexiones).'), { codigo: 400 });
+    return token;
+  }
+  // Lugares de la lista oficial de Meta (país, región, ciudad, distrito, código postal).
+  async function buscarLugar(empresaId, q) {
+    const t = texto(q, 80); if (t.length < 2) return { lugares: [] };
+    const d = await graph('search', { type: 'adgeolocation', q: t, location_types: ['country', 'region', 'city', 'neighborhood', 'zip'], limit: 12 }, await tokenDe(empresaId));
+    return { lugares: (d.data || []).map(x => ({ key: String(x.key || x.country_code || ''), tipo: x.type, nombre: x.name,
+      detalle: [x.region, x.country_name].filter(Boolean).join(', '), country_code: x.country_code || '' })).filter(x => x.key) };
+  }
+  async function buscarInteres(empresaId, q) {
+    const t = texto(q, 80); if (t.length < 2) return { intereses: [] };
+    const d = await graph('search', { type: 'adinterest', q: t, limit: 12, locale: 'es_LA' }, await tokenDe(empresaId));
+    return { intereses: (d.data || []).map(x => ({ id: String(x.id), name: x.name, tamano: x.audience_size_upper_bound || x.audience_size || null, ruta: (x.path || []).join(' › ') })) };
+  }
+  // Tamaño estimado del público (lo calcula Meta con lo elegido).
+  async function estimarAlcance(empresaId, f) {
+    const cuenta = (await client.query('SELECT * FROM meta_ads_cuentas WHERE id = $1 AND empresa_id = $2', [Number(f.cuenta) || 0, empresaId])).rows[0];
+    if (!cuenta) throw Object.assign(new Error('Elige la cuenta publicitaria.'), { codigo: 400 });
+    const v = validarAnuncio({ ...f, texto: f.texto || 'x', imagen: '', publicacion_id: f.publicacion_id || '0', enlace: f.enlace || 'https://x.x', formulario_id: f.formulario_id || '1' }, cuenta.zona);
+    if (v.error) throw Object.assign(new Error(v.error), { codigo: 400 });
+    const d = await graph(`${actId(cuenta.cuenta_id)}/delivery_estimate`, { optimization_goal: v.plan.o.optimizacion, targeting_spec: armarPublico(v.plan) }, await tokenDe(empresaId));
+    const e = (d.data || [])[0] || {};
+    return { minimo: numero(e.estimate_mau_lower_bound), maximo: numero(e.estimate_mau_upper_bound), listo: e.estimate_ready !== false };
+  }
+  // Crear un formulario de clientes potenciales en la página (con el token de la página).
+  async function crearFormulario(empresaId, f, u) {
+    const nombre = texto(f.nombre, 100); if (!nombre) throw Object.assign(new Error('Ponle nombre al formulario.'), { codigo: 400 });
+    const privacidad = texto(f.privacidad, 300); if (!/^https:\/\/\S+$/.test(privacidad)) throw Object.assign(new Error('Meta exige el enlace https de la política de privacidad.'), { codigo: 400 });
+    const pagina = (await client.query("SELECT cuenta_id FROM meta_cuentas WHERE empresa_id = $1 AND red = 'facebook' AND cuenta_id = $2", [empresaId, String(f.pagina_id || '')]).catch(() => ({ rows: [] }))).rows[0];
+    if (!pagina) throw Object.assign(new Error('Elige la página de Facebook.'), { codigo: 400 });
+    const fijas = { nombre: 'FULL_NAME', telefono: 'PHONE', correo: 'EMAIL', ciudad: 'CITY' };
+    const preguntas = [...(Array.isArray(f.fijas) ? f.fijas : ['nombre', 'telefono']).filter(k => fijas[k]).map(k => ({ type: fijas[k] })),
+      ...(Array.isArray(f.propias) ? f.propias : []).slice(0, 10).map((q, i) => ({ type: 'CUSTOM', key: 'p' + (i + 1), label: texto(q.texto || q.label, 120),
+        ...(Array.isArray(q.opciones) && q.opciones.filter(Boolean).length ? { options: q.opciones.filter(Boolean).slice(0, 10).map((o, j) => ({ key: 'o' + (j + 1), value: texto(o, 60) })) } : {}) })).filter(q => q.type !== 'CUSTOM' || q.label)];
+    if (!preguntas.length) throw Object.assign(new Error('Agrega al menos una pregunta.'), { codigo: 400 });
+    const cs = await graph('me/accounts', { fields: 'id,access_token', limit: 100 }, await tokenDe(empresaId));
+    const tp = (cs.data || []).find(x => String(x.id) === String(pagina.cuenta_id));
+    if (!tp) throw Object.assign(new Error('Facebook no dio permiso sobre esa página: vuelve a «Conectar anuncios» y márcala.'), { codigo: 400 });
+    const gracias = texto(f.gracias, 300) || '¡Gracias! Te contactamos pronto.';
+    const r = await graph(`${pagina.cuenta_id}/leadgen_forms`, { name: nombre, locale: 'es_LA', questions: preguntas,
+      privacy_policy: { url: privacidad, link_text: 'Política de privacidad' },
+      context_card: texto(f.saludo, 120) ? { title: texto(f.saludo, 60), style: 'PARAGRAPH_STYLE', content: [texto(f.saludo, 120)] } : undefined,
+      thank_you_page: { title: '¡Listo!', body: gracias, button_type: 'VIEW_WEBSITE', button_text: 'Ver la web', website_url: texto(f.web, 300) || privacidad },
+      follow_up_action_url: texto(f.web, 300) || privacidad }, tp.access_token, 'POST');
+    await registrar(u, 'meta_ads_formulario', 'meta_anuncios', String(r.id), nombre, '', preguntas.length + ' pregunta(s)');
+    return { ok: true, id: String(r.id), nombre };
+  }
+  // Pausar o activar una campaña, conjunto o anuncio (activar gasta dinero: la pantalla pide confirmar).
+  async function cambiarEstado(empresaId, f, u) {
+    const id = texto(f.id, 40), estado = f.estado === 'ACTIVE' ? 'ACTIVE' : 'PAUSED', nivel = ['campana', 'conjunto', 'anuncio'].includes(f.nivel) ? f.nivel : 'campana';
+    const tabla = { campana: ['meta_ads_campanas', 'campana_id'], conjunto: ['meta_ads_conjuntos', 'conjunto_id'], anuncio: ['meta_ads_lista_anuncios', 'anuncio_id'] }[nivel];
+    const fila = (await client.query(`SELECT t.*, c.empresa_id FROM ${tabla[0]} t JOIN meta_ads_cuentas c ON c.id = t.cuenta WHERE t.${tabla[1]} = $1 AND c.empresa_id = $2`, [id, empresaId])).rows[0];
+    if (!fila) throw Object.assign(new Error('No se encontró en esta empresa.'), { codigo: 404 });
+    await graph(id, { status: estado }, await tokenDe(empresaId), 'POST');
+    await client.query(`UPDATE ${tabla[0]} SET estado = $2 WHERE ${tabla[1]} = $1`, [id, estado]);
+    await registrar(u, estado === 'ACTIVE' ? 'meta_ads_activar' : 'meta_ads_pausar', 'meta_anuncios', id, fila.nombre || '', estado, nivel);
+    return { ok: true };
   }
 
   // Lo que necesita el formulario de Oficina: cuentas, páginas, publicaciones recientes y formularios de clientes potenciales.
@@ -574,6 +700,8 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social, corr
     const moneda = (cuentas[0] && cuentas[0].moneda) || '';
     const leads = (await client.query(`SELECT lead_id, formulario, campana, creado_en, nombre, correo, telefono, crm_estado, recibido FROM meta_ads_leads
       WHERE empresa_id = $1 ORDER BY COALESCE(creado_en, recibido) DESC LIMIT 20`, [empresaId])).rows;
+    const conjuntos = ids.length ? (await client.query('SELECT cuenta, conjunto_id, campana_id, nombre, estado, presupuesto_diario::float AS presupuesto_diario, presupuesto_total::float AS presupuesto_total FROM meta_ads_conjuntos WHERE cuenta = ANY($1::int[]) ORDER BY nombre', [ids])).rows : [];
+    const anuncios = ids.length ? (await client.query('SELECT cuenta, anuncio_id, conjunto_id, campana_id, nombre, estado FROM meta_ads_lista_anuncios WHERE cuenta = ANY($1::int[]) ORDER BY nombre', [ids])).rows : [];
     const creados = (await client.query(`SELECT id, nombre, objetivo, estado, error, campana_id, anuncio_id, usuario, creado FROM meta_ads_creados
       WHERE empresa_id = $1 ORDER BY creado DESC LIMIT 15`, [empresaId])).rows;
     const reglas = (await client.query('SELECT id, tipo, metrica, umbral, minimo_gasto, porcentaje, tope, modo, activa FROM meta_ads_reglas WHERE empresa_id = $1 ORDER BY id', [empresaId])).rows
@@ -585,7 +713,7 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social, corr
     return {
       conexion: con ? { conectado: con.conectado, usuario: con.usuario, vence: con.vence, error: con.error,
         dias_restantes: con.vence ? Math.floor((new Date(con.vence).getTime() - Date.now()) / 86400000) : null } : null,
-      cuentas, campanas, semana, anterior, moneda, leads, creados, reglas, avisos, envio, puede_correo: Boolean(correo), leads_semana: leadsSemana, paginas_facebook: paginasFb, por_elegir: porElegir && porElegir.length ? porElegir : null,
+      cuentas, campanas, conjuntos, anuncios, semana, anterior, moneda, leads, creados, reglas, avisos, envio, puede_correo: Boolean(correo), leads_semana: leadsSemana, paginas_facebook: paginasFb, por_elegir: porElegir && porElegir.length ? porElegir : null,
       llamadas: { ok: llOk, error: llErr, total: llOk + llErr, exito: llOk + llErr ? Math.round(llOk / (llOk + llErr) * 100) : null, meta: 500 },
       texto_semanal: cuentas.length ? textoSemanal(semana, anterior, moneda, campanas) : ''
     };
@@ -619,6 +747,11 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social, corr
       if (!esProg) return json(res, 403, { error: 'Solo el programador conecta, crea o cambia anuncios.' });
       if (req.method === 'GET' && url === '/api/oficina/meta/anuncios/opciones') return json(res, 200, await opcionesCrear(empresaId));
       if (req.method === 'POST' && url === '/api/oficina/meta/anuncios/proponer') return json(res, 200, await proponerTexto(empresaId, f.idea, f.objetivo));
+      if (req.method === 'GET' && url === '/api/oficina/meta/anuncios/buscar-lugar') return json(res, 200, await buscarLugar(empresaId, q.get('q')));
+      if (req.method === 'GET' && url === '/api/oficina/meta/anuncios/buscar-interes') return json(res, 200, await buscarInteres(empresaId, q.get('q')));
+      if (req.method === 'POST' && url === '/api/oficina/meta/anuncios/alcance') return json(res, 200, await estimarAlcance(empresaId, f));
+      if (req.method === 'POST' && url === '/api/oficina/meta/anuncios/formulario') return json(res, 200, await crearFormulario(empresaId, f, u));
+      if (req.method === 'POST' && url === '/api/oficina/meta/anuncios/estado') return json(res, 200, await cambiarEstado(empresaId, f, u));
       if (req.method === 'POST' && url === '/api/oficina/meta/anuncios/envio') return json(res, 200, await guardarEnvio(empresaId, f, u));
       if (req.method === 'POST' && url === '/api/oficina/meta/anuncios/regla') return json(res, 200, await guardarRegla(empresaId, f, u));
       if (req.method === 'POST' && url === '/api/oficina/meta/anuncios/crear') return json(res, 200, await crearAnuncio(empresaId, f, u));

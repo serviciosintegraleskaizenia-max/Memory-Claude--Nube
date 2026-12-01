@@ -28,7 +28,7 @@ http.createServer((req, res) => {
       { id: 'act_1131629452789823', account_id: '1131629452789823', name: 'Marketing Kaizen Consulting', account_status: 1, currency: 'USD' },
       { id: 'act_1385248343683667', account_id: '1385248343683667', name: 'Somos viaje punta cana', account_status: 1, currency: 'USD' }] });
     if (ruta === 'me/accounts') return enviar(res, 200, { data: [{ id: '1263788503473729', name: 'Kaizen Consulting', access_token: 'PAGINA-KAIZEN' }, { id: '555', name: 'Somos Viajes PC', access_token: 'PAGINA-SV' }] });
-    if (ruta === '1263788503473729/leadgen_forms') return params.access_token === 'PAGINA-KAIZEN' ? enviar(res, 200, { data: [{ id: '1128751126733751', name: 'Diagnóstico gratis', status: 'ACTIVE' }] }) : enviar(res, 400, { error: { message: 'token de página equivocado' } });
+    if (ruta === '1263788503473729/leadgen_forms' && req.method === 'GET') return params.access_token === 'PAGINA-KAIZEN' ? enviar(res, 200, { data: [{ id: '1128751126733751', name: 'Diagnóstico gratis', status: 'ACTIVE' }] }) : enviar(res, 400, { error: { message: 'token de página equivocado' } });
     if (ruta === '1128751126733751/leads') return enviar(res, 200, { data: estado.leads });
     if (ruta === '555/leadgen_forms') return enviar(res, 200, { data: [{ id: 'f-sv', name: 'Traslados PUJ', status: 'ACTIVE' }] });
     if (ruta === 'f-sv/leads') return enviar(res, 200, { data: estado.leadsSV });
@@ -42,8 +42,14 @@ http.createServer((req, res) => {
       if (ruta === 'act_1131629452789823/adimages') return enviar(res, 200, { images: { bytes: { hash: 'HASH-IMG' } } });
       if (ruta === 'act_1131629452789823/adcreatives') return enviar(res, 200, { id: 'crea-nueva' });
       if (ruta === 'act_1131629452789823/ads') return enviar(res, 200, { id: 'ad-nuevo' });
-      if (/^c\d$/.test(ruta)) { estado.cambios.push({ ruta, ...cuerpoP }); return enviar(res, 200, { success: true }); }
+      if (/^c\d$/.test(ruta) || /^as\d$/.test(ruta) || /^ad\d$/.test(ruta)) { estado.cambios.push({ ruta, ...cuerpoP }); return enviar(res, 200, { success: true }); }
+      if (ruta === '1263788503473729/leadgen_forms') { estado.formulario = cuerpoP; return enviar(res, 200, { id: '777000111' }); }
     }
+    if (ruta === 'act_1131629452789823/adsets' && req.method === 'GET') return enviar(res, 200, { data: [{ id: 'as1', name: 'Lima · 25-55', campaign_id: 'c1', effective_status: 'ACTIVE', daily_budget: '500' }] });
+    if (ruta === 'act_1131629452789823/ads' && req.method === 'GET') return enviar(res, 200, { data: [{ id: 'ad1', name: 'Automatiza · imagen', adset_id: 'as1', campaign_id: 'c1', effective_status: 'ACTIVE' }] });
+    if (ruta === 'search' && params.type === 'adgeolocation') return enviar(res, 200, { data: [{ key: '2534881', name: 'Miraflores', type: 'neighborhood', region: 'Lima', country_name: 'Perú', country_code: 'PE' }, { key: 'PE', name: 'Perú', type: 'country', country_code: 'PE' }] });
+    if (ruta === 'search' && params.type === 'adinterest') return enviar(res, 200, { data: [{ id: '6003107902433', name: 'Emprendimiento', audience_size_upper_bound: 900000000, path: ['Negocios', 'Emprendimiento'] }] });
+    if (ruta === 'act_1131629452789823/delivery_estimate') { estado.estimado = params; return enviar(res, 200, { data: [{ estimate_mau_lower_bound: 180000, estimate_mau_upper_bound: 210000, estimate_ready: true }] }); }
     if (ruta === 'act_1131629452789823') return enviar(res, 200, { name: 'Marketing Kaizen Consulting', account_status: 1, currency: 'USD', amount_spent: '12345', timezone_name: 'America/Lima' });
     if (ruta === 'act_1131629452789823/campaigns') return enviar(res, 200, { data: [
       { id: 'c1', name: 'Mensajes WhatsApp · Automatiza', status: 'ACTIVE', effective_status: 'ACTIVE', objective: 'OUTCOME_ENGAGEMENT', daily_budget: '500' },
@@ -73,7 +79,7 @@ http.createServer((req, res) => {
   await client.query("INSERT INTO empresas VALUES (8, 'Kaizen Consulting IA', NULL), (28, 'Somos Viajes', 'sv_prueba')");
   const crmDe = db => require('./crm.js')({ client: db, cuenta: { tiene: async () => true }, registrar: async () => {}, chatwoot: () => null, claveIA: () => null, enviarPlantilla: async () => {} });
   await crmDe(client).preparar(); await crmDe(sv).preparar();
-  await client.query('DROP TABLE IF EXISTS meta_ads_reglas, meta_ads_avisos, meta_ads_creados, meta_ads_envio, meta_ads_diario, meta_ads_campanas, meta_ads_cuentas, meta_ads_conexion, meta_ads_llamadas, meta_comentarios, meta_publicaciones, meta_cuentas, meta_disponibles, meta_ajustes CASCADE');
+  await client.query('DROP TABLE IF EXISTS meta_ads_conjuntos, meta_ads_lista_anuncios, meta_ads_reglas, meta_ads_avisos, meta_ads_creados, meta_ads_envio, meta_ads_diario, meta_ads_campanas, meta_ads_cuentas, meta_ads_conexion, meta_ads_llamadas, meta_comentarios, meta_publicaciones, meta_cuentas, meta_disponibles, meta_ajustes CASCADE');
   const cifrar = s => s ? 'enc:' + Buffer.from(String(s)).toString('base64') : '';
   const pedidosIA = [];
   http.createServer((rq, rs) => { let b = ''; rq.on('data', x => b += x); rq.on('end', () => { pedidosIA.push(JSON.parse(b));
@@ -85,6 +91,8 @@ http.createServer((req, res) => {
   const correos = [];
   const ads = crearMetaAnuncios({ client, registrar, A, social: social.interno, correo: async (para, asunto, texto) => { if (estado.correoFalla) throw new Error('SMTP rechazó'); correos.push({ para, asunto, texto }); } });
   await social.preparar(); await ads.preparar();
+  // Espera a que termine una lectura que ya esté en marcha (crear un anuncio lanza una en segundo plano).
+  const revisar = async () => { for (;;) { const x = await ads.revisarTodo(); if (!x.ocupado) return x; await new Promise(z => setTimeout(z, 150)); } };
   const prog = { usuario: 'kaizen', grupo: 'Programador' }, socio = { usuario: 'jose', grupo: 'Socio' };
   const req = (metodo, ruta) => ({ method: metodo, url: ruta, headers: { host: 'oficina.prueba', 'x-forwarded-proto': 'https' } });
   const llamar = async (u, metodo, ruta, cuerpo) => {
@@ -124,7 +132,7 @@ http.createServer((req, res) => {
   r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/elegir', { empresa_id: 8, ids: ['1131629452789823'] });
   ok('elige solo la cuenta de Kaizen', r.code === 200 && r.d.conectadas === 1);
   await new Promise(z => setTimeout(z, 300));
-  await ads.revisarTodo();
+  await revisar();
   ok('solo LEE (todas las llamadas a Meta son GET)', llamadas.length > 0 && llamadas.every(l => l.metodo === 'GET'), llamadas.map(l => l.metodo + ' ' + l.ruta));
   ok('no lee la cuenta de Somos Viajes que no se eligió', !llamadas.some(l => l.ruta.includes('1385248343683667')));
   ok('sigue la segunda página de números', llamadas.some(l => l.params.after === 'pag2'));
@@ -143,7 +151,7 @@ http.createServer((req, res) => {
   ok('contador de llamadas: cuenta las de anuncios, 100 % de éxito', llam1 >= 5 && d.llamadas.error === 0 && d.llamadas.exito === 100 && d.llamadas.meta === 500, d.llamadas);
 
   // 3. Lectura repetida (cada hora): no duplica números
-  await ads.revisarTodo();
+  await revisar();
   r = await llamar(prog, 'GET', '/api/oficina/meta/anuncios?empresa=8');
   ok('leer otra vez no duplica los números (Meta los reescribe)', r.d.semana.gasto === 12.5 && r.d.semana.mensajes === 5, r.d.semana);
   ok('cada lectura suma llamadas', r.d.llamadas.ok > llam1, r.d.llamadas);
@@ -157,7 +165,7 @@ http.createServer((req, res) => {
   ok('los errores cuentan en el contador (para vigilar el 85 %)', r.d.llamadas.error >= 1 && r.d.llamadas.exito < 100, r.d.llamadas);
   ok('los números guardados se siguen viendo', r.d.semana.gasto === 12.5);
   estado.tokenMalo = false;
-  await ads.revisarTodo();
+  await revisar();
   r = await llamar(prog, 'GET', '/api/oficina/meta/anuncios?empresa=8');
   ok('cuando vuelve a funcionar, se limpia el aviso', r.d.conexion.error === '' && r.d.cuentas[0].error === '', r.d.conexion);
 
@@ -184,7 +192,7 @@ http.createServer((req, res) => {
   ok('sin página de Facebook conectada: avisa que hay que conectarla', r.d.paginas_facebook === 0);
   await client.query("INSERT INTO meta_cuentas (empresa_id, red, cuenta_id, nombre, page_id) VALUES (8, 'facebook', '1263788503473729', 'Kaizen Consulting', '1263788503473729')");
   llamadas.length = 0;
-  await ads.revisarTodo();
+  await revisar();
   ok('lee los formularios con el token de la página (no el de usuario)', llamadas.some(l => l.ruta === '1263788503473729/leadgen_forms' && l.params.access_token === 'PAGINA-KAIZEN'));
   ok('no lee páginas que no son de la empresa', !llamadas.some(l => l.ruta.startsWith('555/')));
   let crmK = (await client.query("SELECT * FROM crm_contactos WHERE canal = 'anuncio'")).rows;
@@ -192,10 +200,10 @@ http.createServer((req, res) => {
     && crmK[0].correo === 'ana@correo.com' && crmK[0].telefono === '+18095551234' && crmK[0].etapa === 'nuevo' && crmK[0].etiquetas.includes('cliente potencial'), crmK[0]);
   ok('las otras respuestas del formulario quedan en las notas', /qué quieres automatizar\?: WhatsApp/.test(crmK[0].notas) && /Anuncio A/.test(crmK[0].notas), crmK[0].notas);
   ok('el historial del CRM dice de dónde vino', (await client.query('SELECT detalle FROM crm_historial WHERE contacto_id = $1', [crmK[0].id])).rows.some(h => /Anuncio de Meta/.test(h.detalle)));
-  await ads.revisarTodo();
+  await revisar();
   ok('leer otra vez no la duplica', (await client.query("SELECT COUNT(*) AS n FROM crm_contactos WHERE canal = 'anuncio'")).rows[0].n === '1');
   estado.leads.push(lead('L2', 'Ana Pérez', 'ana@correo.com', '+18095551234'));
-  await ads.revisarTodo();
+  await revisar();
   crmK = (await client.query("SELECT * FROM crm_contactos WHERE canal = 'anuncio'")).rows;
   ok('si la misma persona llena otra vez el formulario: una sola ficha, con nota e historial', crmK.length === 1 && (crmK[0].notas.match(/Cliente potencial/g) || []).length === 2
     && (await client.query('SELECT detalle FROM crm_historial WHERE contacto_id = $1', [crmK[0].id])).rows.some(h => /Volvió a llenar/.test(h.detalle)));
@@ -206,11 +214,11 @@ http.createServer((req, res) => {
   await client.query("INSERT INTO meta_cuentas (empresa_id, red, cuenta_id, nombre, page_id) VALUES (28, 'facebook', '555', 'Somos Viajes PC', '555')");
   estado.leadsSV = [lead('S1', 'Carlos Ruiz', '', '+18295550000')];
   estado.svCaida = true;
-  await ads.revisarTodo();
+  await revisar();
   let fila = (await client.query("SELECT crm_estado FROM meta_ads_leads WHERE lead_id = 'S1'")).rows[0];
   ok('si la base de la empresa no responde: se guarda con el error para reintentar', /no respondió/.test(fila.crm_estado), fila);
   estado.svCaida = false;
-  await ads.revisarTodo();
+  await revisar();
   fila = (await client.query("SELECT crm_estado, crm_id FROM meta_ads_leads WHERE lead_id = 'S1'")).rows[0];
   const crmSV = (await sv.query("SELECT * FROM crm_contactos WHERE canal = 'anuncio'")).rows;
   ok('al volver la base: se reintenta y entra al CRM del panel de Somos Viajes (identificado por teléfono)', fila.crm_estado === 'en_crm' && crmSV.length === 1 && crmSV[0].identificador === '+18295550000' && crmSV[0].id === fila.crm_id, { fila, crmSV });
@@ -255,7 +263,7 @@ http.createServer((req, res) => {
   const enLima = ads._probar.ahoraEn('America/Lima').fecha, hace2 = new Date(Date.parse(enLima + 'T12:00:00Z') - 2 * 86400000).toISOString().slice(0, 10), ayerL = new Date(Date.parse(enLima + 'T12:00:00Z') - 86400000).toISOString().slice(0, 10);
   ok('con la hora de la cuenta (Lima): hoy y ayer valen (empieza ya), antes de ayer no', !val({ ...base, inicio: enLima }, 'America/Lima').error && val({ ...base, inicio: ayerL }, 'America/Lima').plan.empiezaHoy === true
     && /anterior a hoy/.test(val({ ...base, inicio: hace2 }, 'America/Lima').error));
-  await new Promise(z => setTimeout(z, 300)); await ads.revisarTodo();
+  await new Promise(z => setTimeout(z, 300)); await revisar();
   ok('la zona de la cuenta se guarda al leerla (Lima)', (await client.query('SELECT zona FROM meta_ads_cuentas WHERE id = $1', [cuentaK])).rows[0].zona === 'America/Lima');
   ok('fecha futura: manda la hora de inicio', val({ ...base, inicio: '2099-01-10' }).plan.empiezaHoy === false);
   ok('la imagen se sube en base64 (sin el encabezado data:)', post('act_1131629452789823/adimages').bytes === Buffer.from('PNG-FALSO').toString('base64'));
@@ -286,7 +294,7 @@ http.createServer((req, res) => {
   ok('todo queda en la auditoría (creado y con error)', ['meta_ads_crear', 'meta_ads_crear_error'].every(t => auditoria.some(a => a[1] === t)));
 
   // 8. Parte 4: reglas automáticas
-  await ads.revisarTodo();
+  await revisar();
   r = await llamar(socio, 'POST', '/api/oficina/meta/anuncios/regla', { empresa_id: 8, tipo: 'pausar_caro', umbral: 1 });
   ok('el socio no puede crear reglas', r.code === 403);
   r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/regla', { empresa_id: 8, tipo: 'pausar_caro', umbral: 0 });
@@ -296,23 +304,23 @@ http.createServer((req, res) => {
   r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/regla', { empresa_id: 8, tipo: 'pausar_caro', metrica: 'mensaje', umbral: 1.5, minimo_gasto: 5, modo: 'avisar' });
   ok('guarda la regla «pausar si cada mensaje pasa de 1.50» en modo solo avisar', r.code === 200);
   estado.cambios.length = 0;
-  await ads.revisarTodo();
+  await revisar();
   r = await llamar(prog, 'GET', '/api/oficina/meta/anuncios?empresa=8');
   ok('solo avisar: deja el aviso con el motivo y NO toca Meta', r.d.avisos.length === 1 && /Pausar «Mensajes WhatsApp · Automatiza»: cada mensaje sale a 2\.00/.test(r.d.avisos[0].texto)
     && /Solo aviso/.test(r.d.avisos[0].hecho) && estado.cambios.length === 0, r.d.avisos);
   ok('la campaña pausada (c2) no se juzga', !r.d.avisos.some(x => /Diagnóstico/.test(x.texto)));
-  await ads.revisarTodo();
+  await revisar();
   ok('no repite el aviso de la misma campaña en 24 h', (await llamar(prog, 'GET', '/api/oficina/meta/anuncios?empresa=8')).d.avisos.length === 1);
   const regla1 = r.d.reglas[0].id;
   await client.query('DELETE FROM meta_ads_avisos');
   r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/regla', { empresa_id: 8, id: regla1, tipo: 'pausar_caro', metrica: 'mensaje', umbral: 1.5, minimo_gasto: 5, modo: 'aplicar' });
-  await ads.revisarTodo();
+  await revisar();
   ok('lo hace sola: pausa la campaña en Meta y lo dice', estado.cambios.some(c => c.ruta === 'c1' && c.status === 'PAUSED')
     && /Pausada/.test((await llamar(prog, 'GET', '/api/oficina/meta/anuncios?empresa=8')).d.avisos[0].hecho), estado.cambios);
   await llamar(prog, 'POST', '/api/oficina/meta/anuncios/regla', { empresa_id: 8, id: regla1, activa: false });
   await client.query('DELETE FROM meta_ads_avisos'); estado.cambios.length = 0;
   r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/regla', { empresa_id: 8, tipo: 'subir_bueno', metrica: 'mensaje', umbral: 3, minimo_gasto: 5, porcentaje: 20, tope: 5.5, modo: 'aplicar' });
-  await ads.revisarTodo();
+  await revisar();
   r = await llamar(prog, 'GET', '/api/oficina/meta/anuncios?empresa=8');
   ok('regla apagada: no actúa', !estado.cambios.some(c => c.status === 'PAUSED'));
   ok('subir si rinde: 5.00 → 5.50 (20 % topado en 5.50), en centavos en Meta', estado.cambios.some(c => c.ruta === 'c1' && c.daily_budget === '550') && /5\.00 → 5\.50/.test(r.d.avisos[0].hecho), { cambios: estado.cambios, avisos: r.d.avisos });
@@ -350,6 +358,47 @@ http.createServer((req, res) => {
   ok('sin correos queda apagado', r.code === 200 && (await client.query('SELECT activo FROM meta_ads_envio WHERE empresa_id = 8')).rows[0].activo === false);
   const t = ads._probar.ahoraRD();
   ok('hora de Rep. Dominicana bien leída', /^\d{4}-\d{2}-\d{2}$/.test(t.fecha) && t.hora >= 0 && t.hora < 24 && t.dia >= 0 && t.dia < 7, t);
+
+  // 10. Asistente de campañas: lugares, pin, intereses, ubicaciones, nombres por nivel, alcance, formulario, árbol y estado
+  await client.query('DELETE FROM meta_ads_reglas');
+  r = await llamar(prog, 'GET', '/api/oficina/meta/anuncios/buscar-lugar?empresa=8&q=Miraflores');
+  ok('buscar lugar: devuelve distrito y país de la lista de Meta', r.code === 200 && r.d.lugares[0].tipo === 'neighborhood' && r.d.lugares[0].key === '2534881' && /Lima/.test(r.d.lugares[0].detalle), r.d);
+  r = await llamar(prog, 'GET', '/api/oficina/meta/anuncios/buscar-interes?empresa=8&q=empren');
+  ok('buscar interés', r.code === 200 && r.d.intereses[0].id === '6003107902433', r.d);
+  const asist = { ...base, nombre: '', nombre_campana: 'Dic · Mensajes', nombre_conjunto: 'Lima · 25-55', nombre_anuncio: 'Automatiza · imagen 1', paises: [],
+    lugares: [{ tipo: 'neighborhood', key: '2534881', nombre: 'Miraflores' }, { tipo: 'pin', lat: -12.12, lng: -77.03, radio: 3 }],
+    genero: 'mujeres', intereses: [{ id: '6003107902433', name: 'Emprendimiento' }], ubicaciones: ['fb_feed', 'ig_feed', 'ig_story'] };
+  r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/alcance', { ...asist, empresa_id: 8 });
+  const tsp = JSON.parse(estado.estimado.targeting_spec || '{}');
+  ok('tamaño del público: lo pide a Meta con el público armado', r.code === 200 && r.d.minimo === 180000 && r.d.maximo === 210000 && tsp.geo_locations.neighborhoods[0].key === '2534881', r.d);
+  ok('pin con radio: va como custom_locations en km', tsp.geo_locations.custom_locations[0].radius === 3 && tsp.geo_locations.custom_locations[0].distance_unit === 'kilometer' && tsp.geo_locations.custom_locations[0].latitude === -12.12, tsp.geo_locations);
+  ok('género, intereses y ubicaciones elegidas', JSON.stringify(tsp.genders) === '[2]' && tsp.flexible_spec[0].interests[0].id === '6003107902433'
+    && tsp.publisher_platforms.join() === 'facebook,instagram' && tsp.instagram_positions.join() === 'stream,story' && tsp.facebook_positions.join() === 'feed', tsp);
+  ok('valida: pin sin radio y ninguna ubicación', /radio de 1 a 80/.test(val({ ...asist, lugares: [{ tipo: 'pin', lat: 1, lng: 1, radio: 0 }] }).error) && /dónde se muestra/.test(val({ ...asist, ubicaciones: [] }).error));
+  ok('valida: presupuesto total pide fecha de fin', /fecha de fin/.test(val({ ...asist, presupuesto_tipo: 'total', presupuesto_total: 100 }).error));
+  llamadas.length = 0;
+  r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/crear', { ...asist, presupuesto_tipo: 'total', presupuesto_total: 120, fin: '2099-12-31' });
+  const camp3 = post('act_1131629452789823/campaigns'), conj3 = post('act_1131629452789823/adsets'), ad3 = post('act_1131629452789823/ads');
+  ok('crear: nombres propios de campaña, conjunto y anuncio', r.code === 200 && camp3.name === 'Dic · Mensajes' && conj3.name === 'Lima · 25-55' && ad3.name === 'Automatiza · imagen 1', { camp3: camp3.name, conj3: conj3.name, ad3: ad3.name });
+  ok('crear: presupuesto total (12000 centavos) con fecha de fin, y el público armado', conj3.lifetime_budget === '12000' && !conj3.daily_budget && /2099-12-31/.test(conj3.end_time)
+    && JSON.parse(conj3.targeting).geo_locations.custom_locations.length === 1, conj3);
+  r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/formulario', { empresa_id: 8, pagina_id: '1263788503473729', nombre: 'Cotiza tu traslado', privacidad: 'http://sin-https', fijas: ['nombre'] });
+  ok('formulario: exige privacidad https', r.code === 400 && /https/.test(r.d.error));
+  r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/formulario', { empresa_id: 8, pagina_id: '1263788503473729', nombre: 'Cotiza tu traslado', privacidad: 'https://kaizenia.app/privacidad',
+    fijas: ['nombre', 'telefono', 'correo'], propias: [{ texto: '¿Cuántas personas?', opciones: ['1-2', '3-6', '7 o más'] }, { texto: '¿A qué hotel vas?' }], saludo: 'Te enviamos el precio', gracias: '¡Listo!' });
+  const qs = JSON.parse(estado.formulario.questions || '[]');
+  ok('formulario: se crea en la página con el token de la página, preguntas fijas y propias (con opciones)', r.code === 200 && r.d.id === '777000111' && estado.formulario.access_token === 'PAGINA-KAIZEN'
+    && qs.map(x => x.type).join() === 'FULL_NAME,PHONE,EMAIL,CUSTOM,CUSTOM' && qs[3].options.length === 3 && JSON.parse(estado.formulario.privacy_policy).url === 'https://kaizenia.app/privacidad', { r: r.d, qs });
+  await revisar();
+  r = await llamar(prog, 'GET', '/api/oficina/meta/anuncios?empresa=8');
+  ok('árbol: conjuntos y anuncios de cada campaña', r.d.conjuntos.some(x => x.conjunto_id === 'as1' && x.campana_id === 'c1' && x.presupuesto_diario === 5) && r.d.anuncios.some(x => x.anuncio_id === 'ad1' && x.conjunto_id === 'as1'), { c: r.d.conjuntos, a: r.d.anuncios });
+  estado.cambios.length = 0;
+  r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/estado', { empresa_id: 8, nivel: 'anuncio', id: 'ad1', estado: 'PAUSED' });
+  ok('pausar un anuncio en Meta', r.code === 200 && estado.cambios.some(c => c.ruta === 'ad1' && c.status === 'PAUSED'), estado.cambios);
+  r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/estado', { empresa_id: 28, nivel: 'campana', id: 'c1', estado: 'ACTIVE' });
+  ok('no deja cambiar campañas de otra empresa', r.code === 404);
+  r = await llamar(socio, 'POST', '/api/oficina/meta/anuncios/estado', { empresa_id: 8, nivel: 'campana', id: 'c1', estado: 'ACTIVE' });
+  ok('el socio no puede activar ni pausar', r.code === 403);
 
   console.log(pasos.join('\n'));
   const fallas = pasos.filter(p => p.startsWith('FALLA')).length;
