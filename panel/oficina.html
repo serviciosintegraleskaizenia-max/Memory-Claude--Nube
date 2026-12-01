@@ -403,6 +403,13 @@
   @media (max-width:800px) { .wa-chat { grid-template-columns:1fr; height:auto; } .wa-lista { max-height:300px; } }
   aside .pie button.tema-switch { all:unset; position:relative; display:block; flex:none; width:58px; height:28px; border-radius:999px; background:rgba(15,23,42,.55); border:1px solid rgba(255,255,255,.3); cursor:pointer; }
   /* Redes sociales: pestañas, sub-pestañas, resumen y asistente de campañas */
+  .btn-fb { background:#1877F2; color:#fff; border:none; border-radius:6px; padding:8px 14px; font-weight:600; display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-size:14px; }
+  .btn-fb:hover { background:#166FE5; } .btn-fb[disabled] { opacity:.55; cursor:not-allowed; }
+  .btn-fb svg { width:18px; height:18px; flex:none; }
+  #guiaEN { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:9999; max-width:min(920px, calc(100vw - 32px)); background:#0f172a; color:#fff;
+    border:2px solid #1877F2; border-radius:12px; padding:12px 18px; font-size:17px; line-height:1.45; box-shadow:0 8px 30px rgba(0,0,0,.35); display:none; pointer-events:none; }
+  #guiaEN b { color:#93c5fd; }
+  .btn-guia.on { background:#1877F2; color:#fff; border-color:#1877F2; }
   .rd-tabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 2px solid var(--borde); margin: 4px 0 14px; }
   .rd-tab { background: none; border: 2px solid transparent; border-bottom: 0; padding: 8px 13px; font: inherit; font-weight: 600; color: var(--suave); border-radius: 8px 8px 0 0; cursor: pointer; margin-bottom: -2px; }
   .rd-tab.on { background: var(--tarjeta, #fff); color: #1d4ed8; border-color: var(--borde); border-bottom: 2px solid var(--tarjeta, #fff); }
@@ -712,6 +719,7 @@ function pintar() {
   if (document.querySelector('.adm-lienzo')) aplicarCamposAdm();
   if (vista === 'calendario') pintarCalendario();
   if (vista === 'chat') { pintarListaChat(); if (chatSel) cargarConversacion(true); }
+  actualizarGuia();
 }
 
 /* ---------- Respaldos: USB, C:, D: y Google Drive (cifrado) ---------- */
@@ -2518,7 +2526,7 @@ function htmlMeta() {
   const pubs = META.publicaciones.slice(0, 12).map(x => `<tr><td><small>${x.fecha ? fechaCorta(x.fecha) : '—'}</small><br>${icono(x.red)}</td><td class="envolver" style="max-width:360px">${x.enlace ? `<a href="${esc(x.enlace)}" target="_blank" rel="noopener">${esc((x.texto || '(sin texto)').slice(0, 90))}</a>` : esc((x.texto || '(sin texto)').slice(0, 90))}</td><td style="text-align:right">❤️ ${x.me_gusta}</td><td style="text-align:right">💬 ${x.comentarios}</td></tr>`).join('');
   const rep = META.reporte;
   return `<div class="caja"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h2 style="margin:0">📣 Facebook e Instagram · comentarios automáticos</h2>
-      <div class="acciones">${esProg ? '<button class="btn-sec" data-k="m-ajustes">⚙️ Ajustes de Meta</button>' : ''}${META.cuentas.length ? '<button class="btn-sec" data-k="m-revisar">↻ Revisar ahora</button>' : ''}<button class="btn" data-k="m-conectar" ${listo ? '' : 'disabled title="Faltan los ajustes de Meta"'}>Conectar Facebook e Instagram</button></div></div>
+      <div class="acciones">${esProg ? '<button class="btn-sec" data-k="m-ajustes">⚙️ Ajustes de Meta</button>' : ''}${META.cuentas.length ? '<button class="btn-sec" data-k="m-revisar">↻ Revisar ahora</button>' : ''}${btnFB('m-conectar', '', listo ? '' : 'disabled title="Faltan los ajustes de Meta"')}</div></div>
     ${!listo ? `<div class="vacio" style="margin-top:8px">${esProg ? 'Primero completa <b>⚙️ Ajustes de Meta</b>: el identificador de la app y la clave secreta (se guarda en «Conexión con WhatsApp»).' : 'Kaizen todavía no completó la conexión con Meta.'}</div>` : ''}
     ${META.por_elegir ? `<div class="vacio" style="margin-top:8px">Facebook ya devolvió las páginas. <button class="btn-mini p" data-k="m-elegir">Elegir cuáles son de esta empresa</button></div>` : ''}
     ${cuentas ? `<table style="margin-top:10px"><thead><tr><th>Cuenta</th><th>Qué hace</th><th>Estado</th><th></th></tr></thead><tbody>${cuentas}</tbody></table>
@@ -2546,7 +2554,7 @@ function formAjustesMeta() {
 }
 function formElegirMeta() {
   const lista = (META && META.por_elegir) || [];
-  if (!lista.length) return aviso('No hay páginas para elegir. Vuelve a presionar «Conectar Facebook e Instagram».');
+  if (!lista.length) return aviso('No hay páginas para elegir. Vuelve a presionar «Continuar con Facebook».');
   abrirModal(`<h2>¿Qué páginas son de ${esc((K.empresa || {}).nombre || 'esta empresa')}?</h2>
     <p class="sub">Marca solo las de esta empresa. Su Instagram vinculado se conecta junto con la página.</p>
     ${lista.map(p => `<label style="display:flex;gap:8px;align-items:center;padding:6px 0"><input type="checkbox" class="mElegir" value="${esc(p.id)}"> <b>📘 ${esc(p.nombre)}</b>${p.instagram ? ` <span class="chip">📸 @${esc(p.instagram.usuario)}</span>` : ' <small style="color:var(--suave)">(sin Instagram vinculado)</small>'}</label>`).join('')}
@@ -2630,7 +2638,7 @@ function htmlLeads() {
 }
 function formElegirAnuncios() {
   const lista = (ADS && ADS.por_elegir) || [];
-  if (!lista.length) return aviso('No hay cuentas para elegir. Vuelve a presionar «Conectar anuncios».');
+  if (!lista.length) return aviso('No hay cuentas para elegir. Vuelve a presionar «Continuar con Facebook · anuncios».');
   abrirModal(`<h2>¿Qué cuentas publicitarias son de ${esc((K.empresa || {}).nombre || 'esta empresa')}?</h2>
     <p class="sub">Marca solo las de esta empresa. Zentralia solo lee sus números: no crea anuncios ni gasta dinero.</p>
     ${lista.map(c => `<label style="display:flex;gap:8px;align-items:center;padding:6px 0"><input type="checkbox" class="aElegir" value="${esc(c.id)}"> <b>${esc(c.nombre)}</b> <small style="color:var(--suave)">act_${esc(c.id)} · ${esc(c.moneda)}${c.estado !== 1 ? ' · no activa' : ''}</small></label>`).join('')}
@@ -2641,6 +2649,62 @@ function formElegirAnuncios() {
     if (!r.ok) { document.getElementById('errForm').textContent = r.data.error || 'No se pudo guardar.'; return; }
     cerrarModal(); await cargarMeta(kEmpresa); pintar(); aviso(`Listo: ${r.data.conectadas} cuenta(s) conectada(s). En un momento aparecen sus números.`);
   };
+}
+
+/* ---------- Modo guía en inglés (para grabar los videos de la revisión de Meta) y botón con la marca de Facebook ---------- */
+let GUIA_EN = false;
+try { GUIA_EN = localStorage.getItem('guiaEN') === '1'; } catch (e) {}
+const LOGO_FB = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#fff"/><path fill="#1877F2" d="M15.1 12.9h-2.2v7.6H9.8v-7.6H8.3v-2.7h1.5V8.5c0-1.9.9-3.3 3.3-3.3h2.1v2.6h-1.5c-.6 0-.8.3-.8.9v1.5h2.3l-.1 2.7z"/></svg>';
+// Botón «Continuar con Facebook» según la guía de marca de Meta (azul #1877F2, logo blanco). En modo guía, en inglés.
+function btnFB(accion, extra = '', attrs = '') {
+  const txt = GUIA_EN ? 'Continue with Facebook' : 'Continuar con Facebook';
+  return `<button class="btn-fb" data-k="${accion}" ${attrs}>${LOGO_FB}<span>${txt}${extra ? ' · ' + esc(extra) : ''}</span></button>`;
+}
+function btnGuia() { return `<button class="btn-sec btn-guia ${GUIA_EN ? 'on' : ''}" data-k="guia-en" title="Muestra textos en inglés para grabar los videos de la revisión de Meta">🎬 ${GUIA_EN ? 'Guide mode: ON' : 'Modo guía (inglés)'}</button>`; }
+const GUIA_TAB = {
+  resumen: '<b>Summary</b> · This business\'s ads, messages, leads and today\'s to-do list in one screen.',
+  bandeja: '<b>Inbox</b> · Messenger, Instagram Direct and WhatsApp conversations are answered by the business\'s own agents in our inbox (redes.kaizenia.app). We only reply to customers who wrote first.',
+  crm: '<b>CRM</b> · Every customer that comes from ads, comments or messages, organized by stage: New → Interested → Quoted → Sold. The source of each customer is shown.',
+  publicaciones: '<b>Posts</b> · New comments on the business\'s own Facebook and Instagram posts get a short public reply and, when they ask for information, one private reply. Likes and comments are counted for the weekly report.',
+  reportes: '<b>Reports</b> · Results of ads, comments and customers by week and month.',
+  conexiones: '<b>Connections</b> · The business (or our agency, as its partner in Business Manager) connects its Facebook Page, the Instagram account linked to it and its ad account with Facebook Login.',
+  catalogo: '<b>Catalog</b> · The business\'s tours and services (name, photo, price and link), to show them to customers on WhatsApp and Instagram.'
+};
+const GUIA_ADS = {
+  campanas: '<b>Ads · Campaigns</b> · Campaigns of the business\'s ad account. New campaigns are always created PAUSED; the blue switch turns them on after confirming the daily spend.',
+  leads: '<b>Ads · Leads</b> · People who filled in the business\'s lead forms. Each lead is added to the CRM automatically.',
+  formularios: '<b>Ads · Lead forms</b> · Lead forms on the business\'s Facebook Page. New forms can be created here.',
+  reglas: '<b>Ads · Rules</b> · Pause ads that become too expensive, or raise the budget of ads that perform well (always with a limit).',
+  reporte: '<b>Ads · Weekly report</b> · Spend, messages, leads and cost per result, sent to the business by email every week.',
+  impulsar: '<b>Ads · Boost posts</b> · When a post performs well, the business is asked whether to promote it. Nothing is spent without the business\'s approval.'
+};
+const GUIA_W = ['',
+  '<b>New campaign · Step 1 of 5</b> · Objective, ad account, Page, budget and dates. The campaign will be created PAUSED: it spends nothing until the business turns it on.',
+  '<b>Step 2 of 5 · Audience and locations</b> · Search Meta\'s locations (country, city, district) or drop a pin on the map with a radius in km. Meta estimates the audience size.',
+  '<b>Step 3 of 5 · The ad</b> · Upload an image or use an existing post. The assistant suggests three texts. Live preview for Facebook and Instagram.',
+  '<b>Step 4 of 5 · Lead form</b> · Choose an existing form or create a new one on the business\'s Facebook Page.',
+  '<b>Step 5 of 5 · Review and create</b> · Campaign, ad set and ad are created PAUSED in the business\'s ad account.'];
+function textoGuia() {
+  if (vista !== 'redes') return '';
+  const abierto = document.getElementById('fondoModal').classList.contains('abierto');
+  if (abierto) {
+    const m = document.getElementById('modal');
+    if (m.querySelector('.mElegir')) return '<b>Choose the Pages</b> · Facebook returned the Pages this person manages, including Pages that clients shared with our agency as a partner. The Instagram account linked to each Page is connected with it.';
+    if (m.querySelector('.aElegir')) return '<b>Choose the ad accounts</b> · Facebook returned the ad accounts this person can manage. Only the accounts of this business are saved.';
+    if (m.querySelector('#swSi')) return '<b>Turn on</b> · Turning a campaign on starts spending. The business always confirms first; turning it off is immediate.';
+    if (W && m.querySelector('.w-pasos, #wF_nombre')) return W.soloForm ? '<b>New lead form</b> · Questions, privacy policy link and thank-you message. The form is created on the business\'s Facebook Page.' : GUIA_W[W.paso] || '';
+    if (m.dataset.guia) return m.dataset.guia;
+    return '';
+  }
+  if (redesTab === 'anuncios') return GUIA_ADS[adsTab] || GUIA_ADS.campanas;
+  return GUIA_TAB[redesTab] || '';
+}
+function actualizarGuia() {
+  let el = document.getElementById('guiaEN');
+  if (!el) { el = document.createElement('div'); el.id = 'guiaEN'; document.body.appendChild(el); }
+  const t = GUIA_EN ? textoGuia() : '';
+  el.innerHTML = t ? '🎬 ' + t : '';
+  el.style.display = t ? 'block' : 'none';
 }
 
 /* ---------- Redes sociales en 7 pestañas (decisión del dueño, 1 dic) y Anuncios con sub-pestañas ---------- */
@@ -2719,8 +2783,8 @@ function htmlAdsConexion() {
       <td class="acciones">${esProg ? `<button class="btn-mini" data-k="a-quitar" data-id="${c.id}" style="color:var(--rojo)">Quitar</button>` : ''}</td></tr>`).join('');
   const barra = Math.min(100, Math.round(ll.ok / ll.meta * 100));
   return `<div class="caja"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">📢 Cuenta publicitaria de Meta</h2>
-      <div class="acciones">${esProg ? `<button class="btn" data-k="a-conectar">${con && con.conectado ? 'Volver a conectar' : 'Conectar anuncios'}</button>` : ''}</div></div>
-    ${!con || !con.conectado ? '<div class="vacio" style="margin-top:8px">Todavía no hay cuenta publicitaria conectada. Pulsa «Conectar anuncios», entra con tu Facebook y marca la cuenta de esta empresa.</div>' : ''}
+      <div class="acciones">${esProg ? btnFB('a-conectar', GUIA_EN ? 'ads' : 'anuncios') : ''}</div></div>
+    ${!con || !con.conectado ? '<div class="vacio" style="margin-top:8px">Todavía no hay cuenta publicitaria conectada. Pulsa «Continuar con Facebook · anuncios», entra con tu Facebook y marca la cuenta de esta empresa.</div>' : ''}
     ${con && con.error ? `<div class="vacio" style="margin-top:8px;color:var(--rojo)">⚠️ ${esc(con.error)}</div>` : con && con.dias_restantes !== null && con.dias_restantes <= 10 ? `<div class="vacio" style="margin-top:8px">⏳ El permiso de Facebook vence en ${Math.max(0, con.dias_restantes)} día(s). Pulsa «Volver a conectar».</div>` : ''}
     ${ADS.por_elegir && esProg ? '<div class="vacio" style="margin-top:8px">Facebook ya devolvió las cuentas publicitarias. <button class="btn-mini p" data-k="a-elegir">Elegir cuáles son de esta empresa</button></div>' : ''}
     ${cuentas ? `<table style="margin-top:10px"><thead><tr><th>Cuenta</th><th>Estado en Meta</th><th>Lectura (cada hora)</th><th></th></tr></thead><tbody>${cuentas}</tbody></table>` : ''}
@@ -2790,7 +2854,7 @@ function htmlConexionesRedes() {
   const esProg = !YO || YO.grupo === 'Programador';
   const paginas = META && !META.error ? META.cuentas.map(c => `<tr><td>${c.red === 'instagram' ? '📸 @' + esc(c.nombre) : '📘 ' + esc(c.nombre)}</td><td>${c.error ? `<span class="chip mal">⚠️ ${esc(c.error.slice(0, 60))}</span>` : '<span class="chip ok">Conectada</span>'}</td></tr>`).join('') : '';
   return `<div class="caja"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">📘 Facebook e Instagram (páginas)</h2>
-      <div class="acciones">${esProg ? '<button class="btn-sec" data-k="m-ajustes">⚙️ Ajustes de Meta</button>' : ''}<button class="btn" data-k="m-conectar">Conectar Facebook e Instagram</button></div></div>
+      <div class="acciones">${esProg ? '<button class="btn-sec" data-k="m-ajustes">⚙️ Ajustes de Meta</button>' : ''}${btnFB('m-conectar')}</div></div>
       ${paginas ? `<table style="margin-top:8px"><tbody>${paginas}</tbody></table>` : '<div class="vacio" style="margin-top:8px">Todavía no hay páginas conectadas.</div>'}
       <p class="sub">Las páginas se usan para los comentarios automáticos, los formularios y como identidad de los anuncios.</p></div>
     ${ADS && !ADS.error ? htmlAdsConexion() : ''}
@@ -3058,7 +3122,7 @@ function vRedes() {
   if (!K || !K.empresa) return cabecera('📲 Redes sociales', '') + '<div class="vacio">Cargando…</div>';
   const e = K.empresa;
   const selEmp = selectorEmpresaK();
-  const cab = cabecera('📲 Redes sociales', 'Mensajes, clientes, publicaciones y anuncios de ' + esc(e.nombre), selEmp) + tabsRedes();
+  const cab = cabecera('📲 Redes sociales', 'Mensajes, clientes, publicaciones y anuncios de ' + esc(e.nombre), btnGuia() + selEmp) + tabsRedes();
   if (redesTab === 'resumen') return cab + htmlResumenRedes();
   if (redesTab === 'crm') return cab + htmlCrmRedes();
   if (redesTab === 'publicaciones') return cab + htmlMeta();
@@ -3382,6 +3446,7 @@ document.addEventListener('click', async ev => {
   if (accion === 'm-ajustes') return formAjustesMeta();
   if (accion === 'a-elegir') return formElegirAnuncios();
   if (accion === 'a-crear') return formCampana();
+  if (accion === 'guia-en') { GUIA_EN = !GUIA_EN; try { localStorage.setItem('guiaEN', GUIA_EN ? '1' : '0'); } catch (e) {} return pintar(); }
   if (accion === 'rd-tab') { redesTab = t.dataset.v; try { localStorage.setItem('redesTab', redesTab); } catch (e) {} return pintar(); }
   if (accion === 'ads-tab') { adsTab = t.dataset.v; try { localStorage.setItem('adsTab', adsTab); } catch (e) {} return pintar(); }
   if (accion === 'a-abrir') { abiertasAds.has(id) ? abiertasAds.delete(id) : abiertasAds.add(id); return pintar(); }
@@ -3806,8 +3871,9 @@ function abrirModal(html) {
   document.getElementById('vMin').style.display = 'none';
   document.getElementById('fondoModal').classList.add('abierto');
   const p = document.querySelector('#modal input, #modal select, #modal textarea'); if (p) p.focus();
+  if (typeof actualizarGuia === 'function') actualizarGuia();
 }
-function cerrarModal() { document.getElementById('fondoModal').classList.remove('abierto'); document.getElementById('modal').classList.remove('grande', 'pantalla'); document.getElementById('vMin').style.display = 'none'; }
+function cerrarModal() { document.getElementById('fondoModal').classList.remove('abierto'); document.getElementById('modal').classList.remove('grande', 'pantalla'); document.getElementById('modal').dataset.guia = ''; document.getElementById('vMin').style.display = 'none'; if (typeof actualizarGuia === 'function') actualizarGuia(); }
 document.addEventListener('click', e => {
   const b = e.target.closest('.ctl-v [data-v]'); if (!b) return;
   const m = document.getElementById('modal');
