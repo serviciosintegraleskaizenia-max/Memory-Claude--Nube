@@ -4767,7 +4767,13 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') cerrarModal();
   if (e.target.id === 'chatTexto' && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviarChat(); }
 });
-document.addEventListener('click', e => { if (e.target.id === 'chatEnviar') enviarChat(); if (e.target.id === 'fondoModal') cerrarModal(); });
+// Las ventanas NO se cierran con un clic afuera (pedido del dueño, 1 dic): solo con la X, Cancelar o al guardar. Así no se pierde lo escrito.
+document.addEventListener('click', e => { if (e.target.id === 'chatEnviar') enviarChat(); });
+// Si hay una ventana abierta (o minimizada) y se intenta recargar o salir de la página, el navegador pregunta antes.
+window.addEventListener('beforeunload', e => {
+  const abierta = document.getElementById('fondoModal').classList.contains('abierto') || document.getElementById('vMin').style.display === 'flex';
+  if (abierta && document.querySelector('#modal input:not([type=checkbox]):not([type=hidden]), #modal textarea')) { e.preventDefault(); e.returnValue = ''; }
+});
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-k="respaldar"]');
   if (!b) return;

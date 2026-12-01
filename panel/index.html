@@ -2992,7 +2992,7 @@ function abrirReinicioCorreo() {
     </div></div>`;
   document.body.appendChild(capa);
   const cerrar = () => capa.remove();
-  capa.addEventListener('click', ev => { if (ev.target === capa) cerrar(); });
+  // No se cierra con un clic afuera: solo con Cancelar.
   document.getElementById('rcCancelar').onclick = cerrar;
   document.getElementById('rcConfirmar').onclick = async () => {
     const msg = document.getElementById('rcMensaje');
@@ -6940,20 +6940,17 @@ document.getElementById('emojiPanel').innerHTML = EMOJIS.map(e => `<button type=
 document.getElementById('btnAdjuntar').addEventListener('click', () => document.getElementById('archivoChat').click());
 document.getElementById('archivoChat').addEventListener('change', e => cargarImagenDe(e.target.files[0]));
 document.getElementById('btnQuitarImagen').addEventListener('click', quitarImagenPendiente);
-document.getElementById('fondoChat').addEventListener('click', e => { if (e.target.id === 'fondoChat') cerrarChat(); });
+// Las ventanas NO se cierran con un clic afuera ni con la tecla Esc (pedido del dueño, 1 dic): solo con su X, Cancelar o al guardar.
 document.getElementById('btnCerrar').addEventListener('click', cerrarModal);
-let clicEmpezoEnFondo = false;
-document.getElementById('fondoModal').addEventListener('mousedown', e => { clicEmpezoEnFondo = e.target.id === 'fondoModal'; });
-document.getElementById('fondoModal').addEventListener('click', e => {
-  if (e.target.id === 'fondoModal' && clicEmpezoEnFondo) cerrarModal();
-  clicEmpezoEnFondo = false;
-});
 document.querySelector('#fondoModal .modal-cabecera').addEventListener('mousedown', iniciarArrastre);
 document.querySelector('#fondoModal .modal-cabecera').addEventListener('dblclick', e => { if (!e.target.closest('button')) alternarMaximizar(); });
 document.getElementById('btnMinimizar').addEventListener('click', alternarMinimizar);
 document.getElementById('btnMaximizar').addEventListener('click', alternarMaximizar);
-document.getElementById('overlay').addEventListener('click', e => { if (e.target.id === 'overlay') cerrarVentana(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { cerrarModal(); cerrarVentana(); cerrarChat(); } });
+// Si hay una ventana abierta y se intenta recargar o salir de la página, el navegador pregunta antes (para no perder lo escrito).
+window.addEventListener('beforeunload', e => {
+  const abierta = ['fondoModal', 'overlay'].some(id => { const el = document.getElementById(id); return el && el.classList.contains('abierto'); });
+  if (abierta && !INCRUSTADO) { e.preventDefault(); e.returnValue = ''; }
+});
 document.getElementById('btnGuardar').addEventListener('click', guardarEstado);
 document.getElementById('btnGuardarSiguiente').addEventListener('click', guardarYSiguiente);
 document.getElementById('cuerpo').addEventListener('change', e => {
