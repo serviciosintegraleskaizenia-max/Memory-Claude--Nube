@@ -42,6 +42,7 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social, corr
       id SERIAL PRIMARY KEY, empresa_id INTEGER NOT NULL, cuenta_id TEXT NOT NULL, nombre TEXT NOT NULL DEFAULT '', moneda TEXT NOT NULL DEFAULT '',
       estado INTEGER NOT NULL DEFAULT 0, gastado_total NUMERIC NOT NULL DEFAULT 0, ultimo TIMESTAMPTZ, error TEXT NOT NULL DEFAULT '',
       creado TIMESTAMPTZ NOT NULL DEFAULT NOW(), UNIQUE (empresa_id, cuenta_id))`);
+    await client.query("ALTER TABLE meta_ads_cuentas ADD COLUMN IF NOT EXISTS zona TEXT NOT NULL DEFAULT ''");
     await client.query(`CREATE TABLE IF NOT EXISTS meta_ads_campanas (
       cuenta INTEGER NOT NULL REFERENCES meta_ads_cuentas(id) ON DELETE CASCADE, campana_id TEXT NOT NULL, nombre TEXT NOT NULL DEFAULT '',
       estado TEXT NOT NULL DEFAULT '', objetivo TEXT NOT NULL DEFAULT '', presupuesto_diario NUMERIC, presupuesto_total NUMERIC,
@@ -100,9 +101,9 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social, corr
   // ---------- Lectura de cada cuenta publicitaria ----------
   async function revisarCuenta(cuenta, token) {
     const act = actId(cuenta.cuenta_id);
-    const info = await graph(act, { fields: 'name,account_status,currency,amount_spent' }, token);
-    await client.query('UPDATE meta_ads_cuentas SET nombre = $2, estado = $3, moneda = $4, gastado_total = $5 WHERE id = $1',
-      [cuenta.id, info.name || cuenta.nombre, numero(info.account_status), info.currency || cuenta.moneda, numero(info.amount_spent) / 100]);
+    const info = await graph(act, { fields: 'name,account_status,currency,amount_spent,timezone_name' }, token);
+    await client.query('UPDATE meta_ads_cuentas SET nombre = $2, estado = $3, moneda = $4, gastado_total = $5, zona = $6 WHERE id = $1',
+      [cuenta.id, info.name || cuenta.nombre, numero(info.account_status), info.currency || cuenta.moneda, numero(info.amount_spent) / 100, zonaValida(info.timezone_name) ? info.timezone_name : (cuenta.zona || '')]);
     const camps = await graph(`${act}/campaigns`, { fields: 'id,name,status,effective_status,objective,daily_budget,lifetime_budget', limit: 100 }, token);
     for (const c of camps.data || []) {
       await client.query(`INSERT INTO meta_ads_campanas (cuenta, campana_id, nombre, estado, objetivo, presupuesto_diario, presupuesto_total, actualizado)
@@ -202,8 +203,10 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social, corr
   }
 
 
+  // Fecha y hora en la zona de la CUENTA PUBLICITARIA (Meta programa los anuncios con esa hora): Kaizen → Lima, Somos Viajes → la suya.
   const ZONA = 'America/Santo_Domingo';
-  const ahoraRD = () => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: ZONA, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hour12: false, weekday: 'short' })
+  const zonaValida = z => { try { new Intl.DateTimeFormat('en-CA', { timeZone: z }); return Boolean(z); } catch (e) { return false; } };
+  const ahoraEn = (zona = ZONA) => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: zonaValida(zona) ? zona : ZONA, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hour12: false, weekday: 'short' })
     .formatToParts(new Date()).map(x => [x.type, x.value])); return { fecha: `${p.year}-${p.month}-${p.day}`, hora: Number(p.hour) % 24, dia: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday) }; };
 
   // ---------- Parte 3: crear anuncios (siempre en pausa) ----------
@@ -217,7 +220,8 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social, corr
   const texto = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
 
   // Revisa y ordena lo que llega del formulario de Oficina. Devuelve el plan (lo que se mandará a Meta) o un error en sencillo.
-  function validarAnuncio(f) {
+  const ahoraRD = () => ahoraEn(ZONA);
+  function validarAnuncio(f, zona = ZONA) {
     const o = OBJETIVOS[f.objetivo];
     if (!o) return { error: 'Elige el objetivo del anuncio.' };
     const nombre = texto(f.nombre, 120);
@@ -227,10 +231,12 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social, corr
     const paises = (Array.isArray(f.paises) ? f.paises : String(f.paises || '').split(',')).map(x => String(x).trim().toUpperCase()).filter(x => PAISES.includes(x));
     if (!paises.length) return { error: 'Elige al menos un país.' };
     const edadMin = Math.max(18, Math.min(65, Number(f.edad_min) || 18)), edadMax = Math.max(edadMin, Math.min(65, Number(f.edad_max) || 65));
-    // «Hoy» en Rep. Dominicana (Oficina muestra esa fecha). Con el servidor en UTC, de noche ya es «mañana» en UTC: por eso no se usa UTC.
-    const hoy = ahoraRD().fecha;
+    // «Hoy» con la hora de la cuenta publicitaria (no la del servidor, que está en UTC). Se acepta también «ayer» por si quien
+    // lo crea está en otro país con la fecha atrasada (ej. desde Perú para una cuenta de Rep. Dominicana a medianoche): empieza ya.
+    const hoy = ahoraEn(zona).fecha;
+    const ayer = new Date(Date.parse(hoy + 'T12:00:00Z') - 86400000).toISOString().slice(0, 10);
     const inicio = /^\d{4}-\d{2}-\d{2}$/.test(f.inicio || '') ? f.inicio : hoy;
-    if (inicio < hoy) return { error: 'La fecha de inicio no puede ser anterior a hoy.' };
+    if (inicio < ayer) return { error: 'La fecha de inicio no puede ser anterior a hoy.' };
     const fin = /^\d{4}-\d{2}-\d{2}$/.test(f.fin || '') ? f.fin : '';
     if (fin && fin <= inicio) return { error: 'La fecha de fin debe ser después del inicio.' };
     const publicacion = texto(f.publicacion_id, 80);
@@ -253,11 +259,11 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social, corr
   }
 
   async function crearAnuncio(empresaId, f, u) {
-    const v = validarAnuncio(f);
-    if (v.error) throw Object.assign(new Error(v.error), { codigo: 400 });
-    const p = v.plan;
     const cuenta = (await client.query('SELECT * FROM meta_ads_cuentas WHERE id = $1 AND empresa_id = $2', [Number(f.cuenta) || 0, empresaId])).rows[0];
     if (!cuenta) throw Object.assign(new Error('Elige la cuenta publicitaria.'), { codigo: 400 });
+    const v = validarAnuncio(f, cuenta.zona);
+    if (v.error) throw Object.assign(new Error(v.error), { codigo: 400 });
+    const p = v.plan;
     const pagina = (await client.query("SELECT cuenta_id, nombre FROM meta_cuentas WHERE empresa_id = $1 AND red = 'facebook' AND cuenta_id = $2", [empresaId, String(f.pagina_id || '')]).catch(() => ({ rows: [] }))).rows[0];
     if (!pagina) throw Object.assign(new Error('Elige la página de Facebook (conéctala arriba en «Facebook e Instagram»).'), { codigo: 400 });
     const con = (await client.query('SELECT token_enc FROM meta_ads_conexion WHERE empresa_id = $1', [empresaId])).rows[0];
@@ -341,7 +347,8 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social, corr
 
   // Lo que necesita el formulario de Oficina: cuentas, páginas, publicaciones recientes y formularios de clientes potenciales.
   async function opcionesCrear(empresaId) {
-    const cuentas = (await client.query('SELECT id, cuenta_id, nombre, moneda FROM meta_ads_cuentas WHERE empresa_id = $1 ORDER BY nombre', [empresaId])).rows;
+    const cuentas = (await client.query('SELECT id, cuenta_id, nombre, moneda, zona FROM meta_ads_cuentas WHERE empresa_id = $1 ORDER BY nombre', [empresaId])).rows
+      .map(c => ({ ...c, hoy: ahoraEn(c.zona || ZONA).fecha }));
     const paginas = (await client.query("SELECT id, cuenta_id, nombre FROM meta_cuentas WHERE empresa_id = $1 AND red = 'facebook' ORDER BY nombre", [empresaId]).catch(() => ({ rows: [] }))).rows;
     const publicaciones = paginas.length ? (await client.query(`SELECT m.cuenta_id AS pagina_id, p.publicacion_id, p.texto, p.fecha FROM meta_publicaciones p JOIN meta_cuentas m ON m.id = p.cuenta
       WHERE m.empresa_id = $1 AND m.red = 'facebook' ORDER BY p.fecha DESC NULLS LAST LIMIT 15`, [empresaId]).catch(() => ({ rows: [] }))).rows : [];
@@ -479,11 +486,13 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social, corr
     await correo(para.join(', '), `Reporte semanal de anuncios · ${e.nombre || 'tu empresa'}`, texto);
     return texto;
   }
-  async function enviosPendientes(t = ahoraRD()) {
-    if (t.hora < 8) return 0;
-    const filas = (await client.query('SELECT * FROM meta_ads_envio WHERE activo AND dia = $1 AND (ultimo IS NULL OR ultimo < $2::date)', [t.dia, t.fecha])).rows;
+  async function enviosPendientes(fijo) {
+    const filas = (await client.query(`SELECT e.*, e.ultimo::text AS ultimo_txt, (SELECT zona FROM meta_ads_cuentas c WHERE c.empresa_id = e.empresa_id AND c.zona <> '' ORDER BY c.id LIMIT 1) AS zona
+      FROM meta_ads_envio e WHERE e.activo`)).rows;
     let n = 0;
     for (const f of filas) {
+      const t = fijo || ahoraEn(f.zona || ZONA);
+      if (t.hora < 8 || t.dia !== f.dia || (f.ultimo_txt && f.ultimo_txt >= t.fecha)) continue;
       try { await enviarReporte(f.empresa_id, correosDe(f.correos)); await client.query("UPDATE meta_ads_envio SET ultimo = $2, error = '' WHERE empresa_id = $1", [f.empresa_id, t.fecha]); n++; }
       catch (e) { await client.query('UPDATE meta_ads_envio SET ultimo = $2, error = $3 WHERE empresa_id = $1', [f.empresa_id, t.fecha, String(e.message).slice(0, 300)]); }
     }
@@ -538,7 +547,7 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social, corr
   // ---------- Reporte ----------
   async function datosPantalla(empresaId) {
     const con = (await client.query('SELECT usuario, vence, error, disponibles, creado, token_enc <> \'\' AS conectado FROM meta_ads_conexion WHERE empresa_id = $1', [empresaId])).rows[0];
-    const cuentas = (await client.query('SELECT id, cuenta_id, nombre, moneda, estado, gastado_total, ultimo, error FROM meta_ads_cuentas WHERE empresa_id = $1 ORDER BY nombre', [empresaId])).rows
+    const cuentas = (await client.query('SELECT id, cuenta_id, nombre, moneda, estado, gastado_total, ultimo, error, zona FROM meta_ads_cuentas WHERE empresa_id = $1 ORDER BY nombre', [empresaId])).rows
       .map(c => ({ ...c, gastado_total: numero(c.gastado_total), estado_texto: ESTADO_CUENTA[c.estado] || ('Estado ' + c.estado) }));
     const ids = cuentas.map(c => c.id);
     const sumas = async (desde, hasta) => {
@@ -651,5 +660,5 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social, corr
     }
   }
 
-  return { activo, preparar, manejarOficina, revisarTodo, _probar: { accion, textoSemanal, datosDeLead, validarAnuncio, decidir, enviosPendientes, ahoraRD } };
+  return { activo, preparar, manejarOficina, revisarTodo, _probar: { accion, textoSemanal, datosDeLead, validarAnuncio, decidir, enviosPendientes, ahoraRD, ahoraEn } };
 };

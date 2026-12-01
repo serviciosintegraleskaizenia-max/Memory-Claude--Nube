@@ -44,7 +44,7 @@ http.createServer((req, res) => {
       if (ruta === 'act_1131629452789823/ads') return enviar(res, 200, { id: 'ad-nuevo' });
       if (/^c\d$/.test(ruta)) { estado.cambios.push({ ruta, ...cuerpoP }); return enviar(res, 200, { success: true }); }
     }
-    if (ruta === 'act_1131629452789823') return enviar(res, 200, { name: 'Marketing Kaizen Consulting', account_status: 1, currency: 'USD', amount_spent: '12345' });
+    if (ruta === 'act_1131629452789823') return enviar(res, 200, { name: 'Marketing Kaizen Consulting', account_status: 1, currency: 'USD', amount_spent: '12345', timezone_name: 'America/Lima' });
     if (ruta === 'act_1131629452789823/campaigns') return enviar(res, 200, { data: [
       { id: 'c1', name: 'Mensajes WhatsApp · Automatiza', status: 'ACTIVE', effective_status: 'ACTIVE', objective: 'OUTCOME_ENGAGEMENT', daily_budget: '500' },
       { id: 'c2', name: 'Formulario · Diagnóstico gratis', status: 'PAUSED', effective_status: 'PAUSED', objective: 'OUTCOME_LEADS', lifetime_budget: '3000' }] });
@@ -252,6 +252,11 @@ http.createServer((req, res) => {
   ok('empieza hoy: no manda hora de inicio (sale cuando alguien lo active)', conj.start_time === undefined, conj.start_time);
   const hoyRD = ads._probar.ahoraRD().fecha;
   ok('«hoy» es el de Rep. Dominicana (de noche el servidor en UTC ya está en mañana)', !val({ ...base, inicio: hoyRD }).error && /anterior a hoy/.test(val({ ...base, inicio: '2020-01-01' }).error));
+  const enLima = ads._probar.ahoraEn('America/Lima').fecha, hace2 = new Date(Date.parse(enLima + 'T12:00:00Z') - 2 * 86400000).toISOString().slice(0, 10), ayerL = new Date(Date.parse(enLima + 'T12:00:00Z') - 86400000).toISOString().slice(0, 10);
+  ok('con la hora de la cuenta (Lima): hoy y ayer valen (empieza ya), antes de ayer no', !val({ ...base, inicio: enLima }, 'America/Lima').error && val({ ...base, inicio: ayerL }, 'America/Lima').plan.empiezaHoy === true
+    && /anterior a hoy/.test(val({ ...base, inicio: hace2 }, 'America/Lima').error));
+  await new Promise(z => setTimeout(z, 300)); await ads.revisarTodo();
+  ok('la zona de la cuenta se guarda al leerla (Lima)', (await client.query('SELECT zona FROM meta_ads_cuentas WHERE id = $1', [cuentaK])).rows[0].zona === 'America/Lima');
   ok('fecha futura: manda la hora de inicio', val({ ...base, inicio: '2099-01-10' }).plan.empiezaHoy === false);
   ok('la imagen se sube en base64 (sin el encabezado data:)', post('act_1131629452789823/adimages').bytes === Buffer.from('PNG-FALSO').toString('base64'));
   ok('el anuncio usa el conjunto y la creatividad creados', ad.adset_id === 'conj-nuevo' && JSON.parse(ad.creative).creative_id === 'crea-nueva', ad);
@@ -277,7 +282,7 @@ http.createServer((req, res) => {
   r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/proponer', { empresa_id: 28, idea: 'x' });
   ok('empresa sin IA configurada: lo dice', r.code === 400 && /IA configurada/.test(r.d.error));
   r = await llamar(prog, 'GET', '/api/oficina/meta/anuncios/opciones?empresa=8');
-  ok('opciones del formulario: cuenta, página y formulario (pedido a Meta)', r.d.cuentas.length === 1 && r.d.paginas.length === 1 && r.d.formularios.some(x => x.id === '1128751126733751'), r.d);
+  ok('opciones del formulario: cuenta, página y formulario (pedido a Meta), con el «hoy» de la cuenta', r.d.cuentas[0].hoy === ads._probar.ahoraEn('America/Lima').fecha && r.d.cuentas.length === 1 && r.d.paginas.length === 1 && r.d.formularios.some(x => x.id === '1128751126733751'), r.d);
   ok('todo queda en la auditoría (creado y con error)', ['meta_ads_crear', 'meta_ads_crear_error'].every(t => auditoria.some(a => a[1] === t)));
 
   // 8. Parte 4: reglas automáticas

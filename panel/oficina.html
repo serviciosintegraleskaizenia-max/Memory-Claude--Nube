@@ -2526,8 +2526,9 @@ function formElegirMeta() {
 }
 
 /* ---------- Anuncios de Meta: conexión con la cuenta publicitaria y reporte (lee cada hora, no gasta nada) ---------- */
-// Fecha de un momento (timestamp) en la hora de Rep. Dominicana (fechaCorta corta el texto y de noche mostraría el día UTC).
-const fechaZ = f => f ? new Date(f).toLocaleDateString('es-DO', { day: 'numeric', month: 'short', timeZone: ZONA }) : '—';
+// Fecha de un momento (timestamp) (fechaCorta corta el texto y de noche mostraría el día UTC).
+// Cada persona ve las fechas con la hora de SU computadora (el dueño en Perú, el socio en Rep. Dominicana).
+const fechaZ = f => f ? new Date(f).toLocaleDateString('es-DO', { day: 'numeric', month: 'short' }) : '—';
 function htmlAnuncios() {
   if (!ADS) return '';
   if (ADS.error) return `<div class="caja"><h2>📢 Anuncios de Meta</h2><div class="vacio">${esc(ADS.error)}</div></div>`;
@@ -2565,7 +2566,7 @@ function htmlAnuncios() {
       <h3 style="margin-top:12px">Reporte semanal</h3>
       <pre id="aTexto" style="white-space:pre-wrap;background:var(--fondo2,rgba(148,163,184,.08));padding:10px;border-radius:8px;font-family:inherit;font-size:.9em">${esc(ADS.texto_semanal)}</pre>
       <button class="btn-mini" data-k="a-copiar">Copiar reporte</button>${esProg ? ' <button class="btn-mini" data-k="a-envio">📧 Enviar cada semana por correo</button>' : ''}
-      ${ADS.envio && ADS.envio.activo ? `<p class="sub">📧 Se envía cada ${['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][ADS.envio.dia]} desde las 8:00 a ${esc(ADS.envio.correos)}${ADS.envio.ultimo ? ' · último: ' + fechaZ(ADS.envio.ultimo) : ''}${ADS.envio.error ? ` · <span style="color:var(--rojo)">⚠️ ${esc(ADS.envio.error)}</span>` : ''}. Por WhatsApp: cuando Meta apruebe WhatsApp.</p>` : ''}` : ''}
+      ${ADS.envio && ADS.envio.activo ? `<p class="sub">📧 Se envía cada ${['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][ADS.envio.dia]} desde las 8:00 (hora de la cuenta) a ${esc(ADS.envio.correos)}${ADS.envio.ultimo ? ' · último: ' + fechaZ(ADS.envio.ultimo) : ''}${ADS.envio.error ? ` · <span style="color:var(--rojo)">⚠️ ${esc(ADS.envio.error)}</span>` : ''}. Por WhatsApp: cuando Meta apruebe WhatsApp.</p>` : ''}` : ''}
     ${con && con.conectado ? htmlLeads() : ''}
     ${ADS.cuentas.length ? htmlReglas(esProg, din) : ''}
     ${(ADS.creados || []).length ? `<h3 style="margin-top:12px">➕ Anuncios creados desde Oficina</h3><table><thead><tr><th>Cuándo</th><th>Anuncio</th><th>Estado</th></tr></thead><tbody>${ADS.creados.map(c => `<tr><td><small>${fechaZ(c.creado)}</small></td><td><b>${esc(c.nombre)}</b><br><small style="color:var(--suave)">${esc({ mensajes: 'Mensajes', visitas: 'Visitas a la web', clientes: 'Clientes potenciales' }[c.objetivo] || c.objetivo)}${c.campana_id ? ' · campaña ' + esc(c.campana_id) : ''}</small></td><td>${c.estado === 'en_pausa' ? '<span class="chip gris">⏸ En pausa (no gasta)</span>' : c.estado === 'error' ? `<span class="chip mal" title="${esc(c.error)}">⚠️ ${esc(c.error.slice(0, 80))}</span>` : '<span class="chip ojo">…</span>'}</td></tr>`).join('')}</tbody></table>
@@ -2613,7 +2614,7 @@ function formEnvio() {
   abrirModal(`<h2>📧 Reporte semanal por correo</h2>
     ${!ADS.puede_correo ? '<div class="vacio">Este servidor no tiene una cuenta de correo para enviar.</div>' : ''}
     ${campo('enCorreos', 'Correos (separados por comas, máximo 5)', `<input id="enCorreos" value="${esc(e.correos || '')}" placeholder="dueno@empresa.com">`, 'El reporte de anuncios de esta empresa: gasto, mensajes, clientes y campañas de los últimos 7 días.')}
-    ${campo('enDia', 'Qué día', `<select id="enDia">${dias.map((d, i) => `<option value="${i}" ${Number(e.dia ?? 1) === i ? 'selected' : ''}>${d}</option>`).join('')}</select>`, 'Se manda ese día desde las 8:00 (hora de Rep. Dominicana).')}
+    ${campo('enDia', 'Qué día', `<select id="enDia">${dias.map((d, i) => `<option value="${i}" ${Number(e.dia ?? 1) === i ? 'selected' : ''}>${d}</option>`).join('')}</select>`, 'Se manda ese día desde las 8:00 (hora de la cuenta publicitaria).')}
     <label style="display:flex;gap:8px;align-items:center;padding:6px 0"><input type="checkbox" id="enActivo" ${e.activo ? 'checked' : ''}> Enviar cada semana</label>
     <button class="btn-sec" id="enProbar" type="button">Enviar uno ahora</button>
     ${pieModal(false)}`);
@@ -2648,14 +2649,14 @@ async function formCrearAnuncio() {
   const nombresPais = { DO: 'Rep. Dominicana', US: 'Estados Unidos', PE: 'Perú', CR: 'Costa Rica', MX: 'México', CO: 'Colombia', ES: 'España', PR: 'Puerto Rico', PA: 'Panamá', EC: 'Ecuador', CL: 'Chile', AR: 'Argentina', VE: 'Venezuela', GT: 'Guatemala', HN: 'Honduras', SV: 'El Salvador', NI: 'Nicaragua', BO: 'Bolivia', PY: 'Paraguay', UY: 'Uruguay', CA: 'Canadá' };
   abrirModal(`<h2>➕ Crear anuncio · queda EN PAUSA</h2>
     <p class="sub">Se crea en Meta en pausa: <b>no gasta nada</b>. Para publicarlo hay que activarlo después en el Administrador de anuncios.</p>
-    ${campo('caCuenta', 'Cuenta publicitaria', `<select id="caCuenta">${opt(o.cuentas, c => `<option value="${c.id}">${esc(c.nombre)} (${esc(c.moneda)})</option>`)}</select>`)}
+    ${campo('caCuenta', 'Cuenta publicitaria', `<select id="caCuenta">${opt(o.cuentas, c => `<option value="${c.id}" data-hoy="${esc(c.hoy)}">${esc(c.nombre)} (${esc(c.moneda)}${c.zona ? ' · hora de ' + esc(c.zona.split('/').pop().replace(/_/g, ' ')) : ''})</option>`)}</select>`, 'Las fechas del anuncio van con la hora de la cuenta publicitaria (así las programa Meta).')}
     ${campo('caPagina', 'Página que anuncia', `<select id="caPagina">${opt(o.paginas, p => `<option value="${esc(p.cuenta_id)}">${esc(p.nombre)}</option>`)}</select>`)}
     ${campo('caObj', 'Objetivo', `<select id="caObj">${opt(Object.entries(o.objetivos), ([k, n]) => `<option value="${k}">${esc(n)}</option>`)}</select>`)}
     <div id="caSoloMensajes">${campo('caDestino', 'Dónde llegan los mensajes', `<select id="caDestino"><option value="MESSENGER">Messenger</option><option value="WHATSAPP">WhatsApp (la página debe tener el WhatsApp vinculado)</option><option value="INSTAGRAM_DIRECT">Instagram Direct</option></select>`)}</div>
     <div id="caSoloVisitas" style="display:none">${campo('caEnlace', 'Dirección de la web', '<input id="caEnlace" placeholder="https://kaizenia.app">')}</div>
     <div id="caSoloClientes" style="display:none">${campo('caForm', 'Formulario de clientes potenciales', o.formularios.length ? `<select id="caForm">${opt(o.formularios, x => `<option value="${esc(x.id)}">${esc(x.nombre)}</option>`)}</select>` : '<select id="caForm"><option value="">(no hay formularios: créalos en Meta)</option></select>')}</div>
     ${campo('caNombre', 'Nombre (solo lo ves tú)', '<input id="caNombre" maxlength="120" placeholder="Ej.: Mensajes · Automatiza tu WhatsApp · dic">')}
-    <div style="display:flex;gap:8px;flex-wrap:wrap">${campo('caPres', 'Presupuesto diario', '<input id="caPres" type="number" min="1" max="1000" step="0.5" value="1">')}${campo('caIni', 'Inicio', `<input id="caIni" type="date" value="${hoy()}">`)}${campo('caFin', 'Fin (opcional)', '<input id="caFin" type="date">')}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${campo('caPres', 'Presupuesto diario', '<input id="caPres" type="number" min="1" max="1000" step="0.5" value="1">')}${campo('caIni', 'Inicio', `<input id="caIni" type="date" value="${esc((o.cuentas[0] || {}).hoy || hoy())}">`)}${campo('caFin', 'Fin (opcional)', '<input id="caFin" type="date">')}</div>
     ${campo('caPaises', 'Países', `<div id="caPaises" style="display:flex;flex-wrap:wrap;gap:4px 12px">${opt(o.paises, k => `<label style="display:flex;gap:4px;align-items:center"><input type="checkbox" value="${k}" ${k === 'DO' ? 'checked' : ''}> ${esc(nombresPais[k] || k)}</label>`)}</div>`)}
     <div style="display:flex;gap:8px">${campo('caEdMin', 'Edad desde', '<input id="caEdMin" type="number" min="18" max="65" value="18">')}${campo('caEdMax', 'hasta', '<input id="caEdMax" type="number" min="18" max="65" value="65">')}</div>
     ${campo('caPub', 'Usar una publicación de la página (opcional)', `<select id="caPub"><option value="">— No: escribir un anuncio nuevo —</option>${opt(o.publicaciones, x => `<option value="${esc(x.publicacion_id)}">${esc(fechaCorta(x.fecha))} · ${esc((x.texto || '(sin texto)').slice(0, 60))}</option>`)}</select>`)}
@@ -2684,7 +2685,7 @@ async function formCrearAnuncio() {
       publicacion_id: v('caPub'), titulo: v('caTitulo'), texto: v('caTexto'), imagen: v('caPub') ? '' : await leerImagen() };
     const rr = await api('/api/oficina/meta/anuncios/crear', cuerpo);
     b.disabled = false; b.textContent = 'Guardar';
-    if (!rr.ok) { document.getElementById('errForm').textContent = rr.data.error || 'No se pudo crear.'; await cargarMeta(kEmpresa); return; }
+    if (!rr.ok) { document.getElementById('errForm').textContent = rr.data.error || `No se pudo crear: el servidor respondió ${rr.status || 'sin conexión'}${rr.status === 413 ? ' (la imagen es muy pesada)' : rr.status >= 520 ? ' (tardó demasiado o se cortó la conexión)' : ''}. Revisa abajo «Anuncios creados desde Oficina».`; await cargarMeta(kEmpresa); return; }
     cerrarModal(); await cargarMeta(kEmpresa); pintar(); aviso('Anuncio creado en Meta, EN PAUSA (no gasta nada).');
   };
 }
