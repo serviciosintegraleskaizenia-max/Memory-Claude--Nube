@@ -10,6 +10,7 @@ const crearConocimiento = require('./conocimiento');
 const crearRedes = require('./redes');
 const crearMetaSocial = require('./meta-social');
 const crearMetaAnuncios = require('./meta-anuncios');
+const crearMetaCatalogo = require('./meta-catalogo');
 const crearProyectos = require('./proyectos');
 const caja = require('./caja');
 const crearApps = require('./apps');
@@ -106,6 +107,7 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
   const metaSocial = crearMetaSocial({ client, config, registrar, A: activo ? A : null, conocimiento });
   // Anuncios de Meta de cada empresa: conexión con la cuenta publicitaria y reporte (lee cada hora).
   const metaAnuncios = crearMetaAnuncios({ client, registrar, A: activo ? A : null, social: metaSocial.interno, correo });
+  const metaCatalogo = crearMetaCatalogo({ client, registrar, A: activo ? A : null, social: metaSocial.interno });
   // Gastos de creación de cada sistema y reparto entre socios (aparte de los gastos del negocio).
   const proyectos = crearProyectos({ client });
   // Apps instalables (PWA) para probar y publicar desde la Oficina.
@@ -118,6 +120,7 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
     await redes.preparar();
     await metaSocial.preparar();
     await metaAnuncios.preparar();
+    await metaCatalogo.preparar();
     await proyectos.preparar();
     await apps.preparar();
     await client.query(`CREATE TABLE IF NOT EXISTS oficina_apis (
@@ -1260,6 +1263,8 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
 
   // Vuelta de Facebook al conectar páginas: se atiende sin sesión (la valida el enlace firmado), ver meta-social.js.
   const metaVuelta = (req, res) => metaSocial.vuelta(req, res);
+  // Fotos del catálogo: las descarga Meta, sin sesión (solo con el número y la huella exactos de cada foto).
+  const catalogoImagen = (req, res, url) => metaCatalogo.servirImagen(req, res, url);
 
   async function manejar(req, res, url, u, { json, leerCuerpo, permisos = {} }) {
     if (!activo) return json(res, 404, { error: 'La Oficina solo existe en el panel central.' });
@@ -1288,6 +1293,9 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
 
       if (url === '/api/oficina/redes' || url.startsWith('/api/oficina/redes/')) {
         return await redes.manejarOficina(req, res, url, u, { json, leerCuerpo });
+      }
+      if (url === '/api/oficina/meta/catalogo' || url.startsWith('/api/oficina/meta/catalogo/')) {
+        return await metaCatalogo.manejarOficina(req, res, url, u, { json, leerCuerpo });
       }
       if (url === '/api/oficina/meta/anuncios' || url.startsWith('/api/oficina/meta/anuncios/')) {
         return await metaAnuncios.manejarOficina(req, res, url, u, { json, leerCuerpo });
@@ -2393,5 +2401,5 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
     return res.end(fila.html);
   }
 
-  return { activo, preparar, manejar, conocimiento, redes, apps, servirReciboPublico, metaVuelta };
+  return { activo, preparar, manejar, conocimiento, redes, apps, servirReciboPublico, metaVuelta, catalogoImagen };
 };

@@ -411,7 +411,7 @@
   #guiaEN b { color:#93c5fd; }
   .btn-guia.on { background:#1877F2; color:#fff; border-color:#1877F2; }
   .rd-tabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 2px solid var(--borde); margin: 4px 0 14px; }
-  .rd-tab { background: none; border: 2px solid transparent; border-bottom: 0; padding: 8px 13px; font: inherit; font-weight: 600; color: var(--suave); border-radius: 8px 8px 0 0; cursor: pointer; margin-bottom: -2px; }
+  .rd-tab { background: none; border: 2px solid transparent; border-bottom: 0; padding: 7px 10px; font: inherit; font-size: 14.5px; white-space: nowrap; font-weight: 600; color: var(--suave); border-radius: 8px 8px 0 0; cursor: pointer; margin-bottom: -2px; }
   .rd-tab.on { background: var(--tarjeta, #fff); color: #1d4ed8; border-color: var(--borde); border-bottom: 2px solid var(--tarjeta, #fff); }
   .rd-sub { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
   .chip-tab { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--borde); background: var(--tarjeta, #fff); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; color: var(--texto); }
@@ -1635,6 +1635,7 @@ document.addEventListener('click', ev => {
   if ('imprimirCreacion' in d) return imprimirCreacion();
 });
 document.addEventListener('change', e => { if (e.target.id === 'selProyecto') { pSel = Number(e.target.value); pintar(); } });
+document.addEventListener('change', e => { if (e.target.id === 'catSel') { catSel = Number(e.target.value); pintar(); } });
 try { if (localStorage.getItem('gastosTab') === 'creacion') gastosTab = 'creacion'; } catch (e) {}
 try { adminVista = localStorage.getItem('adminVista') === 'centralia' ? 'centralia' : 'kaizen'; } catch (e) {}
 
@@ -2506,6 +2507,8 @@ async function cargarMeta(empresaId) {
   META = r.ok ? r.data : { error: r.data.error || 'No se pudo cargar Facebook e Instagram.' };
   const ra = await api('/api/oficina/meta/anuncios?empresa=' + encodeURIComponent(empresaId));
   ADS = ra.ok ? ra.data : { error: ra.data.error || 'No se pudieron cargar los anuncios.' };
+  const rc = await api('/api/oficina/meta/catalogo?empresa=' + encodeURIComponent(empresaId));
+  CAT = rc.ok ? rc.data : { error: rc.data.error || 'No se pudo cargar el catálogo.' };
 }
 function htmlMeta() {
   if (!META) return '';
@@ -2708,7 +2711,7 @@ function actualizarGuia() {
 }
 
 /* ---------- Redes sociales en 7 pestañas (decisión del dueño, 1 dic) y Anuncios con sub-pestañas ---------- */
-const REDES_TABS = [['resumen', '📊 Resumen'], ['bandeja', '💬 Bandeja'], ['crm', '👥 Clientes (CRM)'], ['publicaciones', '📣 Publicaciones'], ['anuncios', '📢 Anuncios'], ['reportes', '📈 Reportes'], ['conexiones', '⚙️ Conexiones']];
+const REDES_TABS = [['resumen', '📊 Resumen'], ['bandeja', '💬 Bandeja'], ['crm', '👥 Clientes (CRM)'], ['publicaciones', '📣 Publicaciones'], ['anuncios', '📢 Anuncios'], ['catalogo', '🛍️ Catálogo'], ['reportes', '📈 Reportes'], ['conexiones', '⚙️ Conexiones']];
 const ADS_TABS = [['campanas', 'Campañas'], ['leads', '🧲 Clientes potenciales'], ['formularios', '📝 Formularios'], ['impulsar', '🚀 Impulsar'], ['reglas', '⚙️ Reglas'], ['reporte', '📧 Reporte semanal']];
 let redesTab = 'resumen', adsTab = 'campanas', FORMS = null;
 try { redesTab = localStorage.getItem('redesTab') || 'resumen'; adsTab = localStorage.getItem('adsTab') || 'campanas'; } catch (e) {}
@@ -2912,6 +2915,77 @@ function htmlConexionesRedes() {
     ${ADS && !ADS.error ? htmlAdsConexion() : ''}
     <div class="caja"><h2 style="margin:0 0 6px">💬 Chatwoot (mensajes)</h2>${R && R.tieneToken && R.cuenta ? '<span class="chip ok">Conectado</span>' : '<span class="chip gris">Sin conectar</span>'}
       <p class="sub">Se configura en <a href="#" data-ir="conocimiento" data-k-tab-ir="config">📚 Base del asistente → ⚙️ Configuración</a>. WhatsApp con coexistencia: cuando Meta apruebe la app.</p></div>`;
+}
+
+/* ---------- 🛍️ Catálogo de tours y servicios en Meta (para WhatsApp e Instagram) ---------- */
+let CAT = null, catSel = null;
+const ESTADO_PROD = { approved: ['ok', '✅ Aprobado por Meta'], rejected: ['mal', '✖ Rechazado por Meta'], pending: ['ojo', '⏳ En revisión de Meta'], outdated: ['ojo', 'Por actualizar'] };
+function htmlCatalogo() {
+  if (!CAT) return '<div class="caja"><div class="vacio">Cargando…</div></div>';
+  if (CAT.error) return `<div class="caja"><div class="vacio">${esc(CAT.error)}</div></div>`;
+  const esProg = !YO || YO.grupo === 'Programador';
+  if (!CAT.conectado) return '<div class="caja"><h2 style="margin:0 0 6px">🛍️ Catálogo</h2><div class="vacio">Primero conecta Facebook en la pestaña <b>⚙️ Conexiones</b> con «Continuar con Facebook · anuncios» (la misma conexión sirve para el catálogo).</div></div>';
+  if (!CAT.catalogos.some(c => c.id === catSel)) catSel = CAT.catalogos.length ? CAT.catalogos[0].id : null;
+  const c = CAT.catalogos.find(x => x.id === catSel);
+  const prods = c ? CAT.productos.filter(p => p.catalogo === c.id) : [];
+  const filas = prods.map(p => `<tr><td style="width:64px">${p.con_imagen ? `<img src="/catalogo-img/${p.id}-${esc(p.imagen_clave)}.jpg" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:8px" onerror="this.style.display='none'">` : '🖼️'}</td>
+      <td><b>${esc(p.nombre)}</b><br><small class="envolver" style="color:var(--suave);max-width:420px;display:inline-block">${esc((p.descripcion || '').slice(0, 140))}</small></td>
+      <td class="n"><b>${esc(p.moneda)} ${Number(p.precio).toFixed(2)}</b><br><small>${p.disponible ? 'Disponible' : 'Agotado'}</small></td>
+      <td><span class="chip ${(ESTADO_PROD[p.estado_meta] || ['gris'])[0]}">${(ESTADO_PROD[p.estado_meta] || ['', p.producto_id ? (p.estado_meta || 'En Meta') : 'Sin subir'])[1]}</span>${p.error ? `<br><small style="color:var(--rojo)">${esc(p.error.slice(0, 160))}</small>` : ''}</td>
+      <td class="acciones">${esProg ? `<button class="btn-mini" data-k="cat-prod" data-id="${p.id}">Editar</button><button class="btn-mini" data-k="cat-borrar" data-id="${p.id}" style="color:var(--rojo)">Borrar</button>` : ''}</td></tr>`).join('');
+  return `<div class="caja"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">🛍️ Catálogo de tours y servicios</h2>
+      <div class="acciones">${CAT.catalogos.length > 1 ? `<select id="catSel">${CAT.catalogos.map(x => `<option value="${x.id}" ${x.id === catSel ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('')}</select>` : ''}
+        ${esProg ? `${c ? '<button class="btn-sec" data-k="cat-revisar">↻ Revisar estado</button>' : ''}<button class="btn-sec" data-k="cat-nuevo">${CAT.catalogos.length ? '➕ Otro catálogo' : '➕ Crear o elegir catálogo'}</button>${c ? '<button class="btn" data-k="cat-prod">➕ Agregar producto</button>' : ''}` : ''}</div></div>
+    <p class="sub">Lo que pongas aquí se sube al catálogo de Meta de esta empresa. Cuando Meta apruebe WhatsApp, los clientes lo ven en el chat (y en Instagram si la cuenta lo permite). Meta revisa cada producto antes de mostrarlo.</p>
+    ${c ? `<small style="color:var(--suave)">Catálogo «${esc(c.nombre)}» · ${esc(c.catalogo_id)}${c.ultimo ? ' · revisado ' + fechaZ(c.ultimo) : ''}${c.error ? ` · <span style="color:var(--rojo)">⚠️ ${esc(c.error)}</span>` : ''}</small>
+      ${filas ? `<table style="margin-top:8px"><thead><tr><th></th><th>Tour o servicio</th><th class="n">Precio</th><th>Estado en Meta</th><th></th></tr></thead><tbody>${filas}</tbody></table>` : '<div class="vacio" style="margin-top:8px">Todavía no hay productos. Pulsa «➕ Agregar producto».</div>'}`
+      : '<div class="vacio" style="margin-top:8px">Esta empresa todavía no tiene catálogo. Pulsa «➕ Crear o elegir catálogo».</div>'}</div>`;
+}
+async function formCatalogo() {
+  abrirModal('<h2>🛍️ Catálogo</h2><div class="vacio">Buscando los portafolios de Meta…</div>');
+  const r = await api('/api/oficina/meta/catalogo/negocios?empresa=' + encodeURIComponent(kEmpresa));
+  if (!r.ok) return abrirModal(`<h2>🛍️ Catálogo</h2><div class="vacio">${esc(r.data.error || 'No se pudo leer Meta.')}</div>`);
+  const ns = r.data.negocios;
+  const existentes = ns.flatMap(n => n.catalogos.map(c => ({ ...c, negocio: n }))).filter(c => !CAT.catalogos.some(x => x.catalogo_id === c.id));
+  abrirModal(`<h2>🛍️ Crear o elegir el catálogo de ${esc((K.empresa || {}).nombre || 'esta empresa')}</h2>
+    ${existentes.length ? `<div class="w-lbl">Usar uno que ya existe</div>${existentes.map(c => `<label style="display:flex;gap:8px;align-items:center;padding:4px 0"><input type="radio" name="catEx" value="${esc(c.id)}" data-neg="${esc(c.negocio.id)}" data-nom="${esc(c.nombre)}"> <b>${esc(c.nombre)}</b> <small style="color:var(--suave)">${esc(c.negocio.nombre)} · ${c.productos} producto(s)</small></label>`).join('')}
+      <button class="btn-sec" id="catUsar" style="margin:6px 0 12px">Usar este</button>` : ''}
+    <div class="w-lbl">O crear uno nuevo</div>
+    ${campo('catNeg', 'Portafolio comercial donde se crea', `<select id="catNeg">${ns.map(n => `<option value="${esc(n.id)}">${esc(n.nombre)}</option>`).join('')}</select>`, 'Si el cliente compartió su portafolio con Kaizen como socio, aparece aquí. Si no, se crea en el de Kaizen.')}
+    ${campo('catNom', 'Nombre del catálogo', `<input id="catNom" maxlength="100" placeholder="Ej.: Tours Somos Viajes">`)}
+    <div class="error-form" id="errForm"></div><div class="pie"><button class="btn-sec" data-cerrar-modal>Cancelar</button><button class="btn" id="catCrear">Crear catálogo</button></div>`);
+  document.getElementById('modal').dataset.guia = '<b>Catalog</b> · Create a catalog in the business portfolio (or use one the business shared with our agency) to list its tours and services.'; actualizarGuia();
+  const listo = async (r2, msg) => { if (!r2.ok) { document.getElementById('errForm').textContent = r2.data.error || 'Meta no lo aceptó.'; return; } cerrarModal(); await cargarMeta(kEmpresa); pintar(); aviso(msg); };
+  const u = document.getElementById('catUsar');
+  if (u) u.onclick = async () => { const x = document.querySelector('input[name="catEx"]:checked'); if (!x) { document.getElementById('errForm').textContent = 'Marca uno.'; return; }
+    await listo(await api('/api/oficina/meta/catalogo/vincular', { empresa_id: Number(kEmpresa), catalogo_id: x.value, negocio_id: x.dataset.neg, nombre: x.dataset.nom }), 'Catálogo vinculado.'); };
+  document.getElementById('catCrear').onclick = async () => { const b = document.getElementById('catCrear'); b.disabled = true;
+    await listo(await api('/api/oficina/meta/catalogo/crear', { empresa_id: Number(kEmpresa), negocio_id: v('catNeg'), nombre: v('catNom').trim() }), 'Catálogo creado en Meta.'); b.disabled = false; };
+}
+function formProducto(id) {
+  const p = id ? CAT.productos.find(x => String(x.id) === String(id)) : null;
+  const monedaDef = p ? p.moneda : ((ADS && ADS.moneda) || 'USD');
+  abrirModal(`<h2>${p ? '✏️ Editar' : '➕ Agregar'} tour o servicio</h2>
+    ${campo('prNom', 'Nombre', `<input id="prNom" maxlength="150" value="${esc(p ? p.nombre : '')}" placeholder="Ej.: Tour Isla Saona">`)}
+    ${campo('prDes', 'Descripción (qué incluye)', `<textarea id="prDes" rows="3" maxlength="5000" placeholder="Ej.: Día completo, almuerzo y bebidas, traslado desde el hotel.">${esc(p ? p.descripcion : '')}</textarea>`)}
+    <div class="fila2">${campo('prPre', 'Precio', `<input id="prPre" type="number" min="0" step="0.01" value="${esc(p ? p.precio : '')}">`)}${campo('prMon', 'Moneda', `<select id="prMon">${CAT.monedas.map(m => `<option ${m === monedaDef ? 'selected' : ''}>${m}</option>`).join('')}</select>`)}</div>
+    ${campo('prUrl', 'Enlace del tour (https)', `<input id="prUrl" value="${esc(p ? p.enlace : '')}" placeholder="https://…">`, 'Meta lo exige: la página del tour o la web de la empresa.')}
+    ${campo('prImg', p && p.con_imagen ? 'Foto (déjala vacía para no cambiarla)' : 'Foto (JPG o PNG)', '<input id="prImg" type="file" accept="image/png,image/jpeg">', 'Se achica sola. Mejor cuadrada, sin textos grandes encima.')}
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="prDisp" ${!p || p.disponible ? 'checked' : ''}> Disponible</label>
+    <div class="error-form" id="errForm"></div><div class="pie"><button class="btn-sec" data-cerrar-modal>Cancelar</button><button class="btn" id="prGuardar">${p ? 'Guardar' : 'Subir a Meta'}</button></div>`);
+  document.getElementById('modal').dataset.guia = '<b>Catalog · product</b> · Name, description, price, link and photo of a tour or service. It is uploaded to the business\'s Meta catalog; Meta reviews it before showing it.'; actualizarGuia();
+  let foto = '';
+  document.getElementById('prImg').onchange = ev => { const f = ev.target.files[0]; if (!f) return; const url = URL.createObjectURL(f), img = new Image();
+    img.onload = () => { const k = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight)); const cv = document.createElement('canvas'); cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+      const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url); foto = cv.toDataURL('image/jpeg', 0.9); };
+    img.onerror = () => { document.getElementById('errForm').textContent = 'No se pudo leer la foto. Usa JPG o PNG.'; }; img.src = url; };
+  document.getElementById('prGuardar').onclick = async () => {
+    const b = document.getElementById('prGuardar'); b.disabled = true; b.textContent = 'Subiendo…';
+    const r = await api('/api/oficina/meta/catalogo/producto', { empresa_id: Number(kEmpresa), id: p ? p.id : undefined, catalogo: catSel, nombre: v('prNom'), descripcion: v('prDes'), precio: Number(v('prPre')),
+      moneda: v('prMon'), enlace: v('prUrl').trim(), imagen: foto, disponible: document.getElementById('prDisp').checked });
+    if (!r.ok) { b.disabled = false; b.textContent = p ? 'Guardar' : 'Subir a Meta'; document.getElementById('errForm').textContent = r.data.error || 'No se pudo.'; await cargarMeta(kEmpresa); return; }
+    cerrarModal(); await cargarMeta(kEmpresa); pintar(); aviso('Listo: subido al catálogo de Meta. Meta lo revisa antes de mostrarlo.');
+  };
 }
 
 /* ---------- Asistente «Nueva campaña» en 5 pasos (como el Administrador de anuncios de Meta, en sencillo) ---------- */
@@ -3183,6 +3257,7 @@ function vRedes() {
   if (redesTab === 'anuncios') return cab + htmlAnunciosTab();
   if (redesTab === 'reportes') return cab + (ADS && !ADS.error && ADS.cuentas.length ? htmlAdsKpis() : '') + (ADS && !ADS.error ? htmlAdsReporte() : '');
   if (redesTab === 'conexiones') return cab + htmlConexionesRedes();
+  if (redesTab === 'catalogo') return cab + htmlCatalogo();
   return cab + htmlBandejaChatwoot(e, selEmp);
 }
 // Pestaña «Bandeja»: las bandejas de Chatwoot por sede, cómo le va al asistente y las últimas sugerencias.
@@ -3528,6 +3603,10 @@ document.addEventListener('click', async ev => {
   if (accion === 'a-regla') return formRegla(id);
   if (accion === 'a-envio') return formEnvio();
   if (accion === 'a-imp-ok') return formImpulsar(t.dataset.id);
+  if (accion === 'cat-nuevo') return formCatalogo();
+  if (accion === 'cat-prod') return formProducto(t.dataset.id);
+  if (accion === 'cat-revisar') { const r = await api('/api/oficina/meta/catalogo/revisar', { empresa_id: Number(kEmpresa) }); if (!r.ok) return aviso(r.data.error || 'No se pudo.'); await cargarMeta(kEmpresa); pintar(); return aviso(`Revisado: ${r.data.revisados} producto(s).`); }
+  if (accion === 'cat-borrar') { if (!confirm('¿Borrar este producto del catálogo de Meta?')) return; const r = await api('/api/oficina/meta/catalogo/producto/borrar', { empresa_id: Number(kEmpresa), id: Number(t.dataset.id) }); if (!r.ok) return aviso(r.data.error || 'No se pudo.'); await cargarMeta(kEmpresa); return pintar(); }
   if (accion === 'a-imp-no') { const r = await api('/api/oficina/meta/anuncios/impulso/descartar', { empresa_id: Number(kEmpresa), id: Number(t.dataset.id) }); if (!r.ok) return aviso(r.data.error || 'No se pudo.'); await cargarMeta(kEmpresa); return pintar(); }
   if (accion === 'a-imp-guardar') {
     const r = await api('/api/oficina/meta/anuncios/impulso', { empresa_id: Number(kEmpresa), activo: document.getElementById('iActivo').checked, presupuesto: Number(document.getElementById('iPres').value),

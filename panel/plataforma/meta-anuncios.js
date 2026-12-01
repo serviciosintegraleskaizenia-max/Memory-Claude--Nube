@@ -19,7 +19,8 @@
 
 // Cada 30 min (lecturas reales que se usan en el reporte): así se llega antes a las 500 llamadas que pide Meta.
 const REVISAR_MS = 30 * 60 * 1000;
-const PERMISOS = ['ads_read', 'ads_management', 'business_management', 'leads_retrieval', 'pages_manage_ads', 'pages_show_list', 'pages_read_engagement'];
+// catalog_management (1 dic): la misma conexión sirve para el catálogo de tours y servicios (meta-catalogo.js).
+const PERMISOS = ['ads_read', 'ads_management', 'business_management', 'leads_retrieval', 'pages_manage_ads', 'pages_show_list', 'pages_read_engagement', 'catalog_management'];
 const ACC_MENSAJES = ['onsite_conversion.messaging_conversation_started_7d'];
 const ACC_CLIENTES = ['lead', 'onsite_conversion.lead_grouped', 'offsite_conversion.fb_pixel_lead'];
 const ESTADO_CUENTA = { 1: 'Activa', 2: 'Desactivada', 3: 'Pago pendiente', 7: 'En revisión de riesgo', 8: 'Pago pendiente de liquidar', 9: 'En periodo de gracia', 100: 'Cierre pendiente', 101: 'Cerrada', 201: 'Activa (otra)', 202: 'Cerrada (otra)' };
