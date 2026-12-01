@@ -29,63 +29,74 @@ Se programa y se prueba con datos de prueba y con Meta, Chatwoot y WhatsApp simu
 queda apagado o «listo para activar», y se activa en el bloque B.
 
 ### A1. Todo lo de la revisión de Meta (primero)
-- [ ] **Textos en inglés** para cada permiso de la 2.ª y la 3.ª solicitud (para pegar en el formulario de Meta).
-- [ ] **Guion de cada video**, paso a paso, con lo que se dice o se ve en cada pantalla.
-- [ ] **Instrucciones para el revisor** (texto en inglés: dirección de Oficina, usuario de prueba, qué probar).
-- [ ] **Modo guía en inglés en Oficina:** al encenderlo, cada pantalla de Redes sociales muestra cartelitos en inglés
+- [x] **Textos en inglés** para cada permiso de la 2.ª y la 3.ª solicitud (para pegar en el formulario de Meta).
+- [x] **Guion de cada video**, paso a paso, con lo que se dice o se ve en cada pantalla.
+- [x] **Instrucciones para el revisor** (texto en inglés: dirección de Oficina, usuario de prueba, qué probar).
+- [x] **Modo guía en inglés en Oficina:** al encenderlo, cada pantalla de Redes sociales muestra cartelitos en inglés
       («Step 2: the business connects its Facebook Page…») para grabar sin editar.
-- [ ] **Botón «Continuar con Facebook» con la marca de Meta** en Oficina (Meta lo revisa en los videos).
-- [ ] **Guía para los clientes: cómo dar acceso de socio a Kaizen** (en español, para mandársela a cada cliente).
-- [ ] **Guía y comandos para actualizar Chatwoot** a 4.20.2, con copia de seguridad antes y vuelta atrás si falla.
-- [ ] **Guía de configuración de Instagram unificado en Chatwoot** (qué poner en Super Admin y en Meta).
+- [x] **Botón «Continuar con Facebook» con la marca de Meta** en Oficina (Meta lo revisa en los videos).
+- [x] **Guía para los clientes: cómo dar acceso de socio a Kaizen** (en español, para mandársela a cada cliente).
+- [x] **Guía y comandos para actualizar Chatwoot** a 4.20.2, con copia de seguridad antes y vuelta atrás si falla.
+- [x] **Guía de configuración de Instagram unificado en Chatwoot** (qué poner en Super Admin y en Meta).
 
 ### A2. Anuncios
-- [ ] Objetivos nuevos: **Reconocimiento** e **Interacción** en «➕ Nueva campaña».
-- [ ] **Impulsar publicaciones:** cada hora mira las publicaciones de la empresa; si una rinde mucho en pocas horas
+- [x] Objetivos nuevos: **Reconocimiento** e **Interacción** en «➕ Nueva campaña».
+- [x] **Impulsar publicaciones:** cada hora mira las publicaciones de la empresa; si una rinde mucho en pocas horas
       (comentarios y me gusta por encima de lo normal), avisa en Oficina: «¿la impulsamos con USD X por N días?».
       Con un clic se crea el anuncio con esa publicación. Nunca gasta sin el OK.
-- [ ] Más lecturas de la cuenta publicitaria (por ejemplo cada 30 min en vez de cada hora) para llegar antes a las 500
+- [x] Más lecturas de la cuenta publicitaria (por ejemplo cada 30 min en vez de cada hora) para llegar antes a las 500
       llamadas, siempre con lecturas reales que se usan en el reporte.
 
 ### A3. Catálogo (tours y servicios)
-- [ ] Oficina → Redes sociales → pestaña o sub-pestaña **Catálogo** por empresa: crear el catálogo en Meta, cargar y editar
+- [x] Oficina → Redes sociales → pestaña o sub-pestaña **Catálogo** por empresa: crear el catálogo en Meta, cargar y editar
       productos (nombre, descripción, foto, precio, moneda, enlace), ver su estado de revisión en Meta.
-- [ ] Listo para conectarlo a WhatsApp e Instagram cuando Meta apruebe.
+- [x] Listo para conectarlo a WhatsApp e Instagram cuando Meta apruebe.
 
 ### A4. Rediseño de Redes sociales (entregas que faltan)
-- [ ] **Clientes (CRM) por etapas** dentro de Redes sociales: tablero Nuevo → Interesado → Cotizado → Vendido (Cerrado)
+- [x] **Clientes (CRM) por etapas** dentro de Redes sociales: tablero Nuevo → Interesado → Cotizado → Vendido (Cerrado)
       → Perdido, con el **origen** de cada cliente (anuncio, comentario, mensaje, web, carga manual) y filtros por origen.
-- [ ] **Resumen con «vendidos»:** KPIs (gasto, mensajes, clientes, vendidos, costo por venta), embudo
+- [x] **Resumen con «vendidos»:** KPIs (gasto, mensajes, clientes, vendidos, costo por venta), embudo
       anuncio → mensaje → cliente → vendido, y la lista «Para hacer hoy».
-- [ ] **Reportes completos** (pestaña 📈): anuncios, comentarios y me gusta, clientes por origen y etapa, por semana y mes,
+- [x] **Reportes completos** (pestaña 📈): anuncios, comentarios y me gusta, clientes por origen y etapa, por semana y mes,
       con descarga.
-- [ ] **Reporte de anuncios en el panel del cliente** (lo ve la empresa en su panel, no solo Oficina).
-- [ ] **Bandeja con ficha del cliente** («Bandeja Zentralia con motor oculto»): las conversaciones de Chatwoot dentro de
+- [x] **Reporte de anuncios en el panel del cliente** (lo ve la empresa en su panel, no solo Oficina).
+- [x] **Bandeja con ficha del cliente** («Bandeja Zentralia con motor oculto»): las conversaciones de Chatwoot dentro de
       Oficina y del panel del cliente, con la ficha al lado (etapa, origen, notas, seguimiento). Se prueba con Chatwoot
       simulado; con el real se activa en el bloque B.
 
 ### A5. WhatsApp listo para el día de la aprobación (todo apagado hasta entonces)
-- [ ] **Plantillas:** textos listos (retomar conversación después de 24 h, confirmación de reserva, recordatorio del día
+- [x] **Plantillas:** textos listos (retomar conversación después de 24 h, confirmación de reserva, recordatorio del día
       antes, hora de recogida, encuesta y reseña, enlace de pago, reporte semanal) y botón para enviarlas a revisión de
       Meta desde Oficina.
-- [ ] **Recordatorios automáticos** a partir de las reservas (confirmación, día antes, hora de recogida).
-- [ ] **Encuesta después del servicio** y pedido de reseña.
-- [ ] **Enlace de pago** por WhatsApp.
-- [ ] **Reporte semanal de anuncios por WhatsApp** (por correo ya funciona).
-- [ ] **La IA escribe por WhatsApp a los clientes potenciales** de los formularios (primer mensaje con plantilla).
-- [ ] **Botón «retomar conversación»** en la bandeja cuando pasaron las 24 h.
+- [x] **Recordatorios automáticos** a partir de las reservas (confirmación, día antes, hora de recogida).
+- [x] **Encuesta después del servicio** y pedido de reseña.
+- [x] **Enlace de pago** por WhatsApp.
+- [x] **Reporte semanal de anuncios por WhatsApp** (por correo ya funciona).
+- [x] **La IA escribe por WhatsApp a los clientes potenciales** de los formularios (primer mensaje con plantilla).
+- [x] **Botón «retomar conversación»** en la bandeja cuando pasaron las 24 h.
 
 ### A6. Otros
-- [ ] Arreglo del nodo «Limpiar texto» de n8n: lee las lecciones de los asesores desde `127.0.0.1`, que dentro de Docker
+- [x] Arreglo del nodo «Limpiar texto» de n8n: lee las lecciones de los asesores desde `127.0.0.1`, que dentro de Docker
       no llega al panel (código nuevo para pegar).
-- [ ] Texto de **servicios y precios de Kaizen** listo para la Base del asistente (sale de
+- [ ] (pasa al bloque B: tiene partes [COMPLETAR] que solo el dueño sabe; no se inventan precios) Texto de **servicios y precios de Kaizen** listo para la Base del asistente (sale de
       `documentos/Servicios-Kaizen-para-el-asistente.docx`).
 
 ---
 
+## Estado del bloque A (1 dic, noche) · TODO programado y probado, en el paquete unificado
+Pruebas: anuncios 136/136, comentarios 38/38, catálogo 21/21, CRM y reportes 17/17, Bandeja 13/13, WhatsApp automático 20/20,
+abonos 19/19 (servidor real de prueba), caja/central/CRM node:test 28/28; recorridos en navegador sin errores. Con Meta, Chatwoot
+y WhatsApp **simulados**: falta probar con los reales (bloque B).
+- Documentos: `memoria/documentos/revision-meta-solicitudes-2-y-3.md`, `guia-chatwoot-4-20-e-instagram.md`, `guia-clientes-acceso-socio.md`.
+- Código nuevo: `meta-catalogo.js`, `redes-crm.js`, `whatsapp-auto.js` (+ sus `.prueba.js`); cambios en `meta-anuncios.js`, `meta-social.js`,
+  `redes.js`, `oficina.js`, `servidor.js`, `crm.js`, `puente-cliente.js`, `oficina.html`, `crm.html`, `panel-cliente/*`, `n8n/nodos/limpiar-texto-produccion.js`.
+- **Importante al instalar:** la conexión de anuncios ahora pide también `catalog_management` → pulsar otra vez «Continuar con Facebook · anuncios».
+
 ## B. Lo que hacemos juntos (en este orden)
 1. [ ] **Instalar el paquete unificado** (comando de siempre) y pegar en n8n lo que esté pendiente («Enviar correo» v2,
-       «Limpiar texto»).
+       «Limpiar texto» nuevo: prueba las direcciones del servidor vistas desde Docker). Después: Oficina → Redes sociales → Conexiones →
+       «Continuar con Facebook · anuncios» otra vez (permiso nuevo del catálogo). Comprobar n8n → panel con
+       `ssh zentralia "docker exec n8n wget -qO- 'http://172.17.0.1:3001/api/ia/lecciones?remitente=prueba@ejemplo.com'"` (debe responder `{"lecciones":[]}`).
 2. [ ] **Actualizar Chatwoot a 4.20.2**: primero el comando que solo mira (dónde está instalado), después el de copia de
        seguridad + actualización.
 3. [ ] **Revisar los accesos de socio** que ya tienes de los clientes (Oficina → Conectar Facebook e Instagram, sin guardar)
@@ -110,6 +121,7 @@ queda apagado o «listo para activar», y se activa en el bloque B.
         encuestas, enlace de pago y reporte por WhatsApp.
 15. [ ] **Publicar la app** (que deje de estar «en desarrollo») cuando estén aprobados los permisos.
 16. [ ] **Activar la bandeja con ficha** con el Chatwoot real (token de agente guardado cifrado en Oficina).
+16b. [ ] **Completar los [COMPLETAR]** de `documentos/Servicios-Kaizen-para-el-asistente.docx` (el dueño) y cargarlo en la Base del asistente de Kaizen.
 17. [ ] Pruebas pendientes: reenviar un correo a tu propio Gmail desde el panel de correo; comentario de Instagram desde otra
         cuenta; cargar los precios de Kaizen en la Base del asistente.
 18. [ ] **Al final (recordatorio):** chat de las páginas web (Chatwoot «Website») y TikTok.

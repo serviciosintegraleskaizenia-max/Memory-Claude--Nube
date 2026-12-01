@@ -1674,6 +1674,8 @@ const hashCorto = t => crypto.createHash('sha256').update(String(t)).digest('hex
 const necesitaDosPasos = u => GRUPOS_DOS_PASOS.includes(u.grupo) || Boolean(u.permisos && u.permisos.dos_pasos);
 // En el mismo PC (sin pasar por el túnel) no se pide: así nunca te quedas fuera si el correo falla.
 const desdeEstePc = req => esLocal(req) && !req.headers['cf-connecting-ip'] && !req.headers['x-forwarded-for'];
+// n8n corre en Docker en el mismo servidor: sus pedidos llegan desde la red interna de Docker (172.16.0.0/12), nunca por Cloudflare.
+const desdeDocker = req => /^(::ffff:)?172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}$/.test(String(req.socket.remoteAddress || '')) && !req.headers['cf-connecting-ip'] && !req.headers['x-forwarded-for'];
 function ocultarCorreo(e) { const [a, d] = String(e).split('@'); return (a.slice(0, 2) + '•••@' + (d || '')); }
 async function equipoDeConfianza(req, usuario) {
   const t = leerCookie(req, COOKIE_EQUIPO);
@@ -1820,7 +1822,7 @@ http.createServer(async (req, res) => {
     // Lo pide n8n (en este mismo PC) antes de leer un correo: las correcciones que hicieron los asesores
     // en correos anteriores del mismo remitente, para que la IA no repita el error.
     if (req.method === 'GET' && url === '/api/ia/lecciones') {
-      if (!desdeEstePc(req)) return json(res, 403, { error: 'Solo desde este PC.' });
+      if (!desdeEstePc(req) && !desdeDocker(req)) return json(res, 403, { error: 'Solo desde este PC.' });
       const p = new URL(req.url, 'http://localhost').searchParams;
       const remitente = String(p.get('remitente') || '').toLowerCase().slice(0, 200);
       const correo = (remitente.match(/[^\s<>"]+@[^\s<>"]+/) || [''])[0];

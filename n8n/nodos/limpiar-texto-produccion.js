@@ -10,7 +10,19 @@ const REPETIDA_EN = 2;               // si la misma imagen chica ya vino en 2 co
 const TAMANO_LOGO = 150000;          // solo las imágenes más chicas que esto se consideran logos repetidos
 const FALLOS_SIN_IMAGENES = 99;      // PRUEBA: ignora la memoria de fallos
 // Panel de la empresa (en este mismo PC): de ahí salen las correcciones de los asesores para que la IA aprenda.
-const PANEL = 'http://127.0.0.1:3001';
+// n8n corre dentro de Docker: ahí «127.0.0.1» es el propio contenedor, no el panel. Se prueban las direcciones del
+// servidor vistas desde Docker y se recuerda la que respondió (1 dic). Si ninguna responde, se sigue sin lecciones.
+const PANELES = ['http://host.docker.internal:3001', 'http://172.17.0.1:3001', 'http://127.0.0.1:3001'];
+const memoriaPanel = $getWorkflowStaticData('global');
+async function panelQueResponde(helpers) {
+  if (memoriaPanel.panel && Date.now() - (memoriaPanel.panelProbado || 0) < 6 * 3600e3) return memoriaPanel.panel;
+  for (const u of PANELES) {
+    try { await helpers.httpRequest({ url: u + '/api/ia/lecciones?remitente=prueba%40ejemplo.com', json: true, timeout: 1500 }); memoriaPanel.panel = u; memoriaPanel.panelProbado = Date.now(); return u; }
+    catch (e) { /* esa dirección no llega al panel */ }
+  }
+  memoriaPanel.panel = ''; memoriaPanel.panelProbado = Date.now();
+  return '';
+}
 
 // Vocabulario real de Somos Viajes (tarifarios y lo que indicó el dueño). La IA debe usar estos nombres.
 const GLOSARIO = `VOCABULARIO DE SOMOS VIAJES (úsalo tal cual; estos términos son normales en su negocio y nunca digas que no los reconoces):
@@ -98,7 +110,8 @@ function recortarMemoria() {
 
 // Correcciones que hicieron los asesores en correos anteriores de cada remitente (si el panel no responde, se sigue sin ellas).
 const leccionesDe = {};
-for (const pendiente of pendientes) {
+const PANEL = await panelQueResponde(this.helpers);
+for (const pendiente of PANEL ? pendientes : []) {
   const c = correos.find(x => x.metadata['message-id'] === pendiente.message_id) || {};
   const de = String(c.from || '').toLowerCase();
   if (!de || leccionesDe[de] !== undefined) continue;
