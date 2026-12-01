@@ -341,6 +341,10 @@
   /* Responder / Responder a todos / Reenviar con Para, CC y CCO */
   #mRespuesta .modos-resp { display: inline-flex; gap: 4px; flex-wrap: wrap; text-transform: none; letter-spacing: 0; }
   #mRespuesta .modos-resp .btn-mini.activo { background: #1e40af; color: #fff; border-color: #1e40af; }
+  #mRespuesta .acciones-resp { margin-left: auto; display: inline-flex; gap: 4px; text-transform: none; letter-spacing: 0; }
+  #mRespuesta .acciones-resp .enviar { background: #16a34a; color: #fff; border-color: #16a34a; font-weight: 700; }
+  #mRespuesta { max-height: 58vh; overflow: auto; }
+  #mRespuesta .respuesta-caja { min-height: 110px; }
   #mRespuesta .campos-correo { display: grid; gap: 4px; margin: 6px 0 8px; }
   #mRespuesta .campos-correo label { display: grid; grid-template-columns: 46px 1fr; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: var(--suave); }
   #mRespuesta .campos-correo input { width: 100%; padding: 6px 8px; border: 1px solid var(--borde); border-radius: 6px; background: var(--fondo); color: var(--texto); font-size: 13.5px; font-family: inherit; box-sizing: border-box; }
@@ -858,6 +862,9 @@ body.oscuro .k-card{background:linear-gradient(155deg,#16284a,#0f1c33)}
   #fondoModal .pax-inf, #fondoModal .cpax-inf { color: #16a34a; }
   #fondoModal .cpax { white-space: nowrap; }
   #fondoModal .cpax b { font-size: 11px; }
+  #fondoModal .cpax-btn { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+  #fondoModal .cpax-btn:hover { text-decoration: underline dotted; }
+  #fondoModal .cpax-sin { font-size: 10.5px; color: #94a3b8; border: 1px dashed #94a3b8; border-radius: 4px; padding: 0 3px; }
 
   /* Ajuste final de la ventana: cuadros compactos, aviso y cancelada que no cortan el texto, título de datos en negrita. */
   #fondoModal #mTituloDatos, #fondoModal .modal-cuerpo > .titulo-seccion.seccion-datos { color: #0f1f38; font-weight: 700; font-size: 12px; letter-spacing: .04em; }
@@ -1068,7 +1075,8 @@ body.oscuro .k-card{background:linear-gradient(155deg,#16284a,#0f1c33)}
     </div>
     <div class="modal-cuerpo" id="mRespuesta" style="display:none; border-top:1px solid var(--borde);">
       <div class="titulo-seccion" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span id="mTituloResp">Responder</span>
-        <span class="modos-resp"><button type="button" class="btn-mini" data-modo-resp="responder">↩ Responder</button><button type="button" class="btn-mini" data-modo-resp="todos">↩↩ Responder a todos</button><button type="button" class="btn-mini" data-modo-resp="reenviar">↪ Reenviar</button></span></div>
+        <span class="modos-resp"><button type="button" class="btn-mini" data-modo-resp="responder">↩ Responder</button><button type="button" class="btn-mini" data-modo-resp="todos">↩↩ Responder a todos</button><button type="button" class="btn-mini" data-modo-resp="reenviar">↪ Reenviar</button></span>
+        <span class="acciones-resp"><button type="button" class="btn-mini" data-elegir-adjuntos="respuesta">📎 Adjuntar</button><button type="button" class="btn-mini enviar" id="btnEnviarArriba">Enviar</button><button type="button" class="btn-mini" id="btnCerrarResp" title="Cerrar sin enviar (lo escrito se borra)">✕ Cerrar</button></span></div>
       <div class="campos-correo">
         <label>Para<input id="mPara" placeholder="correo@ejemplo.com, otro@ejemplo.com" autocomplete="off"></label>
         <label>CC<input id="mCc" placeholder="Con copia (opcional)" autocomplete="off"></label>
@@ -2968,9 +2976,11 @@ function tarjetasDatos(r, g, celdaAgencia) {
     const letra = { adl: 'A', nino: 'N', inf: 'I' };
     const lista = personas.map(x => {
       const guardados = Object.assign({}, ...g.map(s => (s.pax_tipos && typeof s.pax_tipos === 'object') ? s.pax_tipos : {}));
-      const tipo = tipoDe(x) || guardados[x.trim()] || (soloAdultos ? 'adl' : '');
       const limpio = x.replace(/\(?\s*\b(INF|INFANTE|BEBE|BEBÉ|CHD|CHILD|NI[ÑN]O|NI[ÑN]A|ADL|ADT|ADULTO|ADULTA)\b\s*\)?/gi, ' ').replace(/\s+/g, ' ').trim();
-      return tipo ? `<span class="cpax cpax-${tipo}">${esc(limpio)} <b>(${letra[tipo]})</b></span>` : esc(limpio);
+      // Lo marcado a mano manda; después, la marca del correo o de la IA; si es solo de adultos, adulto.
+      const tipo = (limpio in guardados ? guardados[limpio] : '') || tipoDe(x) || (soloAdultos ? 'adl' : '');
+      // Tocar el nombre cambia su tipo: A → N → I → sin marca (se guarda en la reserva).
+      return `<button type="button" class="cpax-btn ${tipo ? 'cpax cpax-' + tipo : ''}" data-pax-nombre="${esc(limpio)}" data-pax-tipo="${tipo}" title="Toca para marcar: adulto (A) → niño (N) → infante (I) → sin marca">${esc(limpio)}${tipo ? ` <b>(${letra[tipo]})</b>` : ' <span class="cpax-sin">?</span>'}</button>`;
     }).join('  ·  ');
     html += cuadro('', ICONOS_TABLERO.clientes, 'Clientes', lista, '', 'linea');
   }
@@ -4187,6 +4197,7 @@ function ponerModoResp(modo) {
   document.querySelectorAll('[data-modo-resp]').forEach(b => b.classList.toggle('activo', b.dataset.modoResp === modo));
   document.getElementById('mTituloResp').textContent = modo === 'reenviar' ? 'Reenviar' : modo === 'todos' ? 'Responder a todos' : 'Responder';
   document.getElementById('btnEnviarRespuesta').textContent = modo === 'reenviar' ? 'Reenviar' : 'Enviar respuesta';
+  document.getElementById('btnEnviarArriba').textContent = modo === 'reenviar' ? 'Reenviar' : 'Enviar';
   document.getElementById('mNotaResp').textContent = modo === 'reenviar' ? 'Al reenviar va el correo original con sus adjuntos.'
     : modo === 'todos' && !c.para ? 'Abre «Ver correo completo» para traer a todos los del correo original.' : '';
   document.querySelectorAll('#mPara, #mCc, #mCco').forEach(x => x.classList.remove('mal'));
@@ -7068,6 +7079,26 @@ document.getElementById('btnSoloTexto').addEventListener('click', () =>
   verSoloTexto(document.getElementById('mCorreo').style.display === 'none'));
 document.getElementById('btnCancelarRespuesta').addEventListener('click', ocultarRespuesta);
 document.addEventListener('click', e => { const b = e.target.closest('[data-modo-resp]'); if (b) ponerModoResp(b.dataset.modoResp); });
+// Marcar a mano el tipo de un pasajero: A → N → I → sin marca.
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-pax-nombre]'); if (!b || !seleccionado) return;
+  const orden = ['adl', 'nino', 'inf', ''];
+  const nuevo = orden[(orden.indexOf(b.dataset.paxTipo || '') + 1) % orden.length];
+  const nombre = b.dataset.paxNombre;
+  const r = await api('/api/reserva/pax-tipo', { id: seleccionado.id, nombre, tipo: nuevo });
+  if (!r.ok) return alert(r.data.error || 'No se pudo guardar.');
+  // Se actualiza en todas las filas de esa reserva y se vuelve a pintar.
+  for (const x of datos) if (x.id === seleccionado.id || (seleccionado.message_id && x.message_id === seleccionado.message_id)) {
+    const t = Object.assign({}, x.pax_tipos || {}); if (nuevo) t[nombre] = nuevo; else delete t[nombre]; x.pax_tipos = t;
+  }
+  pintarDatosModal(seleccionado);
+});
+// Cerrar el panel de respuesta sin enviar (pide confirmar si ya se escribió algo) y Enviar también desde arriba.
+document.getElementById('btnCerrarResp').addEventListener('click', () => {
+  if (document.getElementById('mTexto').value.trim() && !confirm('¿Cerrar sin enviar? Se borra lo que escribiste.')) return;
+  ocultarRespuesta();
+});
+document.getElementById('btnEnviarArriba').addEventListener('click', () => document.getElementById('btnEnviarRespuesta').click());
 document.getElementById('btnEnviarRespuesta').addEventListener('click', enviarRespuesta);
 document.getElementById('btnCorreoNuevo').addEventListener('click', abrirCorreoNuevo);
 document.getElementById('btnExcel').addEventListener('click', abrirExportar);

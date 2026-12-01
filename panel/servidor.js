@@ -2336,6 +2336,24 @@ http.createServer(async (req, res) => {
       return json(res, 200, { cuerpo: fila.cuerpo || '' });
     }
 
+    // Marcar a mano el tipo de un pasajero (adulto, niño, infante o sin marca) tocando su nombre en la reserva.
+    if (req.method === 'POST' && url === '/api/reserva/pax-tipo') {
+      if (!puede('editar_reservas') && !puede('cambiar_estado')) return json(res, 403, { error: 'No tienes permiso para editar reservas.' });
+      const { id, nombre, tipo } = await leerCuerpo(req);
+      const n = String(nombre || '').trim().slice(0, 120);
+      if (!n) return json(res, 400, { error: 'Falta el nombre.' });
+      if (!['adl', 'nino', 'inf', ''].includes(tipo)) return json(res, 400, { error: 'Tipo no válido.' });
+      const fila = (await client.query('SELECT id, message_id, pax_tipos FROM clasificacion WHERE id = $1', [Number(id)])).rows[0];
+      if (!fila) return json(res, 404, { error: 'Reserva no encontrada' });
+      // Todos los servicios del mismo correo llevan los mismos tipos.
+      await client.query(`UPDATE clasificacion SET pax_tipos = CASE WHEN $3 = '' THEN COALESCE(pax_tipos, '{}'::jsonb) - $2::text
+          ELSE COALESCE(pax_tipos, '{}'::jsonb) || jsonb_build_object($2::text, $3::text) END
+        WHERE id = $1 OR (message_id IS NOT NULL AND message_id <> '' AND message_id = $4)`, [fila.id, n, tipo, fila.message_id]);
+      const antes = (fila.pax_tipos || {})[n] || '';
+      await registrar(u, 'editar_pax_tipo', 'reserva', fila.id, antes, tipo, n);
+      return json(res, 200, { ok: true });
+    }
+
     if (req.method === 'POST' && url === '/api/reserva/agencia') {
       if (!puede('editar_reservas')) return json(res, 403, { error: 'No tienes permiso para editar reservas.' });
       const { id, agencia, recordar } = await leerCuerpo(req);
