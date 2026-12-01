@@ -430,6 +430,10 @@
   .w-vista { border: 1px solid var(--borde); border-radius: 12px; overflow: hidden; max-width: 360px; margin-top: 8px; background: #fff; color: #0f172a; font-size: 13px; }
   .w-vcab { display: flex; gap: 8px; align-items: center; padding: 9px; } .w-av { width: 32px; height: 32px; border-radius: 50%; background: #0f2747; } .w-vtxt { padding: 0 10px 8px; white-space: pre-wrap; }
   .w-vista.ig .w-vtxt { padding: 8px 10px; } .w-vpie { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 10px; background: #f1f5f9; } .w-vbtn { background: #e2e8f0; border-radius: 6px; padding: 6px 9px; font-weight: 700; white-space: nowrap; }
+  .sw { position: relative; display: inline-block; width: 38px; height: 21px; border-radius: 999px; background: #cbd5e1; border: 0; padding: 0; cursor: pointer; vertical-align: middle; transition: background .2s; }
+  .sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 17px; height: 17px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: left .2s; }
+  .sw.on { background: #1877f2; } .sw.on::after { left: 19px; } .sw:disabled { opacity: .4; cursor: not-allowed; }
+  .sw.chico { width: 30px; height: 17px; } .sw.chico::after { width: 13px; height: 13px; } .sw.chico.on::after { left: 15px; }
   #wBuscaLugar, #wBuscaInt, #wIdea { width: 100%; box-sizing: border-box; }
   .w-resumen td { padding: 6px 4px; border-bottom: 1px solid var(--borde); vertical-align: top; }
 </style>
@@ -2665,33 +2669,41 @@ const OBJ_NOMBRE = { OUTCOME_ENGAGEMENT: '💬 Mensajes / interacción', OUTCOME
 const estadoAds = e => ({ ACTIVE: ['ok', '● Activa'], PAUSED: ['gris', '⏸ En pausa'], CAMPAIGN_PAUSED: ['gris', '⏸ Campaña en pausa'], ADSET_PAUSED: ['gris', '⏸ Conjunto en pausa'], ARCHIVED: ['gris', 'Archivada'], DELETED: ['gris', 'Borrada'], IN_PROCESS: ['ojo', 'Procesando'], WITH_ISSUES: ['mal', '⚠️ Con problemas'], PENDING_REVIEW: ['ojo', 'En revisión de Meta'], DISAPPROVED: ['mal', '✖ Rechazado por Meta'] }[e] || ['gris', e || '—']);
 function htmlAdsArbol() {
   const { esProg, din } = adsCtx();
-  const actDe = id => { const c = ADS.cuentas.find(x => x.id === id); return c ? c.cuenta_id : ''; };
-  const boton = (nivel, id, estado) => !esProg ? '' : estado === 'ACTIVE' ? `<button class="btn-mini" data-k="a-estado" data-nivel="${nivel}" data-id="${esc(id)}" data-v="PAUSED">⏸ Pausar</button>`
-    : ['PAUSED', 'CAMPAIGN_PAUSED', 'ADSET_PAUSED'].includes(estado) ? `<button class="btn-mini" data-k="a-estado" data-nivel="${nivel}" data-id="${esc(id)}" data-v="ACTIVE">▶ Activar</button>` : '';
+  const cuentaDe = id => ADS.cuentas.find(x => x.id === id) || {};
+  const ENC = ['ACTIVE'], APAG = ['PAUSED', 'CAMPAIGN_PAUSED', 'ADSET_PAUSED'];
+  // Interruptor como el de Meta: azul = encendida (gasta), gris = apagada. Rechazada o en revisión: no se puede tocar.
+  const sw = (nivel, id, estado, chico, gasto, cuenta, nombre) => {
+    const on = ENC.includes(estado), puede = esProg && (on || APAG.includes(estado));
+    return `<button class="sw ${chico ? 'chico' : ''} ${on ? 'on' : ''}" ${puede ? '' : 'disabled'} data-k="a-sw" data-nivel="${nivel}" data-id="${esc(id)}" data-v="${on ? 'PAUSED' : 'ACTIVE'}"
+      data-gasto="${esc(gasto || '')}" data-cuenta="${esc(cuenta || '')}" data-nombre="${esc(nombre || '')}" title="${on ? 'Encendida: toca para apagar' : puede ? 'Apagada: toca para encender (empieza a gastar)' : 'No se puede cambiar desde aquí'}"></button>`;
+  };
+  const presu = x => x.presupuesto_diario ? din(x.presupuesto_diario) + ' al día' : x.presupuesto_total ? din(x.presupuesto_total) + ' en total' : '';
+  const linea = (estado, x) => ENC.includes(estado) ? 'Publicándose' + (presu(x) ? ' · gasta hasta ' + presu(x) : '') : APAG.includes(estado) ? 'Apagada · no gasta' : estado === 'DISAPPROVED' ? 'Rechazada por Meta · revisa el anuncio' : estado === 'WITH_ISSUES' ? 'Con problemas · revisa en Meta' : estado === 'PENDING_REVIEW' ? 'En revisión de Meta' : '';
   const filas = ADS.campanas.map(c => {
-    const abierta = abiertasAds.has(c.campana_id), [cl, tx] = estadoAds(c.estado);
+    const abierta = abiertasAds.has(c.campana_id), [cl, tx] = estadoAds(c.estado), cta = cuentaDe(c.cuenta);
     const res = c.mensajes + c.clientes, costo = res ? din(c.gasto / res) : '—';
-    let h = `<tr class="rd-camp"><td><button class="btn-mini" data-k="a-abrir" data-id="${esc(c.campana_id)}" style="min-width:26px">${abierta ? '▾' : '▸'}</button> <b>📁 ${esc(c.nombre)}</b></td>
+    let h = `<tr class="rd-camp"><td>${sw('campana', c.campana_id, c.estado, false, presu(c), cta.nombre, c.nombre)}</td>
+      <td><button class="btn-mini" data-k="a-abrir" data-id="${esc(c.campana_id)}" style="min-width:26px">${abierta ? '▾' : '▸'}</button> <b>📁 ${esc(c.nombre)}</b><br><small style="color:var(--suave);margin-left:34px">${esc(linea(c.estado, c))}</small></td>
       <td><small>${esc(OBJ_NOMBRE[c.objetivo] || c.objetivo || '')}</small></td><td><span class="chip ${cl}">${tx}</span></td>
       <td class="n">${c.presupuesto_diario ? din(c.presupuesto_diario) + '/día' : c.presupuesto_total ? din(c.presupuesto_total) + ' total' : '—'}</td><td class="n">${din(c.gasto)}</td>
       <td class="n">${c.mensajes ? c.mensajes + ' mens.' : ''}${c.mensajes && c.clientes ? ' · ' : ''}${c.clientes ? c.clientes + ' clientes' : ''}${!res ? '—' : ''}</td><td class="n">${costo}</td>
-      <td class="acciones">${boton('campana', c.campana_id, c.estado)}<a class="btn-mini" style="text-decoration:none" target="_blank" rel="noopener" href="https://adsmanager.facebook.com/adsmanager/manage/campaigns?act=${esc(actDe(c.cuenta))}&selected_campaign_ids=${esc(c.campana_id)}">Ver en Meta</a></td></tr>`;
+      <td class="acciones"><a class="btn-mini" style="text-decoration:none" target="_blank" rel="noopener" href="https://adsmanager.facebook.com/adsmanager/manage/campaigns?act=${esc(cta.cuenta_id || '')}&selected_campaign_ids=${esc(c.campana_id)}">Ver en Meta</a></td></tr>`;
     if (abierta) for (const j of ADS.conjuntos.filter(x => x.campana_id === c.campana_id)) {
       const [cj, tj] = estadoAds(j.estado);
-      h += `<tr><td style="padding-left:34px">🎯 ${esc(j.nombre)}</td><td><small style="color:var(--suave)">Conjunto</small></td><td><span class="chip ${cj}">${tj}</span></td>
-        <td class="n">${j.presupuesto_diario ? din(j.presupuesto_diario) + '/día' : j.presupuesto_total ? din(j.presupuesto_total) + ' total' : ''}</td><td></td><td></td><td></td><td class="acciones">${boton('conjunto', j.conjunto_id, j.estado)}</td></tr>`;
+      h += `<tr><td style="padding-left:16px">${sw('conjunto', j.conjunto_id, j.estado, true, presu(j) || presu(c), cta.nombre, j.nombre)}</td><td style="padding-left:34px">🎯 ${esc(j.nombre)}<br><small style="color:var(--suave)">Conjunto de anuncios</small></td><td></td><td><span class="chip ${cj}">${tj}</span></td>
+        <td class="n">${j.presupuesto_diario ? din(j.presupuesto_diario) + '/día' : j.presupuesto_total ? din(j.presupuesto_total) + ' total' : ''}</td><td></td><td></td><td></td><td></td></tr>`;
       for (const a of ADS.anuncios.filter(x => x.conjunto_id === j.conjunto_id)) {
         const [ca, ta] = estadoAds(a.estado);
-        h += `<tr><td style="padding-left:62px">🖼 ${esc(a.nombre)}</td><td><small style="color:var(--suave)">Anuncio</small></td><td><span class="chip ${ca}">${ta}</span></td><td></td><td></td><td></td><td></td><td class="acciones">${boton('anuncio', a.anuncio_id, a.estado)}</td></tr>`;
+        h += `<tr><td style="padding-left:16px">${sw('anuncio', a.anuncio_id, a.estado, true, presu(j) || presu(c), cta.nombre, a.nombre)}</td><td style="padding-left:62px">🖼 ${esc(a.nombre)}<br><small style="color:var(--suave)">Anuncio</small></td><td></td><td><span class="chip ${ca}">${ta}</span></td><td></td><td></td><td></td><td></td><td></td></tr>`;
       }
     }
     return h;
   }).join('');
   return `<div class="caja"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">Campañas</h2>
       <div class="acciones">${esProg && ADS.cuentas.length ? '<button class="btn-sec" data-k="a-revisar">↻ Leer ahora</button><button class="btn" data-k="a-crear">➕ Nueva campaña</button>' : ''}</div></div>
-    ${ADS.cuentas.length ? `<table style="margin-top:8px"><thead><tr><th>Nombre</th><th>Objetivo</th><th>Estado</th><th class="n">Presupuesto</th><th class="n">Gasto 7 d</th><th class="n">Resultados</th><th class="n">Costo por resultado</th><th></th></tr></thead>
-      <tbody>${filas || '<tr><td colspan="8" class="vacio">Esta cuenta todavía no tiene campañas. Pulsa «➕ Nueva campaña».</td></tr>'}</tbody></table>
-      <p class="sub">Toca ▸ para abrir la campaña: campaña ▸ conjunto de anuncios ▸ anuncios, como en Meta. «Activar» empieza a gastar dinero.</p>`
+    ${ADS.cuentas.length ? `<table style="margin-top:8px"><thead><tr><th style="width:56px">Activa</th><th>Nombre</th><th>Objetivo</th><th>Estado</th><th class="n">Presupuesto</th><th class="n">Gasto 7 d</th><th class="n">Resultados</th><th class="n">Costo por resultado</th><th></th></tr></thead>
+      <tbody>${filas || '<tr><td colspan="9" class="vacio">Esta cuenta todavía no tiene campañas. Pulsa «➕ Nueva campaña».</td></tr>'}</tbody></table>
+      <p class="sub">Interruptor azul = encendida (se publica y gasta). Gris = apagada (no gasta). Al encender se pide confirmar; apagar es inmediato. Toca ▸ para ver conjuntos y anuncios.</p>`
       : '<div class="vacio" style="margin-top:8px">Primero conecta la cuenta publicitaria en la pestaña <b>⚙️ Conexiones</b>.</div>'}</div>${htmlAdsCreados()}`;
 }
 function htmlAdsCreados() {
@@ -3374,6 +3386,20 @@ document.addEventListener('click', async ev => {
   if (accion === 'ads-tab') { adsTab = t.dataset.v; try { localStorage.setItem('adsTab', adsTab); } catch (e) {} return pintar(); }
   if (accion === 'a-abrir') { abiertasAds.has(id) ? abiertasAds.delete(id) : abiertasAds.add(id); return pintar(); }
   if (accion === 'a-form-nuevo') { await formCampana(); if (W) { W.objetivo = 'clientes'; W.paso = 4; W.form.modo = 'nuevo'; W.soloForm = true; pintarW(); } return; }
+  if (accion === 'a-sw') {
+    const nivel = { campana: 'la campaña', conjunto: 'el conjunto', anuncio: 'el anuncio' }[t.dataset.nivel] || '';
+    const cambiar = async () => {
+      t.disabled = true; t.classList.toggle('on');
+      const r = await api('/api/oficina/meta/anuncios/estado', { empresa_id: Number(kEmpresa), nivel: t.dataset.nivel, id, estado: t.dataset.v });
+      if (!r.ok) { aviso(r.data.error || 'Meta no lo aceptó.'); await cargarMeta(kEmpresa); return pintar(); }
+      aviso(t.dataset.v === 'ACTIVE' ? 'Encendida en Meta: ya se está publicando.' : 'Apagada en Meta: ya no gasta.'); await cargarMeta(kEmpresa); return pintar();
+    };
+    if (t.dataset.v !== 'ACTIVE') return cambiar();
+    abrirModal(`<h2>¿Encender ${nivel} «${esc(t.dataset.nombre)}»?</h2><p style="font-size:14px;line-height:1.6">Empieza a publicarse y a <b>gastar${t.dataset.gasto ? ' hasta ' + esc(t.dataset.gasto) : ''}</b>${t.dataset.cuenta ? ' de la cuenta «' + esc(t.dataset.cuenta) + '»' : ''}.</p>
+      <div class="pie"><button class="btn-sec" data-cerrar-modal>Cancelar</button><button class="btn" id="swSi">Encender</button></div>`);
+    document.getElementById('swSi').onclick = () => { cerrarModal(); cambiar(); };
+    return;
+  }
   if (accion === 'a-estado') {
     if (t.dataset.v === 'ACTIVE' && !confirm('Al activarla empieza a mostrarse y a GASTAR dinero de la cuenta publicitaria. ¿Activar?')) return;
     const r = await api('/api/oficina/meta/anuncios/estado', { empresa_id: Number(kEmpresa), nivel: t.dataset.nivel, id, estado: t.dataset.v });
