@@ -9,6 +9,7 @@ const crypto = require('crypto');
 const crearConocimiento = require('./conocimiento');
 const crearRedes = require('./redes');
 const crearMetaSocial = require('./meta-social');
+const crearMetaAnuncios = require('./meta-anuncios');
 const crearProyectos = require('./proyectos');
 const caja = require('./caja');
 const crearApps = require('./apps');
@@ -103,6 +104,8 @@ module.exports = function crearOficina({ client, config, registrar, central }) {
   const redes = crearRedes({ client, registrar, central, conocimiento });
   // Facebook e Instagram de cada empresa: comentarios automáticos con la IA y reporte de me gusta.
   const metaSocial = crearMetaSocial({ client, config, registrar, A: activo ? A : null, conocimiento });
+  // Anuncios de Meta de cada empresa: conexión con la cuenta publicitaria y reporte (lee cada hora).
+  const metaAnuncios = crearMetaAnuncios({ client, registrar, A: activo ? A : null, social: metaSocial.interno });
   // Gastos de creación de cada sistema y reparto entre socios (aparte de los gastos del negocio).
   const proyectos = crearProyectos({ client });
   // Apps instalables (PWA) para probar y publicar desde la Oficina.
@@ -114,6 +117,7 @@ module.exports = function crearOficina({ client, config, registrar, central }) {
     await conocimiento.preparar();
     await redes.preparar();
     await metaSocial.preparar();
+    await metaAnuncios.preparar();
     await proyectos.preparar();
     await apps.preparar();
     await client.query(`CREATE TABLE IF NOT EXISTS oficina_apis (
@@ -1191,6 +1195,9 @@ module.exports = function crearOficina({ client, config, registrar, central }) {
 
       if (url === '/api/oficina/redes' || url.startsWith('/api/oficina/redes/')) {
         return await redes.manejarOficina(req, res, url, u, { json, leerCuerpo });
+      }
+      if (url === '/api/oficina/meta/anuncios' || url.startsWith('/api/oficina/meta/anuncios/')) {
+        return await metaAnuncios.manejarOficina(req, res, url, u, { json, leerCuerpo });
       }
       if (url === '/api/oficina/meta' || url.startsWith('/api/oficina/meta/')) {
         return await metaSocial.manejarOficina(req, res, url, u, { json, leerCuerpo });

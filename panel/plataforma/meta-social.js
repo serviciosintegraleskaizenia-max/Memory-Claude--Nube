@@ -219,6 +219,7 @@ module.exports = function crearMetaSocial({ client, config, registrar, A, conoci
     return atendidos;
   }
 
+  const ganchos = {};
   let revisando = false;
   async function revisarTodo(empresaId) {
     if (revisando) return { ocupado: true };
@@ -242,7 +243,7 @@ module.exports = function crearMetaSocial({ client, config, registrar, A, conoci
     const q = new URL(req.url, 'http://x').searchParams;
     const d = leerFirma(q.get('state'));
     const volverA = msg => {
-      const destino = '/oficina?ir=redes&meta=' + encodeURIComponent(msg) + (d ? '&empresa=' + Number(d.e) : '');
+      const destino = '/oficina?ir=redes&' + (d && d.k === 'anuncios' ? 'anuncios' : 'meta') + '=' + encodeURIComponent(msg) + (d ? '&empresa=' + Number(d.e) : '');
       const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${destino.replace(/"/g, '&quot;')}"><title>Volviendo a Oficina…</title></head>` +
         `<body style="font-family:system-ui,sans-serif;padding:40px;color:#334155">Volviendo a Oficina… <a href="${destino.replace(/"/g, '&quot;')}">Si no pasa nada, haz clic aquí</a>.</body></html>`;
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
@@ -254,6 +255,12 @@ module.exports = function crearMetaSocial({ client, config, registrar, A, conoci
       const appId = await ajuste('app_id'), secreto = await A.secretoAppMeta();
       const corto = await graph('GET', 'oauth/access_token', { client_id: appId, client_secret: secreto, redirect_uri: await direccionVuelta(req), code: q.get('code') });
       const largo = await graph('GET', 'oauth/access_token', { grant_type: 'fb_exchange_token', client_id: appId, client_secret: secreto, fb_exchange_token: corto.access_token });
+      // «Conectar anuncios» (meta-anuncios.js) usa esta misma vuelta: guarda el token de usuario y sus cuentas publicitarias.
+      if (d.k === 'anuncios') {
+        if (!ganchos.anuncios) return volverA('error:El módulo de anuncios no está disponible.');
+        const n = await ganchos.anuncios({ empresa: Number(d.e), usuario: String(d.u), token: largo.access_token || corto.access_token, vence_seg: Number(largo.expires_in) || 0 });
+        return volverA(n ? 'anuncios' : 'error:Facebook no devolvió ninguna cuenta publicitaria. Revisa que tengas acceso a la cuenta y que la hayas marcado al conectar.');
+      }
       const paginas = await graph('GET', 'me/accounts', { fields: 'id,name,access_token,instagram_business_account{id,username}', limit: 100 }, largo.access_token || corto.access_token);
       const lista = (paginas.data || []).map(p => ({ id: p.id, nombre: p.name, token: p.access_token,
         instagram: p.instagram_business_account ? { id: p.instagram_business_account.id, usuario: p.instagram_business_account.username || '' } : null }));
@@ -337,5 +344,7 @@ module.exports = function crearMetaSocial({ client, config, registrar, A, conoci
     }
   }
 
-  return { activo, preparar, manejarOficina, vuelta, revisarTodo, _probar: { pideAlgo, firmar, leerFirma } };
+  // Para meta-anuncios.js: mismas llamadas a Meta, misma firma y misma dirección de vuelta (ya registrada en Meta).
+  const interno = { graph, firmar, ajuste, direccionVuelta, VERSION, DIALOGO, alVolverAnuncios: f => { ganchos.anuncios = f; } };
+  return { activo, preparar, manejarOficina, vuelta, revisarTodo, interno, _probar: { pideAlgo, firmar, leerFirma } };
 };

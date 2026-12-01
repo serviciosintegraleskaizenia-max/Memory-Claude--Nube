@@ -335,3 +335,8 @@ Decisiones del dueño (checklist): lista de empresas por usuario; ocultar APIs/A
 
 ## RECORDATORIO PENDIENTE (30 nov)
 Cuando termine todo lo de Meta y WhatsApp, recordarle al dueño: **chat de las páginas web** (Chatwoot Website) y **TikTok**. Detalle en memoria/PLAN-REDES-SOMOS-VIAJES.md.
+
+## 1 dic · Anuncios de Meta, parte 1 (conexión y reporte) · Instagram en Chatwoot en pausa
+- **Instagram (paso 4c) en pausa:** la app Zentralia WB ya no muestra la configuración con inicio de sesión de Instagram (solo «unificado» y Facebook), así que los `instagram_business_*` no se pueden probar. Zentralia no los necesita (mensajes por la página, comentarios por el módulo de Oficina). Se confirma con las capturas de Revisión → Tests (paso 3). Chatwoot, en su código, pide solo instagram_business_basic + manage_messages.
+- **Super Admin de Chatwoot:** el dueño no tiene acceso. Chatwoot corre en Docker en el servidor (`chatwoot-rails-1`…). Se le dio el comando para volverse superadministrador desde el servidor.
+- **Anuncios:** el dueño eligió las cuatro partes, de verdad, empezando por el reporte; solo cuenta Marketing Kaizen; sin gastar (en pausa); en Oficina por empresa. Programada la parte 1: `panel/plataforma/meta-anuncios.js` (+ cambios pequeños en meta-social.js para compartir la vuelta de Facebook, oficina.js y oficina.html). Detalle en CHECKLIST-META.md paso 5.

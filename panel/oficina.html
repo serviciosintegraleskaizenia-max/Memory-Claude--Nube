@@ -453,7 +453,8 @@ let kEmpresa = '';
 let kChat = [];               // chat de prueba: [{ rol: 'cliente'|'asistente', texto, info }]
 let kChatSede = '';
 let R = null;                 // conector con Chatwoot: estado
-let META = null;              // Facebook e Instagram: cuentas conectadas, comentarios automáticos y reporte
+let META = null;
+let ADS = null;               // Anuncios de Meta: cuentas publicitarias y reporte              // Facebook e Instagram: cuentas conectadas, comentarios automáticos y reporte
 let rProbe = null;            // bandejas y equipos leídos de Chatwoot
 let P = null;                 // gastos de creación de cada sistema, reparto entre socios y recargas de OpenRouter
 let gastosTab = 'negocio';    // Gastos: 'negocio' (lo de siempre) o 'creacion' (Christian y socio)
@@ -2461,6 +2462,8 @@ async function cargarDiagnostico(dias) {
 async function cargarMeta(empresaId) {
   const r = await api('/api/oficina/meta?empresa=' + encodeURIComponent(empresaId));
   META = r.ok ? r.data : { error: r.data.error || 'No se pudo cargar Facebook e Instagram.' };
+  const ra = await api('/api/oficina/meta/anuncios?empresa=' + encodeURIComponent(empresaId));
+  ADS = ra.ok ? ra.data : { error: ra.data.error || 'No se pudieron cargar los anuncios.' };
 }
 function htmlMeta() {
   if (!META) return '';
@@ -2522,11 +2525,68 @@ function formElegirMeta() {
   };
 }
 
+/* ---------- Anuncios de Meta: conexión con la cuenta publicitaria y reporte (lee cada hora, no gasta nada) ---------- */
+function htmlAnuncios() {
+  if (!ADS) return '';
+  if (ADS.error) return `<div class="caja"><h2>📢 Anuncios de Meta</h2><div class="vacio">${esc(ADS.error)}</div></div>`;
+  const esProg = !YO || YO.grupo === 'Programador', con = ADS.conexion, m = ADS.moneda || 'US$';
+  const din = v => v === null || v === undefined ? '—' : dinero(Math.round(Number(v) * 100) / 100, m);
+  const cmp = (x, y) => !y ? '' : x === y ? '= igual' : `<span style="color:${x > y ? 'var(--verde,#16a34a)' : 'var(--rojo)'}">${x > y ? '▲' : '▼'} ${Math.abs(Math.round((x - y) / y * 100))} %</span>`;
+  const s = ADS.semana, a = ADS.anterior, ll = ADS.llamadas;
+  const botones = esProg ? `${ADS.cuentas.length ? '<button class="btn-sec" data-k="a-revisar">↻ Leer ahora</button>' : ''}<button class="btn" data-k="a-conectar">${con && con.conectado ? 'Volver a conectar' : 'Conectar anuncios'}</button>` : '';
+  let aviso2 = '';
+  if (con && con.error) aviso2 = `<div class="vacio" style="margin-top:8px;color:var(--rojo)">⚠️ ${esc(con.error)}</div>`;
+  else if (con && con.dias_restantes !== null && con.dias_restantes <= 10) aviso2 = `<div class="vacio" style="margin-top:8px">⏳ El permiso de Facebook vence en ${Math.max(0, con.dias_restantes)} día(s). Presiona «Volver a conectar» antes de esa fecha.</div>`;
+  const cuentas = ADS.cuentas.map(c => `<tr><td><b>${esc(c.nombre)}</b><br><small style="color:var(--suave)">act_${esc(c.cuenta_id)} · ${esc(c.moneda)}</small></td>
+      <td><span class="chip ${c.estado === 1 ? 'ok' : 'ojo'}">${esc(c.estado_texto)}</span></td>
+      <td>${c.error ? `<span class="chip mal" title="${esc(c.error)}">⚠️ ${esc(c.error.slice(0, 60))}</span>` : c.ultimo ? `<small>Leída ${fechaCorta(c.ultimo)} ${new Date(c.ultimo).toLocaleTimeString('es-DO', { hour: '2-digit', minute: '2-digit' })}</small>` : '<small>Sin leer todavía</small>'}</td>
+      <td class="acciones">${esProg ? `<button class="btn-mini" data-k="a-quitar" data-id="${c.id}" style="color:var(--rojo)">Quitar</button>` : ''}</td></tr>`).join('');
+  const estadoCamp = e => ({ ACTIVE: ['ok', 'Activa'], PAUSED: ['gris', 'En pausa'], CAMPAIGN_PAUSED: ['gris', 'En pausa'], ARCHIVED: ['gris', 'Archivada'], DELETED: ['gris', 'Borrada'], IN_PROCESS: ['ojo', 'Procesando'], WITH_ISSUES: ['mal', 'Con problemas'] }[e] || ['gris', e || '—']);
+  const camps = ADS.campanas.map(c => { const [cl, tx] = estadoCamp(c.estado); return `<tr><td class="envolver" style="max-width:260px"><b>${esc(c.nombre)}</b><br><small style="color:var(--suave)">${esc(c.objetivo || '')}${c.presupuesto_diario ? ' · ' + din(c.presupuesto_diario) + ' al día' : c.presupuesto_total ? ' · ' + din(c.presupuesto_total) + ' en total' : ''}</small></td>
+      <td><span class="chip ${cl}">${esc(tx)}</span></td><td class="n">${din(c.gasto)}</td><td class="n">${c.clics}</td><td class="n">${c.mensajes}</td><td class="n">${c.clientes}</td></tr>`; }).join('');
+  const barra = Math.min(100, Math.round(ll.ok / ll.meta * 100));
+  return `<div class="caja"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h2 style="margin:0">📢 Anuncios de Meta · reporte</h2>
+      <div class="acciones">${botones}</div></div>
+    ${!con || !con.conectado ? `<div class="vacio" style="margin-top:8px">${esProg ? 'Todavía no hay cuenta publicitaria conectada. Presiona «Conectar anuncios», entra con tu Facebook y marca la cuenta publicitaria de esta empresa. Zentralia solo <b>lee</b>: no crea anuncios ni gasta dinero.' : 'Kaizen todavía no conectó la cuenta publicitaria de esta empresa.'}</div>` : ''}
+    ${aviso2}
+    ${ADS.por_elegir && esProg ? `<div class="vacio" style="margin-top:8px">Facebook ya devolvió las cuentas publicitarias. <button class="btn-mini p" data-k="a-elegir">Elegir cuáles son de esta empresa</button></div>` : ''}
+    ${cuentas ? `<table style="margin-top:10px"><thead><tr><th>Cuenta publicitaria</th><th>Estado en Meta</th><th>Lectura</th><th></th></tr></thead><tbody>${cuentas}</tbody></table>
+      <p class="sub">Se lee de Meta cada hora (campañas, gasto, alcance, clics, mensajes y clientes potenciales). Solo lectura: no se cambia nada en la cuenta.</p>
+      <div class="kpis" style="margin-top:10px">
+        <div class="kpi"><div class="e">Gasto · 7 días</div><div class="n">${din(s.gasto)}</div><div class="d">${cmp(s.gasto, a.gasto)} vs. 7 días anteriores (${din(a.gasto)})</div></div>
+        <div class="kpi"><div class="e">Mensajes recibidos</div><div class="n">${s.mensajes}</div><div class="d">${cmp(s.mensajes, a.mensajes)} · costo por mensaje ${din(s.costo_mensaje)}</div></div>
+        <div class="kpi"><div class="e">Clientes potenciales</div><div class="n">${s.clientes}</div><div class="d">${cmp(s.clientes, a.clientes)} · costo por cliente ${din(s.costo_cliente)}</div></div>
+        <div class="kpi"><div class="e">Alcance · clics</div><div class="n">${Number(s.alcance).toLocaleString('es-DO')}</div><div class="d">${s.clics} clics · ${Number(s.impresiones).toLocaleString('es-DO')} impresiones</div></div>
+      </div>
+      <h3 style="margin-top:12px">Campañas · últimos 7 días</h3>
+      <table><thead><tr><th>Campaña</th><th>Estado</th><th class="n">Gasto</th><th class="n">Clics</th><th class="n">Mensajes</th><th class="n">Clientes</th></tr></thead><tbody>${camps || '<tr><td colspan="6" class="vacio">Esta cuenta no tiene campañas.</td></tr>'}</tbody></table>
+      <h3 style="margin-top:12px">Reporte semanal</h3>
+      <pre id="aTexto" style="white-space:pre-wrap;background:var(--fondo2,rgba(148,163,184,.08));padding:10px;border-radius:8px;font-family:inherit;font-size:.9em">${esc(ADS.texto_semanal)}</pre>
+      <button class="btn-mini" data-k="a-copiar">Copiar reporte</button>` : ''}
+    <div style="margin-top:12px"><small style="color:var(--suave)">Llamadas a la API de anuncios en los últimos 15 días (Meta pide ${ll.meta} con 85 % de éxito para el acceso avanzado): <b>${ll.ok}</b> bien${ll.error ? ` · ${ll.error} con error` : ''}${ll.exito !== null ? ` · éxito ${ll.exito} %` : ''}</small>
+      <div style="height:6px;background:var(--fondo2,rgba(148,163,184,.2));border-radius:4px;margin-top:4px"><div style="height:6px;width:${barra}%;background:${ll.exito !== null && ll.exito < 85 ? 'var(--rojo)' : 'var(--verde,#16a34a)'};border-radius:4px"></div></div></div>
+  </div>`;
+}
+function formElegirAnuncios() {
+  const lista = (ADS && ADS.por_elegir) || [];
+  if (!lista.length) return aviso('No hay cuentas para elegir. Vuelve a presionar «Conectar anuncios».');
+  abrirModal(`<h2>¿Qué cuentas publicitarias son de ${esc((K.empresa || {}).nombre || 'esta empresa')}?</h2>
+    <p class="sub">Marca solo las de esta empresa. Zentralia solo lee sus números: no crea anuncios ni gasta dinero.</p>
+    ${lista.map(c => `<label style="display:flex;gap:8px;align-items:center;padding:6px 0"><input type="checkbox" class="aElegir" value="${esc(c.id)}"> <b>${esc(c.nombre)}</b> <small style="color:var(--suave)">act_${esc(c.id)} · ${esc(c.moneda)}${c.estado !== 1 ? ' · no activa' : ''}</small></label>`).join('')}
+    ${pieModal(false)}`);
+  document.getElementById('fGuardar').onclick = async () => {
+    const ids = [...document.querySelectorAll('.aElegir:checked')].map(x => x.value);
+    const r = await api('/api/oficina/meta/anuncios/elegir', { empresa_id: Number(kEmpresa), ids });
+    if (!r.ok) { document.getElementById('errForm').textContent = r.data.error || 'No se pudo guardar.'; return; }
+    cerrarModal(); await cargarMeta(kEmpresa); pintar(); aviso(`Listo: ${r.data.conectadas} cuenta(s) conectada(s). En un momento aparecen sus números.`);
+  };
+}
+
 function vRedes() {
   if (!K || !K.empresa) return cabecera('📲 Redes sociales', '') + '<div class="vacio">Cargando…</div>';
   const e = K.empresa;
   const selEmp = selectorEmpresaK();
-  if (!R || !R.tieneToken || !R.cuenta) return cabecera('📲 Redes sociales', 'Facebook, Instagram, WhatsApp y página web de ' + esc(e.nombre), selEmp) + htmlMeta() +
+  if (!R || !R.tieneToken || !R.cuenta) return cabecera('📲 Redes sociales', 'Facebook, Instagram, WhatsApp y página web de ' + esc(e.nombre), selEmp) + htmlMeta() + htmlAnuncios() +
     `<div class="caja"><div class="vacio">Primero conecta Chatwoot en <a href="#" data-ir="conocimiento" data-k-tab-ir="config">📚 Base del asistente → ⚙️ Configuración</a>.</div></div>`;
   const bandejas = bandejasRedes();
   const sedes = e.sedes.length ? e.sedes : [''];
@@ -2551,7 +2611,7 @@ function vRedes() {
   const tarjetasSede = Object.entries(R.porSede || {}).map(([sd, x]) => `<div class="kpi" style="border-left-color:${x.acierto === null ? '#94a3b8' : x.acierto >= 90 ? 'var(--verde)' : x.acierto >= 70 ? 'var(--ambar)' : 'var(--rojo)'}">
       <div class="e">${esc(sd)} · acierto</div><div class="n">${x.acierto === null ? '—' : x.acierto + '%'}</div><div class="d">${x.medidas} medidas · ${x.total} sugerencias (30 días)</div></div>`).join('');
   const estado = R.revision ? (R.revision.error ? `<span class="chip mal">⛔ Chatwoot no responde: ${esc(R.revision.error)}</span>` : `<span class="chip ok">🔄 Revisando Chatwoot cada 5 s</span>`) : '<span class="chip gris">⏸ Todas las redes apagadas</span>';
-  return cabecera('📲 Redes sociales', 'Cada red de cada sede: si está conectada, qué hace el asistente y cómo le va · ' + estado, selEmp + `<button class="btn-sec" data-k="r-probar">↻ Actualizar</button>`) + htmlMeta() +
+  return cabecera('📲 Redes sociales', 'Cada red de cada sede: si está conectada, qué hace el asistente y cómo le va · ' + estado, selEmp + `<button class="btn-sec" data-k="r-probar">↻ Actualizar</button>`) + htmlMeta() + htmlAnuncios() +
     `${tarjetasSede ? `<div class="kpis">${tarjetasSede}</div>` : ''}
     <div class="rd-rejilla" style="grid-template-columns:repeat(${sedes.length},minmax(0,1fr))">
       ${sedes.map(sd => `<div><h3 class="rd-sede">${sd ? '📍 ' + esc(sd) : 'Sin sede'}</h3>${CANALES.map(c => tarjeta(c, sd)).join('')}</div>`).join('')}
@@ -2838,6 +2898,20 @@ document.addEventListener('click', async ev => {
   if (accion === 'r-guardar') { const g = await guardarRedes(); if (!g.ok) return aviso(g.data.error || 'Error'); await cargarConocimiento(); if (R.tieneToken && R.cuenta) await probarRedes(); return pintar(); }
   if (accion === 'r-probar') { await probarRedes(); return pintar(); }
   if (accion === 'm-ajustes') return formAjustesMeta();
+  if (accion === 'a-elegir') return formElegirAnuncios();
+  if (accion === 'a-conectar') {
+    const r = await api('/api/oficina/meta/anuncios/conectar?empresa=' + encodeURIComponent(kEmpresa));
+    if (!r.ok) return aviso(r.data.error || 'No se pudo conectar.');
+    location.href = r.data.url; return;
+  }
+  if (accion === 'a-revisar') { const r = await api('/api/oficina/meta/anuncios/revisar', { empresa_id: Number(kEmpresa) }); aviso(r.ok ? (r.data.ocupado ? 'Ya se está leyendo, espera un momento.' : `Leídas: ${r.data.revisadas} cuenta(s).`) : (r.data.error || 'Error')); await cargarMeta(kEmpresa); return pintar(); }
+  if (accion === 'a-copiar') { try { await navigator.clipboard.writeText(document.getElementById('aTexto').textContent); aviso('Reporte copiado.'); } catch (e) { aviso('No se pudo copiar.'); } return; }
+  if (accion === 'a-quitar') {
+    if (!confirm('¿Quitar esta cuenta publicitaria? Se deja de leer y se borran sus números guardados (en Meta no cambia nada).')) return;
+    const r = await api('/api/oficina/meta/anuncios/cuenta', { empresa_id: Number(kEmpresa), id: Number(id), quitar: true });
+    if (!r.ok) return aviso(r.data.error || 'Error');
+    await cargarMeta(kEmpresa); return pintar();
+  }
   if (accion === 'm-elegir') return formElegirMeta();
   if (accion === 'm-conectar') {
     const r = await api('/api/oficina/meta/conectar?empresa=' + encodeURIComponent(kEmpresa));
@@ -4695,12 +4769,15 @@ document.addEventListener('dragover', e => { if (EDITANDO_ADM && e.target.closes
   try { inicial = localStorage.getItem('oficinaVista') || 'inicio'; } catch (e) {}
   const pedida = new URLSearchParams(location.search).get('ir'); if (pedida) inicial = pedida;
   // Vuelta de «Conectar Facebook e Instagram»: abre Redes de esa empresa y muestra el resultado.
-  const vueltaMeta = new URLSearchParams(location.search).get('meta'), empMeta = new URLSearchParams(location.search).get('empresa');
+  const vueltaAds = new URLSearchParams(location.search).get('anuncios');
+  const vueltaMeta = new URLSearchParams(location.search).get('meta') || (vueltaAds ? 'anuncios:' + vueltaAds : null), empMeta = new URLSearchParams(location.search).get('empresa');
   if (vueltaMeta && empMeta) { kEmpresa = empMeta; try { localStorage.setItem('oficinaEmpresaK', empMeta); } catch (e) {} }
   await ir(['inicio', 'negocios', 'clientes', 'gastos', 'calendario', 'chat', 'enlaces', 'conocimiento', 'redes', 'respaldos', 'empresas', 'herramientas'].includes(inicial) && puedeSec(inicial) ? inicial : primeraSec());
   if (vueltaMeta) {
     history.replaceState(null, '', '/oficina');
     if (vueltaMeta === 'elegir') formElegirMeta();
+    else if (vueltaMeta === 'anuncios:anuncios') formElegirAnuncios();
+    else if (vueltaMeta.startsWith('anuncios:error:')) aviso('Facebook: ' + vueltaMeta.slice(15));
     else if (vueltaMeta.startsWith('error:')) aviso('Facebook: ' + vueltaMeta.slice(6));
   }
   if (puedeSec('chat')) cargarChatContactos();
