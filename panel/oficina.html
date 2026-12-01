@@ -402,6 +402,36 @@
   .wa-chat.oscuro-chat .wa-pie2 .btn { background:#00a884; }
   @media (max-width:800px) { .wa-chat { grid-template-columns:1fr; height:auto; } .wa-lista { max-height:300px; } }
   aside .pie button.tema-switch { all:unset; position:relative; display:block; flex:none; width:58px; height:28px; border-radius:999px; background:rgba(15,23,42,.55); border:1px solid rgba(255,255,255,.3); cursor:pointer; }
+  /* Redes sociales: pestañas, sub-pestañas, resumen y asistente de campañas */
+  .rd-tabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 2px solid var(--borde); margin: 4px 0 14px; }
+  .rd-tab { background: none; border: 2px solid transparent; border-bottom: 0; padding: 8px 13px; font: inherit; font-weight: 600; color: var(--suave); border-radius: 8px 8px 0 0; cursor: pointer; margin-bottom: -2px; }
+  .rd-tab.on { background: var(--tarjeta, #fff); color: #1d4ed8; border-color: var(--borde); border-bottom: 2px solid var(--tarjeta, #fff); }
+  .rd-sub { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .chip-tab { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--borde); background: var(--tarjeta, #fff); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; color: var(--texto); }
+  .chip-tab.on { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+  .rd-2col { display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px; } @media (max-width: 900px) { .rd-2col { grid-template-columns: 1fr; } }
+  .rd-embudo { display: flex; align-items: flex-end; gap: 8px; height: 220px; margin-top: 10px; }
+  .rd-et { flex: 1; text-align: center; } .rd-et b { display: block; font-size: 16px; } .rd-et small { color: var(--suave); font-size: 11px; }
+  .rd-bar { width: 70%; margin: 0 auto 4px; border-radius: 8px 8px 0 0; background: linear-gradient(180deg, #60a5fa, #1d4ed8); }
+  .rd-tarea { padding: 8px 10px; border: 1px solid var(--borde); border-radius: 8px; margin-bottom: 6px; font-size: 13px; }
+  #modal.grande .w-pasos { display: flex; gap: 4px; margin: 8px 0 14px; }
+  .w-paso { flex: 1; text-align: center; font-size: 12px; color: var(--suave); cursor: default; } .w-paso span { display: block; width: 24px; height: 24px; line-height: 24px; border-radius: 50%; margin: 0 auto 3px; background: #e2e8f0; color: #475569; font-weight: 800; }
+  .w-paso.on { color: #1d4ed8; font-weight: 700; } .w-paso.on span { background: #1d4ed8; color: #fff; } .w-paso.hecho { cursor: pointer; } .w-paso.hecho span { background: #16a34a; color: #fff; }
+  .w-lbl { font-size: 12.5px; font-weight: 700; margin: 10px 0 4px; }
+  .w-objs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; } .w-obj { border: 2px solid var(--borde); border-radius: 12px; padding: 12px; cursor: pointer; } .w-obj span { font-size: 24px; } .w-obj b { display: block; margin: 4px 0 2px; } .w-obj small { color: var(--suave); }
+  .w-obj.on { border-color: #1d4ed8; background: rgba(29, 78, 216, .07); }
+  .w-2col { display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; align-items: start; } @media (max-width: 900px) { .w-2col, .w-objs { grid-template-columns: 1fr; } }
+  .w-nota { background: var(--fondo2, rgba(148,163,184,.1)); border-radius: 10px; padding: 12px; font-size: 13px; } .w-grande { font-size: 19px; font-weight: 800; margin: 4px 0; }
+  .seg { display: inline-flex; border: 1px solid var(--borde); border-radius: 8px; overflow: hidden; } .seg button { border: 0; background: none; padding: 6px 11px; font: inherit; font-size: 12.5px; cursor: pointer; color: var(--texto); } .seg button.on { background: #1d4ed8; color: #fff; }
+  .w-tag { display: inline-block; background: rgba(29,78,216,.08); color: #1d4ed8; border: 1px solid rgba(29,78,216,.25); border-radius: 999px; padding: 3px 9px; margin: 2px; font-size: 12px; font-weight: 600; } .w-tag a { color: inherit; text-decoration: none; margin-left: 3px; }
+  .w-lista { position: absolute; left: 0; right: 0; top: 100%; z-index: 1000; background: var(--tarjeta, #fff); border: 1px solid var(--borde); border-radius: 8px; box-shadow: 0 8px 20px rgba(0,0,0,.12); max-height: 260px; overflow: auto; } .w-lista:empty { display: none; }
+  .w-it { padding: 7px 10px; cursor: pointer; font-size: 13px; } .w-it:hover { background: rgba(29,78,216,.07); }
+  .w-opcion { display: block; border: 1px solid var(--borde); border-radius: 8px; padding: 8px 10px; margin-top: 6px; cursor: pointer; font-size: 13px; } .w-opcion.on { border-color: #1d4ed8; background: rgba(29,78,216,.07); }
+  .w-vista { border: 1px solid var(--borde); border-radius: 12px; overflow: hidden; max-width: 360px; margin-top: 8px; background: #fff; color: #0f172a; font-size: 13px; }
+  .w-vcab { display: flex; gap: 8px; align-items: center; padding: 9px; } .w-av { width: 32px; height: 32px; border-radius: 50%; background: #0f2747; } .w-vtxt { padding: 0 10px 8px; white-space: pre-wrap; }
+  .w-vista.ig .w-vtxt { padding: 8px 10px; } .w-vpie { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 10px; background: #f1f5f9; } .w-vbtn { background: #e2e8f0; border-radius: 6px; padding: 6px 9px; font-weight: 700; white-space: nowrap; }
+  #wBuscaLugar, #wBuscaInt, #wIdea { width: 100%; box-sizing: border-box; }
+  .w-resumen td { padding: 6px 4px; border-bottom: 1px solid var(--borde); vertical-align: top; }
 </style>
 </head>
 <body>
@@ -2529,52 +2559,6 @@ function formElegirMeta() {
 // Fecha de un momento (timestamp) (fechaCorta corta el texto y de noche mostraría el día UTC).
 // Cada persona ve las fechas con la hora de SU computadora (el dueño en Perú, el socio en Rep. Dominicana).
 const fechaZ = f => f ? new Date(f).toLocaleDateString('es-DO', { day: 'numeric', month: 'short' }) : '—';
-function htmlAnuncios() {
-  if (!ADS) return '';
-  if (ADS.error) return `<div class="caja"><h2>📢 Anuncios de Meta</h2><div class="vacio">${esc(ADS.error)}</div></div>`;
-  const esProg = !YO || YO.grupo === 'Programador', con = ADS.conexion, m = ADS.moneda || 'US$';
-  const din = v => v === null || v === undefined ? '—' : dinero(Math.round(Number(v) * 100) / 100, m);
-  const cmp = (x, y) => !y ? '' : x === y ? '= igual' : `<span style="color:${x > y ? 'var(--verde,#16a34a)' : 'var(--rojo)'}">${x > y ? '▲' : '▼'} ${Math.abs(Math.round((x - y) / y * 100))} %</span>`;
-  const s = ADS.semana, a = ADS.anterior, ll = ADS.llamadas;
-  const botones = esProg ? `${ADS.cuentas.length ? '<button class="btn-sec" data-k="a-revisar">↻ Leer ahora</button><button class="btn-sec" data-k="a-crear">➕ Crear anuncio (en pausa)</button>' : ''}<button class="btn" data-k="a-conectar">${con && con.conectado ? 'Volver a conectar' : 'Conectar anuncios'}</button>` : '';
-  let aviso2 = '';
-  if (con && con.error) aviso2 = `<div class="vacio" style="margin-top:8px;color:var(--rojo)">⚠️ ${esc(con.error)}</div>`;
-  else if (con && con.dias_restantes !== null && con.dias_restantes <= 10) aviso2 = `<div class="vacio" style="margin-top:8px">⏳ El permiso de Facebook vence en ${Math.max(0, con.dias_restantes)} día(s). Presiona «Volver a conectar» antes de esa fecha.</div>`;
-  const cuentas = ADS.cuentas.map(c => `<tr><td><b>${esc(c.nombre)}</b><br><small style="color:var(--suave)">act_${esc(c.cuenta_id)} · ${esc(c.moneda)}</small></td>
-      <td><span class="chip ${c.estado === 1 ? 'ok' : 'ojo'}">${esc(c.estado_texto)}</span></td>
-      <td>${c.error ? `<span class="chip mal" title="${esc(c.error)}">⚠️ ${esc(c.error.slice(0, 60))}</span>` : c.ultimo ? `<small>Leída ${fechaZ(c.ultimo)} ${new Date(c.ultimo).toLocaleTimeString('es-DO', { hour: '2-digit', minute: '2-digit' })}</small>` : '<small>Sin leer todavía</small>'}</td>
-      <td class="acciones">${esProg ? `<button class="btn-mini" data-k="a-quitar" data-id="${c.id}" style="color:var(--rojo)">Quitar</button>` : ''}</td></tr>`).join('');
-  const estadoCamp = e => ({ ACTIVE: ['ok', 'Activa'], PAUSED: ['gris', 'En pausa'], CAMPAIGN_PAUSED: ['gris', 'En pausa'], ARCHIVED: ['gris', 'Archivada'], DELETED: ['gris', 'Borrada'], IN_PROCESS: ['ojo', 'Procesando'], WITH_ISSUES: ['mal', 'Con problemas'] }[e] || ['gris', e || '—']);
-  const camps = ADS.campanas.map(c => { const [cl, tx] = estadoCamp(c.estado); return `<tr><td class="envolver" style="max-width:260px"><b>${esc(c.nombre)}</b><br><small style="color:var(--suave)">${esc(c.objetivo || '')}${c.presupuesto_diario ? ' · ' + din(c.presupuesto_diario) + ' al día' : c.presupuesto_total ? ' · ' + din(c.presupuesto_total) + ' en total' : ''}</small></td>
-      <td><span class="chip ${cl}">${esc(tx)}</span></td><td class="n">${din(c.gasto)}</td><td class="n">${c.clics}</td><td class="n">${c.mensajes}</td><td class="n">${c.clientes}</td></tr>`; }).join('');
-  const barra = Math.min(100, Math.round(ll.ok / ll.meta * 100));
-  return `<div class="caja"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h2 style="margin:0">📢 Anuncios de Meta · reporte</h2>
-      <div class="acciones">${botones}</div></div>
-    ${!con || !con.conectado ? `<div class="vacio" style="margin-top:8px">${esProg ? 'Todavía no hay cuenta publicitaria conectada. Presiona «Conectar anuncios», entra con tu Facebook y marca la cuenta publicitaria de esta empresa. Zentralia solo <b>lee</b>: no crea anuncios ni gasta dinero.' : 'Kaizen todavía no conectó la cuenta publicitaria de esta empresa.'}</div>` : ''}
-    ${aviso2}
-    ${ADS.por_elegir && esProg ? `<div class="vacio" style="margin-top:8px">Facebook ya devolvió las cuentas publicitarias. <button class="btn-mini p" data-k="a-elegir">Elegir cuáles son de esta empresa</button></div>` : ''}
-    ${cuentas ? `<table style="margin-top:10px"><thead><tr><th>Cuenta publicitaria</th><th>Estado en Meta</th><th>Lectura</th><th></th></tr></thead><tbody>${cuentas}</tbody></table>
-      <p class="sub">Se lee de Meta cada hora (campañas, gasto, alcance, clics, mensajes y clientes potenciales). Solo lectura: no se cambia nada en la cuenta.</p>
-      <div class="kpis" style="margin-top:10px">
-        <div class="kpi"><div class="e">Gasto · 7 días</div><div class="n">${din(s.gasto)}</div><div class="d">${cmp(s.gasto, a.gasto)} vs. 7 días anteriores (${din(a.gasto)})</div></div>
-        <div class="kpi"><div class="e">Mensajes recibidos</div><div class="n">${s.mensajes}</div><div class="d">${cmp(s.mensajes, a.mensajes)} · costo por mensaje ${din(s.costo_mensaje)}</div></div>
-        <div class="kpi"><div class="e">Clientes potenciales</div><div class="n">${s.clientes}</div><div class="d">${cmp(s.clientes, a.clientes)} · costo por cliente ${din(s.costo_cliente)}</div></div>
-        <div class="kpi"><div class="e">Alcance · clics</div><div class="n">${Number(s.alcance).toLocaleString('es-DO')}</div><div class="d">${s.clics} clics · ${Number(s.impresiones).toLocaleString('es-DO')} impresiones</div></div>
-      </div>
-      <h3 style="margin-top:12px">Campañas · últimos 7 días</h3>
-      <table><thead><tr><th>Campaña</th><th>Estado</th><th class="n">Gasto</th><th class="n">Clics</th><th class="n">Mensajes</th><th class="n">Clientes</th></tr></thead><tbody>${camps || '<tr><td colspan="6" class="vacio">Esta cuenta no tiene campañas.</td></tr>'}</tbody></table>
-      <h3 style="margin-top:12px">Reporte semanal</h3>
-      <pre id="aTexto" style="white-space:pre-wrap;background:var(--fondo2,rgba(148,163,184,.08));padding:10px;border-radius:8px;font-family:inherit;font-size:.9em">${esc(ADS.texto_semanal)}</pre>
-      <button class="btn-mini" data-k="a-copiar">Copiar reporte</button>${esProg ? ' <button class="btn-mini" data-k="a-envio">📧 Enviar cada semana por correo</button>' : ''}
-      ${ADS.envio && ADS.envio.activo ? `<p class="sub">📧 Se envía cada ${['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][ADS.envio.dia]} desde las 8:00 (hora de la cuenta) a ${esc(ADS.envio.correos)}${ADS.envio.ultimo ? ' · último: ' + fechaZ(ADS.envio.ultimo) : ''}${ADS.envio.error ? ` · <span style="color:var(--rojo)">⚠️ ${esc(ADS.envio.error)}</span>` : ''}. Por WhatsApp: cuando Meta apruebe WhatsApp.</p>` : ''}` : ''}
-    ${con && con.conectado ? htmlLeads() : ''}
-    ${ADS.cuentas.length ? htmlReglas(esProg, din) : ''}
-    ${(ADS.creados || []).length ? `<h3 style="margin-top:12px">➕ Anuncios creados desde Oficina</h3><table><thead><tr><th>Cuándo</th><th>Anuncio</th><th>Estado</th></tr></thead><tbody>${ADS.creados.map(c => `<tr><td><small>${fechaZ(c.creado)}</small></td><td><b>${esc(c.nombre)}</b><br><small style="color:var(--suave)">${esc({ mensajes: 'Mensajes', visitas: 'Visitas a la web', clientes: 'Clientes potenciales' }[c.objetivo] || c.objetivo)}${c.campana_id ? ' · campaña ' + esc(c.campana_id) : ''}</small></td><td>${c.estado === 'en_pausa' ? '<span class="chip gris">⏸ En pausa (no gasta)</span>' : c.estado === 'error' ? `<span class="chip mal">⚠️ No se creó</span><div class="envolver" style="max-width:560px;font-size:12px;color:var(--rojo);margin-top:3px">${esc(c.error)}</div>` : '<span class="chip ojo">…</span>'}</td></tr>`).join('')}</tbody></table>
-      <p class="sub">Se crean en pausa: no gastan nada. Para que salgan al público hay que activarlos en el Administrador de anuncios de Meta.</p>` : ''}
-    <div style="margin-top:12px"><small style="color:var(--suave)">Llamadas a la API de anuncios en los últimos 15 días (Meta pide ${ll.meta} con 85 % de éxito para el acceso avanzado): <b>${ll.ok}</b> bien${ll.error ? ` · ${ll.error} con error` : ''}${ll.exito !== null ? ` · éxito ${ll.exito} %` : ''}</small>
-      <div style="height:6px;background:var(--fondo2,rgba(148,163,184,.2));border-radius:4px;margin-top:4px"><div style="height:6px;width:${barra}%;background:${ll.exito !== null && ll.exito < 85 ? 'var(--rojo)' : 'var(--verde,#16a34a)'};border-radius:4px"></div></div></div>
-  </div>`;
-}
 function htmlReglas(esProg, din) {
   const reglas = (ADS.reglas || []).map(r => `<tr><td><b>${esc(r.nombre)}</b><br><small style="color:var(--suave)">${r.tipo === 'pausar_caro'
       ? `si cada ${r.metrica} sale a más de ${din(r.umbral)}, o no trae ninguno`
@@ -2640,69 +2624,6 @@ function htmlLeads() {
       : '<div class="vacio">Todavía no llegó ningún cliente potencial.</div>'}
     <p class="sub">Cada hora se leen los formularios de las páginas de esta empresa y cada persona nueva entra sola al CRM (etapa Nuevo, etiqueta «cliente potencial»). Cuando Meta apruebe WhatsApp, la IA les escribirá sola.</p>`;
 }
-async function formCrearAnuncio() {
-  const r = await api('/api/oficina/meta/anuncios/opciones?empresa=' + encodeURIComponent(kEmpresa));
-  if (!r.ok) return aviso(r.data.error || 'No se pudo abrir.');
-  const o = r.data;
-  if (!o.paginas.length) return aviso('Primero conecta la página de Facebook de esta empresa en «Facebook e Instagram».');
-  const opt = (l, f) => l.map(f).join('');
-  const nombresPais = { DO: 'Rep. Dominicana', US: 'Estados Unidos', PE: 'Perú', CR: 'Costa Rica', MX: 'México', CO: 'Colombia', ES: 'España', PR: 'Puerto Rico', PA: 'Panamá', EC: 'Ecuador', CL: 'Chile', AR: 'Argentina', VE: 'Venezuela', GT: 'Guatemala', HN: 'Honduras', SV: 'El Salvador', NI: 'Nicaragua', BO: 'Bolivia', PY: 'Paraguay', UY: 'Uruguay', CA: 'Canadá' };
-  abrirModal(`<h2>➕ Crear anuncio · queda EN PAUSA</h2>
-    <p class="sub">Se crea en Meta en pausa: <b>no gasta nada</b>. Para publicarlo hay que activarlo después en el Administrador de anuncios.</p>
-    ${campo('caCuenta', 'Cuenta publicitaria', `<select id="caCuenta">${opt(o.cuentas, c => `<option value="${c.id}" data-hoy="${esc(c.hoy)}">${esc(c.nombre)} (${esc(c.moneda)}${c.zona ? ' · hora de ' + esc(c.zona.split('/').pop().replace(/_/g, ' ')) : ''})</option>`)}</select>`, 'Las fechas del anuncio van con la hora de la cuenta publicitaria (así las programa Meta).')}
-    ${campo('caPagina', 'Página que anuncia', `<select id="caPagina">${opt(o.paginas, p => `<option value="${esc(p.cuenta_id)}">${esc(p.nombre)}</option>`)}</select>`)}
-    ${campo('caObj', 'Objetivo', `<select id="caObj">${opt(Object.entries(o.objetivos), ([k, n]) => `<option value="${k}">${esc(n)}</option>`)}</select>`)}
-    <div id="caSoloMensajes">${campo('caDestino', 'Dónde llegan los mensajes', `<select id="caDestino"><option value="MESSENGER">Messenger</option><option value="WHATSAPP">WhatsApp (la página debe tener el WhatsApp vinculado)</option><option value="INSTAGRAM_DIRECT">Instagram Direct</option></select>`)}</div>
-    <div id="caSoloVisitas" style="display:none">${campo('caEnlace', 'Dirección de la web', '<input id="caEnlace" placeholder="https://kaizenia.app">')}</div>
-    <div id="caSoloClientes" style="display:none">${campo('caForm', 'Formulario de clientes potenciales', o.formularios.length ? `<select id="caForm">${opt(o.formularios, x => `<option value="${esc(x.id)}">${esc(x.nombre)}</option>`)}</select>` : '<select id="caForm"><option value="">(no hay formularios: créalos en Meta)</option></select>')}</div>
-    ${campo('caNombre', 'Nombre (solo lo ves tú)', '<input id="caNombre" maxlength="120" placeholder="Ej.: Mensajes · Automatiza tu WhatsApp · dic">')}
-    <div style="display:flex;gap:8px;flex-wrap:wrap">${campo('caPres', 'Presupuesto diario', '<input id="caPres" type="number" min="1" max="1000" step="0.5" value="1">')}${campo('caIni', 'Inicio', `<input id="caIni" type="date" value="${esc((o.cuentas[0] || {}).hoy || hoy())}">`)}${campo('caFin', 'Fin (opcional)', '<input id="caFin" type="date">')}</div>
-    ${campo('caPaises', 'Países', `<div id="caPaises" style="display:flex;flex-wrap:wrap;gap:4px 12px">${opt(o.paises, k => `<label style="display:flex;gap:4px;align-items:center"><input type="checkbox" value="${k}" ${k === 'DO' ? 'checked' : ''}> ${esc(nombresPais[k] || k)}</label>`)}</div>`)}
-    <div style="display:flex;gap:8px">${campo('caEdMin', 'Edad desde', '<input id="caEdMin" type="number" min="18" max="65" value="18">')}${campo('caEdMax', 'hasta', '<input id="caEdMax" type="number" min="18" max="65" value="65">')}</div>
-    ${campo('caPub', 'Usar una publicación de la página (opcional)', `<select id="caPub"><option value="">— No: escribir un anuncio nuevo —</option>${opt(o.publicaciones, x => `<option value="${esc(x.publicacion_id)}">${esc(fechaCorta(x.fecha))} · ${esc((x.texto || '(sin texto)').slice(0, 60))}</option>`)}</select>`)}
-    <div id="caNuevo">
-      ${campo('caIdea', 'Idea para la IA (opcional)', '<div style="display:flex;gap:6px"><input id="caIdea" placeholder="Ej.: automatizar WhatsApp para negocios de turismo" style="flex:1"><button class="btn-sec" type="button" id="caIA">✨ Proponer texto</button></div>')}
-      ${campo('caTitulo', 'Título', '<input id="caTitulo" maxlength="120">')}
-      ${campo('caTexto', 'Texto del anuncio', '<textarea id="caTexto" rows="4" maxlength="2000"></textarea>')}
-      ${campo('caImg', 'Imagen (JPG o PNG; se achica sola a 1200 px)', '<input id="caImg" type="file" accept="image/jpeg,image/png">')}
-    </div>
-    ${pieModal(false)}`);
-  const ver = () => { const ob = v('caObj'); document.getElementById('caSoloMensajes').style.display = ob === 'mensajes' ? '' : 'none'; document.getElementById('caSoloVisitas').style.display = ob === 'visitas' ? '' : 'none'; document.getElementById('caSoloClientes').style.display = ob === 'clientes' ? '' : 'none'; document.getElementById('caNuevo').style.display = v('caPub') ? 'none' : ''; };
-  document.getElementById('caObj').onchange = ver; document.getElementById('caPub').onchange = ver; ver();
-  document.getElementById('caIA').onclick = async () => {
-    const b = document.getElementById('caIA'); b.disabled = true; b.textContent = 'Pensando…';
-    const rr = await api('/api/oficina/meta/anuncios/proponer', { empresa_id: Number(kEmpresa), idea: v('caIdea'), objetivo: v('caObj') });
-    b.disabled = false; b.textContent = '✨ Proponer texto';
-    if (!rr.ok) { document.getElementById('errForm').textContent = rr.data.error || 'La IA no respondió.'; return; }
-    document.getElementById('caTitulo').value = rr.data.titulo; document.getElementById('caTexto').value = rr.data.texto;
-  };
-  // La imagen se achica aquí antes de enviarla (máx. 1200 px, JPG con fondo blanco): Meta recomienda 1080 px y así el envío
-  // nunca pasa el límite del servidor (un logo de muchos MB cortaba la conexión: «el servidor respondió 502»).
-  const leerImagen = () => new Promise(res => {
-    const f = document.getElementById('caImg').files[0]; if (!f) return res('');
-    const url = URL.createObjectURL(f), img = new Image();
-    img.onload = () => {
-      const lado = Math.max(img.naturalWidth, img.naturalHeight) || 1, k = Math.min(1, 1200 / lado);
-      const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
-      const g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.9));
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); res('ERROR'); };
-    img.src = url;
-  });
-  document.getElementById('fGuardar').onclick = async () => {
-    const b = document.getElementById('fGuardar'); b.disabled = true; b.textContent = 'Creando en Meta…';
-    const cuerpo = { empresa_id: Number(kEmpresa), cuenta: Number(v('caCuenta')), pagina_id: v('caPagina'), objetivo: v('caObj'), destino: v('caDestino'), enlace: v('caEnlace'),
-      formulario_id: v('caForm'), nombre: v('caNombre'), presupuesto_diario: Number(v('caPres')), inicio: v('caIni'), fin: v('caFin'),
-      paises: [...document.querySelectorAll('#caPaises input:checked')].map(x => x.value), edad_min: Number(v('caEdMin')), edad_max: Number(v('caEdMax')),
-      publicacion_id: v('caPub'), titulo: v('caTitulo'), texto: v('caTexto'), imagen: v('caPub') ? '' : await leerImagen() };
-    if (cuerpo.imagen === 'ERROR') { b.disabled = false; b.textContent = 'Guardar'; document.getElementById('errForm').textContent = 'No se pudo leer la imagen. Usa un JPG o PNG.'; return; }
-    const rr = await api('/api/oficina/meta/anuncios/crear', cuerpo);
-    b.disabled = false; b.textContent = 'Guardar';
-    if (!rr.ok) { document.getElementById('errForm').textContent = rr.data.error || `No se pudo crear: el servidor respondió ${rr.status || 'sin conexión'}${rr.status === 413 ? ' (la imagen es muy pesada)' : rr.status === 502 || rr.status >= 520 ? ' (se cortó la conexión con el servidor)' : ''}. Revisa abajo «Anuncios creados desde Oficina».`; await cargarMeta(kEmpresa); return; }
-    cerrarModal(); await cargarMeta(kEmpresa); pintar(); aviso('Anuncio creado en Meta, EN PAUSA (no gasta nada).');
-  };
-}
 function formElegirAnuncios() {
   const lista = (ADS && ADS.por_elegir) || [];
   if (!lista.length) return aviso('No hay cuentas para elegir. Vuelve a presionar «Conectar anuncios».');
@@ -2718,12 +2639,425 @@ function formElegirAnuncios() {
   };
 }
 
+/* ---------- Redes sociales en 7 pestañas (decisión del dueño, 1 dic) y Anuncios con sub-pestañas ---------- */
+const REDES_TABS = [['resumen', '📊 Resumen'], ['bandeja', '💬 Bandeja'], ['crm', '👥 Clientes (CRM)'], ['publicaciones', '📣 Publicaciones'], ['anuncios', '📢 Anuncios'], ['reportes', '📈 Reportes'], ['conexiones', '⚙️ Conexiones']];
+const ADS_TABS = [['campanas', 'Campañas'], ['leads', '🧲 Clientes potenciales'], ['formularios', '📝 Formularios'], ['reglas', '⚙️ Reglas'], ['reporte', '📧 Reporte semanal']];
+let redesTab = 'resumen', adsTab = 'campanas', FORMS = null;
+try { redesTab = localStorage.getItem('redesTab') || 'resumen'; adsTab = localStorage.getItem('adsTab') || 'campanas'; } catch (e) {}
+const abiertasAds = new Set();
+function tabsRedes() {
+  return `<div class="rd-tabs">${REDES_TABS.map(([k, t]) => `<button class="rd-tab ${k === redesTab ? 'on' : ''}" data-k="rd-tab" data-v="${k}">${t}</button>`).join('')}</div>`;
+}
+function adsCtx() {
+  const m = (ADS && ADS.moneda) || 'US$';
+  return { esProg: !YO || YO.grupo === 'Programador', con: ADS && ADS.conexion, din: v => v === null || v === undefined ? '—' : dinero(Math.round(Number(v) * 100) / 100, m),
+    cmp: (x, y) => !y ? '' : x === y ? '= igual' : `<span style="color:${x > y ? 'var(--verde,#16a34a)' : 'var(--rojo)'}">${x > y ? '▲' : '▼'} ${Math.abs(Math.round((x - y) / y * 100))} %</span>` };
+}
+function htmlAdsKpis() {
+  const { din, cmp } = adsCtx(), s = ADS.semana, a = ADS.anterior;
+  return `<div class="kpis">
+    <div class="kpi"><div class="e">Gasto · 7 días</div><div class="n">${din(s.gasto)}</div><div class="d">${cmp(s.gasto, a.gasto)} vs. 7 días anteriores (${din(a.gasto)})</div></div>
+    <div class="kpi" style="border-color:var(--verde,#16a34a)"><div class="e">Mensajes recibidos</div><div class="n">${s.mensajes}</div><div class="d">${cmp(s.mensajes, a.mensajes)} · costo por mensaje ${din(s.costo_mensaje)}</div></div>
+    <div class="kpi" style="border-color:var(--ambar)"><div class="e">Clientes potenciales</div><div class="n">${s.clientes}</div><div class="d">${cmp(s.clientes, a.clientes)} · costo por cliente ${din(s.costo_cliente)}</div></div>
+    <div class="kpi"><div class="e">Alcance · clics</div><div class="n">${Number(s.alcance).toLocaleString('es-DO')}</div><div class="d">${s.clics} clics · ${Number(s.impresiones).toLocaleString('es-DO')} impresiones</div></div></div>`;
+}
+const OBJ_NOMBRE = { OUTCOME_ENGAGEMENT: '💬 Mensajes / interacción', OUTCOME_LEADS: '🧲 Clientes potenciales', OUTCOME_TRAFFIC: '🌐 Visitas a la web', OUTCOME_AWARENESS: '📣 Reconocimiento', OUTCOME_SALES: '🛒 Ventas', OUTCOME_APP_PROMOTION: '📱 App' };
+const estadoAds = e => ({ ACTIVE: ['ok', '● Activa'], PAUSED: ['gris', '⏸ En pausa'], CAMPAIGN_PAUSED: ['gris', '⏸ Campaña en pausa'], ADSET_PAUSED: ['gris', '⏸ Conjunto en pausa'], ARCHIVED: ['gris', 'Archivada'], DELETED: ['gris', 'Borrada'], IN_PROCESS: ['ojo', 'Procesando'], WITH_ISSUES: ['mal', '⚠️ Con problemas'], PENDING_REVIEW: ['ojo', 'En revisión de Meta'], DISAPPROVED: ['mal', '✖ Rechazado por Meta'] }[e] || ['gris', e || '—']);
+function htmlAdsArbol() {
+  const { esProg, din } = adsCtx();
+  const actDe = id => { const c = ADS.cuentas.find(x => x.id === id); return c ? c.cuenta_id : ''; };
+  const boton = (nivel, id, estado) => !esProg ? '' : estado === 'ACTIVE' ? `<button class="btn-mini" data-k="a-estado" data-nivel="${nivel}" data-id="${esc(id)}" data-v="PAUSED">⏸ Pausar</button>`
+    : ['PAUSED', 'CAMPAIGN_PAUSED', 'ADSET_PAUSED'].includes(estado) ? `<button class="btn-mini" data-k="a-estado" data-nivel="${nivel}" data-id="${esc(id)}" data-v="ACTIVE">▶ Activar</button>` : '';
+  const filas = ADS.campanas.map(c => {
+    const abierta = abiertasAds.has(c.campana_id), [cl, tx] = estadoAds(c.estado);
+    const res = c.mensajes + c.clientes, costo = res ? din(c.gasto / res) : '—';
+    let h = `<tr class="rd-camp"><td><button class="btn-mini" data-k="a-abrir" data-id="${esc(c.campana_id)}" style="min-width:26px">${abierta ? '▾' : '▸'}</button> <b>📁 ${esc(c.nombre)}</b></td>
+      <td><small>${esc(OBJ_NOMBRE[c.objetivo] || c.objetivo || '')}</small></td><td><span class="chip ${cl}">${tx}</span></td>
+      <td class="n">${c.presupuesto_diario ? din(c.presupuesto_diario) + '/día' : c.presupuesto_total ? din(c.presupuesto_total) + ' total' : '—'}</td><td class="n">${din(c.gasto)}</td>
+      <td class="n">${c.mensajes ? c.mensajes + ' mens.' : ''}${c.mensajes && c.clientes ? ' · ' : ''}${c.clientes ? c.clientes + ' clientes' : ''}${!res ? '—' : ''}</td><td class="n">${costo}</td>
+      <td class="acciones">${boton('campana', c.campana_id, c.estado)}<a class="btn-mini" style="text-decoration:none" target="_blank" rel="noopener" href="https://adsmanager.facebook.com/adsmanager/manage/campaigns?act=${esc(actDe(c.cuenta))}&selected_campaign_ids=${esc(c.campana_id)}">Ver en Meta</a></td></tr>`;
+    if (abierta) for (const j of ADS.conjuntos.filter(x => x.campana_id === c.campana_id)) {
+      const [cj, tj] = estadoAds(j.estado);
+      h += `<tr><td style="padding-left:34px">🎯 ${esc(j.nombre)}</td><td><small style="color:var(--suave)">Conjunto</small></td><td><span class="chip ${cj}">${tj}</span></td>
+        <td class="n">${j.presupuesto_diario ? din(j.presupuesto_diario) + '/día' : j.presupuesto_total ? din(j.presupuesto_total) + ' total' : ''}</td><td></td><td></td><td></td><td class="acciones">${boton('conjunto', j.conjunto_id, j.estado)}</td></tr>`;
+      for (const a of ADS.anuncios.filter(x => x.conjunto_id === j.conjunto_id)) {
+        const [ca, ta] = estadoAds(a.estado);
+        h += `<tr><td style="padding-left:62px">🖼 ${esc(a.nombre)}</td><td><small style="color:var(--suave)">Anuncio</small></td><td><span class="chip ${ca}">${ta}</span></td><td></td><td></td><td></td><td></td><td class="acciones">${boton('anuncio', a.anuncio_id, a.estado)}</td></tr>`;
+      }
+    }
+    return h;
+  }).join('');
+  return `<div class="caja"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">Campañas</h2>
+      <div class="acciones">${esProg && ADS.cuentas.length ? '<button class="btn-sec" data-k="a-revisar">↻ Leer ahora</button><button class="btn" data-k="a-crear">➕ Nueva campaña</button>' : ''}</div></div>
+    ${ADS.cuentas.length ? `<table style="margin-top:8px"><thead><tr><th>Nombre</th><th>Objetivo</th><th>Estado</th><th class="n">Presupuesto</th><th class="n">Gasto 7 d</th><th class="n">Resultados</th><th class="n">Costo por resultado</th><th></th></tr></thead>
+      <tbody>${filas || '<tr><td colspan="8" class="vacio">Esta cuenta todavía no tiene campañas. Pulsa «➕ Nueva campaña».</td></tr>'}</tbody></table>
+      <p class="sub">Toca ▸ para abrir la campaña: campaña ▸ conjunto de anuncios ▸ anuncios, como en Meta. «Activar» empieza a gastar dinero.</p>`
+      : '<div class="vacio" style="margin-top:8px">Primero conecta la cuenta publicitaria en la pestaña <b>⚙️ Conexiones</b>.</div>'}</div>${htmlAdsCreados()}`;
+}
+function htmlAdsCreados() {
+  const l = (ADS.creados || []).filter(c => c.estado !== 'en_pausa');
+  if (!l.length) return '';
+  return `<div class="caja"><h3 style="margin:0 0 6px">Intentos que no se crearon</h3><table><thead><tr><th>Cuándo</th><th>Campaña</th><th>Qué pasó</th></tr></thead><tbody>${l.map(c => `<tr><td><small>${fechaZ(c.creado)}</small></td><td><b>${esc(c.nombre)}</b></td><td>${c.estado === 'error' ? `<div class="envolver" style="max-width:620px;font-size:12px;color:var(--rojo)">${esc(c.error)}</div>` : '<span class="chip ojo">…</span>'}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function htmlAdsConexion() {
+  const { esProg, con } = adsCtx(), ll = ADS.llamadas;
+  const cuentas = ADS.cuentas.map(c => `<tr><td><b>${esc(c.nombre)}</b><br><small style="color:var(--suave)">act_${esc(c.cuenta_id)} · ${esc(c.moneda)}${c.zona ? ' · hora de ' + esc(c.zona.split('/').pop().replace(/_/g, ' ')) : ''}</small></td>
+      <td><span class="chip ${c.estado === 1 ? 'ok' : 'ojo'}">${esc(c.estado_texto)}</span></td>
+      <td>${c.error ? `<span class="chip mal" title="${esc(c.error)}">⚠️ ${esc(c.error.slice(0, 60))}</span>` : c.ultimo ? `<small>Leída ${fechaZ(c.ultimo)} ${new Date(c.ultimo).toLocaleTimeString('es-DO', { hour: '2-digit', minute: '2-digit' })}</small>` : '<small>Sin leer todavía</small>'}</td>
+      <td class="acciones">${esProg ? `<button class="btn-mini" data-k="a-quitar" data-id="${c.id}" style="color:var(--rojo)">Quitar</button>` : ''}</td></tr>`).join('');
+  const barra = Math.min(100, Math.round(ll.ok / ll.meta * 100));
+  return `<div class="caja"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">📢 Cuenta publicitaria de Meta</h2>
+      <div class="acciones">${esProg ? `<button class="btn" data-k="a-conectar">${con && con.conectado ? 'Volver a conectar' : 'Conectar anuncios'}</button>` : ''}</div></div>
+    ${!con || !con.conectado ? '<div class="vacio" style="margin-top:8px">Todavía no hay cuenta publicitaria conectada. Pulsa «Conectar anuncios», entra con tu Facebook y marca la cuenta de esta empresa.</div>' : ''}
+    ${con && con.error ? `<div class="vacio" style="margin-top:8px;color:var(--rojo)">⚠️ ${esc(con.error)}</div>` : con && con.dias_restantes !== null && con.dias_restantes <= 10 ? `<div class="vacio" style="margin-top:8px">⏳ El permiso de Facebook vence en ${Math.max(0, con.dias_restantes)} día(s). Pulsa «Volver a conectar».</div>` : ''}
+    ${ADS.por_elegir && esProg ? '<div class="vacio" style="margin-top:8px">Facebook ya devolvió las cuentas publicitarias. <button class="btn-mini p" data-k="a-elegir">Elegir cuáles son de esta empresa</button></div>' : ''}
+    ${cuentas ? `<table style="margin-top:10px"><thead><tr><th>Cuenta</th><th>Estado en Meta</th><th>Lectura (cada hora)</th><th></th></tr></thead><tbody>${cuentas}</tbody></table>` : ''}
+    <div style="margin-top:12px"><small style="color:var(--suave)">Llamadas a la API de anuncios en 15 días (Meta pide ${ll.meta} con 85 % de éxito para el acceso avanzado): <b>${ll.ok}</b> bien${ll.error ? ` · ${ll.error} con error` : ''}${ll.exito !== null ? ` · éxito ${ll.exito} %` : ''}</small>
+      <div style="height:6px;background:var(--fondo2,rgba(148,163,184,.2));border-radius:4px;margin-top:4px"><div style="height:6px;width:${barra}%;background:${ll.exito !== null && ll.exito < 85 ? 'var(--rojo)' : 'var(--verde,#16a34a)'};border-radius:4px"></div></div></div></div>`;
+}
+function htmlAdsReporte() {
+  const { esProg } = adsCtx();
+  if (!ADS.cuentas.length) return '<div class="caja"><div class="vacio">Primero conecta la cuenta publicitaria (pestaña ⚙️ Conexiones).</div></div>';
+  return `<div class="caja"><h2 style="margin:0 0 8px">📧 Reporte semanal</h2>
+    <pre id="aTexto" style="white-space:pre-wrap;background:var(--fondo2,rgba(148,163,184,.08));padding:10px;border-radius:8px;font-family:inherit;font-size:.9em">${esc(ADS.texto_semanal)}</pre>
+    <button class="btn-mini" data-k="a-copiar">Copiar reporte</button>${esProg ? ' <button class="btn-mini" data-k="a-envio">📧 Enviar cada semana por correo</button>' : ''}
+    ${ADS.envio && ADS.envio.activo ? `<p class="sub">📧 Se envía cada ${['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][ADS.envio.dia]} desde las 8:00 (hora de la cuenta) a ${esc(ADS.envio.correos)}${ADS.envio.ultimo ? ' · último: ' + fechaZ(ADS.envio.ultimo) : ''}${ADS.envio.error ? ` · <span style="color:var(--rojo)">⚠️ ${esc(ADS.envio.error)}</span>` : ''}.</p>` : ''}</div>`;
+}
+function htmlFormularios() {
+  const { esProg } = adsCtx();
+  if (FORMS === null) { cargarFormularios(); return '<div class="caja"><div class="vacio">Cargando formularios de Meta…</div></div>'; }
+  if (FORMS.error) return `<div class="caja"><div class="vacio">${esc(FORMS.error)}</div></div>`;
+  return `<div class="caja"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">📝 Formularios de clientes potenciales</h2>${esProg ? '<button class="btn" data-k="a-form-nuevo">➕ Nuevo formulario</button>' : ''}</div>
+    ${FORMS.formularios.length ? `<table style="margin-top:8px"><thead><tr><th>Formulario</th><th>Página</th><th></th></tr></thead><tbody>${FORMS.formularios.map(x => `<tr><td><b>${esc(x.nombre)}</b><br><small style="color:var(--suave)">${esc(x.id)}</small></td><td>${esc(((FORMS.paginas || []).find(p => p.cuenta_id === x.pagina_id) || {}).nombre || x.pagina_id || '')}</td><td></td></tr>`).join('')}</tbody></table>` : '<div class="vacio" style="margin-top:8px">Esta empresa todavía no tiene formularios.</div>'}
+    <p class="sub">Cada persona que llena un formulario entra sola a Clientes (CRM). En «➕ Nueva campaña» con el objetivo «Clientes potenciales» también puedes crear uno.</p></div>`;
+}
+async function cargarFormularios() {
+  const r = await api('/api/oficina/meta/anuncios/opciones?empresa=' + encodeURIComponent(kEmpresa));
+  FORMS = r.ok ? r.data : { error: r.data.error || 'No se pudieron leer los formularios.' };
+  if (vista === 'redes') pintar();
+}
+function htmlAnunciosTab() {
+  if (!ADS) return '<div class="caja"><div class="vacio">Cargando…</div></div>';
+  if (ADS.error) return `<div class="caja"><div class="vacio">${esc(ADS.error)}</div></div>`;
+  const sub = `<div class="rd-sub">${ADS_TABS.map(([k, t]) => `<button class="chip-tab ${k === adsTab ? 'on' : ''}" data-k="ads-tab" data-v="${k}">${t}</button>`).join('')}</div>`;
+  const cuerpo = adsTab === 'leads' ? `<div class="caja">${htmlLeads()}</div>` : adsTab === 'formularios' ? htmlFormularios()
+    : adsTab === 'reglas' ? `<div class="caja">${ADS.cuentas.length ? htmlReglas(adsCtx().esProg, adsCtx().din) : '<div class="vacio">Primero conecta la cuenta publicitaria.</div>'}</div>`
+    : adsTab === 'reporte' ? htmlAdsReporte() : (ADS.cuentas.length ? htmlAdsKpis() : '') + htmlAdsArbol();
+  return sub + cuerpo;
+}
+function htmlResumenRedes() {
+  const tareas = [];
+  if (ADS && !ADS.error) {
+    const con = ADS.conexion;
+    if (con && con.error) tareas.push(['🔴', 'Anuncios: Facebook cerró el permiso', 'Conexiones → Volver a conectar']);
+    else if (con && con.dias_restantes !== null && con.dias_restantes <= 10) tareas.push(['🔑', `Permiso de Facebook vence en ${Math.max(0, con.dias_restantes)} día(s)`, 'Conexiones → Volver a conectar']);
+    for (const c of ADS.cuentas.filter(c => c.error)) tareas.push(['⚠️', 'Cuenta publicitaria con error: ' + c.nombre, c.error.slice(0, 120)]);
+    for (const a of (ADS.avisos || []).slice(0, 3)) tareas.push(['📢', a.texto, a.hecho]);
+    const fallidos = (ADS.leads || []).filter(l => l.crm_estado !== 'en_crm').length;
+    if (fallidos) tareas.push(['🧲', `${fallidos} cliente(s) potencial(es) no entraron al CRM`, 'Se reintenta solo cada hora']);
+  }
+  if (META && !META.error) for (const c of META.cuentas.filter(c => c.error)) tareas.push(['⚠️', `${c.red === 'instagram' ? 'Instagram' : 'Facebook'} ${c.nombre}: no se pudo revisar`, c.error.slice(0, 120)]);
+  const s = ADS && !ADS.error ? ADS.semana : null;
+  const etapa = (n, t, alto, verde) => `<div class="rd-et"><div class="rd-bar" style="height:${alto}px${verde ? ';background:linear-gradient(180deg,#4ade80,#16a34a)' : ''}"></div><b>${Number(n || 0).toLocaleString('es-DO')}</b><small>${t}</small></div>`;
+  const maxi = s ? Math.max(1, s.alcance) : 1, alto = n => Math.max(8, Math.round(150 * Math.log10(1 + (n || 0)) / Math.log10(1 + maxi)));
+  return `<div class="kpis">
+      <div class="kpi"><div class="e">Gasto en anuncios · 7 días</div><div class="n">${s ? adsCtx().din(s.gasto) : '—'}</div><div class="d">Pestaña 📢 Anuncios</div></div>
+      <div class="kpi" style="border-color:var(--verde,#16a34a)"><div class="e">Mensajes de anuncios · 7 días</div><div class="n">${s ? s.mensajes : '—'}</div><div class="d">costo por mensaje ${s ? adsCtx().din(s.costo_mensaje) : '—'}</div></div>
+      <div class="kpi" style="border-color:var(--ambar)"><div class="e">Clientes potenciales · 7 días</div><div class="n">${ADS && !ADS.error ? ADS.leads_semana : '—'}</div><div class="d">entran solos al CRM</div></div>
+      <div class="kpi"><div class="e">Comentarios respondidos hoy</div><div class="n">${META && !META.error ? META.respondidos_hoy : '—'}</div><div class="d">Pestaña 📣 Publicaciones</div></div></div>
+    <div class="rd-2col"><div class="caja"><h3 style="margin:0">Embudo de la semana · de anuncio a cliente</h3>
+      ${s ? `<div class="rd-embudo">${etapa(s.alcance, 'vieron el anuncio', alto(s.alcance))}${etapa(s.clics, 'clics', alto(s.clics))}${etapa(s.mensajes, 'mensajes', alto(s.mensajes))}${etapa(s.clientes, 'clientes potenciales', alto(s.clientes), true)}</div>
+        <p class="sub">Cuando esté el tablero de Clientes (CRM), aquí se suman «cotizados» y «vendidos» con el anuncio del que vino cada venta.</p>` : '<div class="vacio">Conecta la cuenta publicitaria para ver el embudo.</div>'}</div>
+      <div class="caja"><h3 style="margin:0 0 8px">⚠️ Para hacer hoy</h3>${tareas.length ? tareas.map(([i, t, d]) => `<div class="rd-tarea">${i} <b>${esc(t)}</b><br><small style="color:var(--suave)">${esc(d || '')}</small></div>`).join('') : '<div class="vacio">Nada pendiente. 👍</div>'}</div></div>`;
+}
+function htmlCrmRedes() {
+  return `<div class="caja"><h2 style="margin:0 0 4px">👥 Clientes (CRM)</h2><p class="sub">El tablero por etapas (Nuevo → Interesado → Cotizado → Vendido) con el origen de cada cliente es la próxima entrega. Por ahora, aquí están los clientes que llegan de los anuncios:</p>
+    ${ADS && !ADS.error ? htmlLeads() : '<div class="vacio">Cargando…</div>'}</div>`;
+}
+function htmlConexionesRedes() {
+  const esProg = !YO || YO.grupo === 'Programador';
+  const paginas = META && !META.error ? META.cuentas.map(c => `<tr><td>${c.red === 'instagram' ? '📸 @' + esc(c.nombre) : '📘 ' + esc(c.nombre)}</td><td>${c.error ? `<span class="chip mal">⚠️ ${esc(c.error.slice(0, 60))}</span>` : '<span class="chip ok">Conectada</span>'}</td></tr>`).join('') : '';
+  return `<div class="caja"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">📘 Facebook e Instagram (páginas)</h2>
+      <div class="acciones">${esProg ? '<button class="btn-sec" data-k="m-ajustes">⚙️ Ajustes de Meta</button>' : ''}<button class="btn" data-k="m-conectar">Conectar Facebook e Instagram</button></div></div>
+      ${paginas ? `<table style="margin-top:8px"><tbody>${paginas}</tbody></table>` : '<div class="vacio" style="margin-top:8px">Todavía no hay páginas conectadas.</div>'}
+      <p class="sub">Las páginas se usan para los comentarios automáticos, los formularios y como identidad de los anuncios.</p></div>
+    ${ADS && !ADS.error ? htmlAdsConexion() : ''}
+    <div class="caja"><h2 style="margin:0 0 6px">💬 Chatwoot (mensajes)</h2>${R && R.tieneToken && R.cuenta ? '<span class="chip ok">Conectado</span>' : '<span class="chip gris">Sin conectar</span>'}
+      <p class="sub">Se configura en <a href="#" data-ir="conocimiento" data-k-tab-ir="config">📚 Base del asistente → ⚙️ Configuración</a>. WhatsApp con coexistencia: cuando Meta apruebe la app.</p></div>`;
+}
+
+/* ---------- Asistente «Nueva campaña» en 5 pasos (como el Administrador de anuncios de Meta, en sencillo) ---------- */
+let W = null, MAPA = null;
+const CENTROS = { 'America/Lima': [-12.08, -77.04], 'America/Santo_Domingo': [18.58, -68.4], 'America/New_York': [28.54, -81.38] };
+const UBICS = [['fb_feed', 'Facebook · noticias'], ['ig_feed', 'Instagram · noticias'], ['fb_story', 'Facebook · historias'], ['ig_story', 'Instagram · historias'], ['fb_reels', 'Facebook · reels'], ['ig_reels', 'Instagram · reels'], ['messenger', 'Messenger'], ['audience', 'Audience Network']];
+const PASOS_W = ['Campaña', 'Público y lugares', 'Anuncio', 'Formulario', 'Revisar y crear'];
+async function formCampana() {
+  const r = await api('/api/oficina/meta/anuncios/opciones?empresa=' + encodeURIComponent(kEmpresa));
+  if (!r.ok) return aviso(r.data.error || 'No se pudo abrir.');
+  const o = r.data;
+  if (!o.paginas.length) return aviso('Primero conecta la página de Facebook de esta empresa (pestaña ⚙️ Conexiones).');
+  const c0 = o.cuentas[0] || {};
+  W = { o, paso: 1, objetivo: 'mensajes', cuenta: c0.id, pagina_id: o.paginas[0].cuenta_id, nombre_campana: '', presupuesto_tipo: 'diario', presupuesto: 15, inicio: c0.hoy || hoy(), fin: '',
+    nombre_conjunto: '', lugares: [], radio: 5, edad_min: 18, edad_max: 65, genero: 'todos', intereses: [], ubic_auto: true, ubicaciones: ['fb_feed', 'ig_feed', 'fb_story', 'ig_story', 'fb_reels', 'ig_reels'],
+    destino: 'WHATSAPP', enlace: '', nombre_anuncio: '', formato: 'imagen', imagen: '', imagenNombre: '', publicacion_id: '', idea: '', opciones: [], titulo: '', texto: '', vista: 'fb',
+    formulario_id: '', form: { modo: 'existente', nombre: '', saludo: '', fijas: ['nombre', 'telefono'], propias: [], privacidad: '', gracias: '', web: '' }, alcance: null };
+  pintarW();
+}
+const moneda = () => ((W.o.cuentas.find(c => String(c.id) === String(W.cuenta)) || {}).moneda) || '';
+function cabW() {
+  if (W.soloForm) return '<h2>📝 Nuevo formulario de clientes potenciales</h2>';
+  return `<h2>➕ Nueva campaña · ${esc((K.empresa || {}).nombre || '')} <small style="font-weight:400;color:var(--suave);font-size:12px">· se crea EN PAUSA: no gasta hasta que la actives</small></h2>
+    <div class="w-pasos">${PASOS_W.map((t, i) => `<div class="w-paso ${i + 1 < W.paso ? 'hecho' : i + 1 === W.paso ? 'on' : ''}" data-k="w-ir" data-v="${i + 1}"><span>${i + 1 < W.paso ? '✓' : i + 1}</span>${t}</div>`).join('')}</div>`;
+}
+function pieW() {
+  if (W.soloForm) return '<div class="error-form" id="errForm"></div><div class="pie"><button class="btn-sec" data-cerrar-modal>Cerrar</button></div>';
+  return `<div class="error-form" id="errForm"></div><div class="pie">${W.paso > 1 ? '<button class="btn-sec izq" data-k="w-atras">← Atrás</button>' : ''}<button class="btn-sec" data-cerrar-modal>Cancelar</button>
+    ${W.paso < 5 ? `<button class="btn" data-k="w-sig">Siguiente: ${PASOS_W[W.paso]} →</button>` : '<button class="btn" data-k="w-crear" id="wCrear">✅ Crear EN PAUSA</button>'}</div>`;
+}
+function pintarW() {
+  const p = W.paso;
+  const cuerpo = p === 1 ? pasoW1() : p === 2 ? pasoW2() : p === 3 ? pasoW3() : p === 4 ? pasoW4() : pasoW5();
+  abrirModal(cabW() + cuerpo + pieW());
+  document.getElementById('modal').classList.add('grande');
+  if (p === 2) iniciarMapa();
+  if (p === 3) pintarVista();
+}
+// Guarda en W lo que hay escrito en el paso actual (antes de cambiar de paso).
+function leerW() {
+  const val = id => { const el = document.getElementById(id); return el ? el.value : undefined; };
+  const set = (k, id, num) => { const x = val(id); if (x !== undefined) W[k] = num ? Number(x) : x; };
+  set('cuenta', 'wCuenta'); set('pagina_id', 'wPagina'); set('nombre_campana', 'wNomC'); set('presupuesto', 'wPres', true); set('inicio', 'wIni'); set('fin', 'wFin');
+  set('nombre_conjunto', 'wNomJ'); set('edad_min', 'wEdMin', true); set('edad_max', 'wEdMax', true); set('genero', 'wGen'); set('enlace', 'wEnlace'); set('radio', 'wRadio', true);
+  set('nombre_anuncio', 'wNomA'); set('titulo', 'wTitulo'); set('texto', 'wTexto'); set('publicacion_id', 'wPub'); set('idea', 'wIdea'); set('formulario_id', 'wForm');
+  if (document.getElementById('wUbAuto')) { W.ubic_auto = document.getElementById('wUbAuto').checked; W.ubicaciones = [...document.querySelectorAll('.wUb:checked')].map(x => x.value); }
+  const f = W.form; ['nombre', 'saludo', 'privacidad', 'gracias', 'web'].forEach(k => { const x = val('wF_' + k); if (x !== undefined) f[k] = x; });
+  if (document.getElementById('wF_nombre')) { f.fijas = [...document.querySelectorAll('.wFija:checked')].map(x => x.value); f.propias = [...document.querySelectorAll('.wProp')].map(el => ({ texto: el.querySelector('.wPT').value, opciones: el.querySelector('.wPO').value.split(',').map(x => x.trim()).filter(Boolean) })).filter(x => x.texto.trim()); }
+}
+function pasoW1() {
+  const o = W.o, maxGasto = W.presupuesto_tipo === 'total' ? W.presupuesto : (W.fin ? Math.round(W.presupuesto * Math.max(1, (Date.parse(W.fin) - Date.parse(W.inicio)) / 86400000 + 1)) : null);
+  const card = (k, i, t, d) => `<div class="w-obj ${W.objetivo === k ? 'on' : ''}" data-k="w-obj" data-v="${k}"><span>${i}</span><b>${t}</b><small>${d}</small></div>`;
+  return `<div class="w-lbl">¿Qué quieres lograr?</div><div class="w-objs">${card('mensajes', '💬', 'Mensajes', 'Que te escriban por WhatsApp, Messenger o Instagram. Lo mejor para reservas.')}${card('clientes', '🧲', 'Clientes potenciales', 'Que dejen nombre y teléfono en un formulario. Entran solos al CRM.')}${card('visitas', '🌐', 'Visitas a la web', 'Que entren a tu página o tienda.')}</div>
+    <div class="w-2col"><div>
+      ${campo('wNomC', 'Nombre de la campaña (solo lo ves tú)', `<input id="wNomC" maxlength="120" value="${esc(W.nombre_campana)}" placeholder="Ej.: Diciembre · Traslados PUJ · Mensajes">`)}
+      <div class="fila2">${campo('wCuenta', 'Cuenta publicitaria', `<select id="wCuenta">${o.cuentas.map(c => `<option value="${c.id}" ${String(c.id) === String(W.cuenta) ? 'selected' : ''}>${esc(c.nombre)} (${esc(c.moneda)})</option>`).join('')}</select>`)}
+        ${campo('wPagina', 'Página que anuncia', `<select id="wPagina">${o.paginas.map(p => `<option value="${esc(p.cuenta_id)}" ${p.cuenta_id === W.pagina_id ? 'selected' : ''}>${esc(p.nombre)}</option>`).join('')}</select>`)}</div>
+      <div class="w-lbl">💰 Presupuesto</div><div class="fila2"><div><div class="seg"><button class="${W.presupuesto_tipo === 'diario' ? 'on' : ''}" data-k="w-ptipo" data-v="diario">Por día</button><button class="${W.presupuesto_tipo === 'total' ? 'on' : ''}" data-k="w-ptipo" data-v="total">Total</button></div></div>
+        <div><input id="wPres" type="number" min="1" step="1" value="${esc(W.presupuesto)}"> <small>${esc(moneda())}</small></div></div>
+      <div class="fila2">${campo('wIni', '📅 Inicio', `<input id="wIni" type="date" value="${esc(W.inicio)}">`)}${campo('wFin', W.presupuesto_tipo === 'total' ? 'Fin (obligatorio con total)' : 'Fin (opcional)', `<input id="wFin" type="date" value="${esc(W.fin)}">`)}</div></div>
+    <div class="w-nota"><b>Así va a gastar</b><div class="w-grande">${maxGasto ? 'Máximo ' + esc(moneda()) + ' ' + maxGasto : esc(moneda()) + ' ' + W.presupuesto + ' por día, sin fecha de fin'}</div>
+      <small>Meta nunca pasa de esto. La campaña se crea <b>en pausa</b>: no gasta nada hasta que pulses «Activar» en la lista de campañas.</small></div></div>`;
+}
+function pasoW2() {
+  const chip = (l, i) => `<span class="w-tag">${l.tipo === 'pin' ? '⭕ Punto · ' + l.radio + ' km' : '📍 ' + esc(l.nombre)}${l.detalle ? ' <small>' + esc(l.detalle) + '</small>' : ''} <a href="#" data-k="w-quitar-lugar" data-v="${i}">✕</a></span>`;
+  return `<div class="w-2col"><div>
+      ${campo('wNomJ', 'Nombre del conjunto de anuncios', `<input id="wNomJ" maxlength="120" value="${esc(W.nombre_conjunto)}" placeholder="Ej.: Lima · 25-55 · FB + IG">`)}
+      <div class="w-lbl">📍 Ubicación · busca país, ciudad o distrito, o toca el mapa para poner un punto</div>
+      <div style="position:relative"><input id="wBuscaLugar" placeholder="🔎 Escribe: Miraflores, Punta Cana, Perú…" autocomplete="off"><div id="wLugares" class="w-lista"></div></div>
+      <div id="wChips" style="margin-top:6px">${W.lugares.map(chip).join('') || '<small style="color:var(--suave)">Todavía no elegiste lugares.</small>'}</div>
+      <div class="fila2" style="margin-top:6px">${campo('wRadio', 'Radio del punto (km)', `<input id="wRadio" type="number" min="1" max="80" value="${esc(W.radio)}">`, 'Toca el mapa: el punto usa este radio.')}<div></div></div>
+      <div class="w-lbl">👥 Edad y sexo</div><div style="display:flex;gap:8px;align-items:center"><input id="wEdMin" type="number" min="18" max="65" value="${W.edad_min}" style="width:80px"> a <input id="wEdMax" type="number" min="18" max="65" value="${W.edad_max}" style="width:80px">
+        <select id="wGen"><option value="todos">Todos</option><option value="mujeres" ${W.genero === 'mujeres' ? 'selected' : ''}>Mujeres</option><option value="hombres" ${W.genero === 'hombres' ? 'selected' : ''}>Hombres</option></select></div>
+      <div class="w-lbl">💡 Intereses (opcional)</div><div style="position:relative"><input id="wBuscaInt" placeholder="🔎 emprendimiento, viajes, turismo…" autocomplete="off"><div id="wInts" class="w-lista"></div></div>
+      <div style="margin-top:6px">${W.intereses.map((x, i) => `<span class="w-tag">${esc(x.name)} <a href="#" data-k="w-quitar-int" data-v="${i}">✕</a></span>`).join('')}</div>
+      <div class="w-lbl">📲 Dónde se muestra</div><label class="chk"><input type="checkbox" id="wUbAuto" ${W.ubic_auto ? 'checked' : ''}> Automático (Meta elige dónde rinde mejor)</label>
+      <div id="wUbs" style="display:${W.ubic_auto ? 'none' : 'grid'};grid-template-columns:1fr 1fr;gap:2px 12px;margin-top:4px">${UBICS.map(([k, t]) => `<label class="chk"><input type="checkbox" class="wUb" value="${k}" ${W.ubicaciones.includes(k) ? 'checked' : ''}> ${t}</label>`).join('')}</div>
+      ${W.objetivo === 'mensajes' ? `<div class="w-lbl">💬 A dónde llegan los mensajes</div><div class="seg">${[['WHATSAPP', 'WhatsApp'], ['MESSENGER', 'Messenger'], ['INSTAGRAM_DIRECT', 'Instagram']].map(([k, t]) => `<button class="${W.destino === k ? 'on' : ''}" data-k="w-destino" data-v="${k}">${t}</button>`).join('')}</div><small style="color:var(--suave)">WhatsApp solo funciona si la página tiene el WhatsApp vinculado.</small>` : ''}
+      ${W.objetivo === 'visitas' ? campo('wEnlace', '🌐 Dirección de la web', `<input id="wEnlace" value="${esc(W.enlace)}" placeholder="https://…">`) : ''}
+    </div><div><div class="w-lbl">Mapa</div><div id="wMapa" style="height:340px;border-radius:10px;border:1px solid var(--borde);background:#e8eef5"></div>
+      <div class="w-nota" style="margin-top:8px"><b>Tamaño estimado del público</b><div class="w-grande" id="wAlcance">${W.alcance ? W.alcance.minimo.toLocaleString('es-DO') + ' – ' + W.alcance.maximo.toLocaleString('es-DO') + ' personas' : '—'}</div>
+        <button class="btn-mini" data-k="w-alcance">Calcular con Meta</button> <small style="color:var(--suave)">Lo calcula Meta con lo que elegiste.</small></div></div></div>`;
+}
+function iniciarMapa() {
+  const crear = () => {
+    const zona = ((W.o.cuentas.find(c => String(c.id) === String(W.cuenta)) || {}).zona) || '';
+    const pin = W.lugares.find(l => l.tipo === 'pin');
+    MAPA = L.map('wMapa').setView(pin ? [pin.lat, pin.lng] : (CENTROS[zona] || [-12.08, -77.04]), 11);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(MAPA);
+    for (const l of W.lugares.filter(l => l.tipo === 'pin')) L.circle([l.lat, l.lng], { radius: l.radio * 1000, color: '#16a34a' }).addTo(MAPA);
+    MAPA.on('click', ev => { leerW(); W.lugares.push({ tipo: 'pin', lat: Math.round(ev.latlng.lat * 1e5) / 1e5, lng: Math.round(ev.latlng.lng * 1e5) / 1e5, radio: Math.min(80, Math.max(1, Number(W.radio) || 5)), nombre: 'Punto en el mapa' }); W.alcance = null; pintarW(); });
+  };
+  if (window.L) return crear();
+  if (!document.getElementById('leafletCss')) { const c = document.createElement('link'); c.id = 'leafletCss'; c.rel = 'stylesheet'; c.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(c); }
+  const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';
+  s.onload = crear; s.onerror = () => { const m = document.getElementById('wMapa'); if (m) m.innerHTML = '<div class="vacio">No se pudo cargar el mapa. Puedes elegir lugares con el buscador.</div>'; };
+  document.head.appendChild(s);
+}
+function pasoW3() {
+  const o = W.o;
+  return `<div class="w-2col"><div>
+      ${campo('wNomA', 'Nombre del anuncio (solo lo ves tú)', `<input id="wNomA" maxlength="120" value="${esc(W.nombre_anuncio)}" placeholder="Ej.: Automatiza tu WhatsApp · imagen 1">`)}
+      <div class="w-lbl">Formato</div><div class="seg"><button class="${W.formato === 'imagen' ? 'on' : ''}" data-k="w-formato" data-v="imagen">🖼 Imagen</button><button class="${W.formato === 'publicacion' ? 'on' : ''}" data-k="w-formato" data-v="publicacion">📌 Publicación que ya existe</button></div>
+      ${W.formato === 'publicacion' ? campo('wPub', 'Publicación de la página', `<select id="wPub"><option value="">— Elige —</option>${o.publicaciones.map(x => `<option value="${esc(x.publicacion_id)}" ${x.publicacion_id === W.publicacion_id ? 'selected' : ''}>${esc(fechaCorta(x.fecha))} · ${esc((x.texto || '(sin texto)').slice(0, 70))}</option>`).join('')}</select>`) : `
+      ${campo('wImg', 'Imagen (JPG o PNG; se ajusta sola)', `<input id="wImg" type="file" accept="image/jpeg,image/png">${W.imagenNombre ? `<small> ✓ ${esc(W.imagenNombre)}</small>` : ''}`)}
+      <div class="w-lbl">✨ Textos · la IA te propone 3 opciones</div><div style="display:flex;gap:6px"><input id="wIdea" value="${esc(W.idea)}" placeholder="Idea: traslados del aeropuerto con silla de bebé gratis" style="flex:1"><button class="btn-sec" data-k="w-ia">✨ Proponer</button></div>
+      <div id="wOpciones">${W.opciones.map((x, i) => `<label class="w-opcion ${W.texto === x.texto ? 'on' : ''}" data-k="w-opcion" data-v="${i}"><b>${esc(x.titulo)}</b><br>${esc(x.texto)}</label>`).join('')}</div>
+      ${campo('wTitulo', 'Título (máx. 40)', `<input id="wTitulo" maxlength="40" value="${esc(W.titulo)}">`)}
+      ${campo('wTexto', 'Texto principal', `<textarea id="wTexto" rows="4" maxlength="2000">${esc(W.texto)}</textarea>`)}`}
+    </div><div><div class="w-lbl">Vista previa</div><div class="seg"><button class="${W.vista === 'fb' ? 'on' : ''}" data-k="w-vista" data-v="fb">Facebook</button><button class="${W.vista === 'ig' ? 'on' : ''}" data-k="w-vista" data-v="ig">Instagram</button></div><div id="wVista"></div></div></div>`;
+}
+function pintarVista() {
+  const caja = document.getElementById('wVista'); if (!caja) return;
+  const pag = (W.o.paginas.find(p => p.cuenta_id === W.pagina_id) || {}).nombre || '';
+  const boton = W.objetivo === 'visitas' ? 'Más información' : W.objetivo === 'clientes' ? 'Registrarte' : W.destino === 'WHATSAPP' ? '💬 Enviar WhatsApp' : '💬 Enviar mensaje';
+  const txt = (document.getElementById('wTexto') || {}).value ?? W.texto, tit = (document.getElementById('wTitulo') || {}).value ?? W.titulo;
+  const img = W.imagen && W.imagen !== 'ERROR' ? `<img src="${W.imagen}" style="width:100%;display:block;aspect-ratio:1/1;object-fit:cover">` : '<div style="aspect-ratio:1/1;background:linear-gradient(135deg,#0f2747,#2563eb);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800">Tu imagen</div>';
+  caja.innerHTML = W.formato === 'publicacion' ? '<div class="vacio" style="margin-top:8px">Se usa la publicación tal como está en la página.</div>'
+    : `<div class="w-vista ${W.vista}"><div class="w-vcab"><span class="w-av"></span><div><b>${esc(pag)}</b><br><small>Publicidad</small></div></div>${W.vista === 'fb' ? `<div class="w-vtxt">${esc(txt) || '<span style="color:#94a3b8">Tu texto…</span>'}</div>` : ''}${img}
+      <div class="w-vpie"><div><small>${W.objetivo === 'visitas' ? esc((W.enlace || '').replace(/^https?:\/\//, '').split('/')[0]) : W.destino === 'WHATSAPP' ? 'WHATSAPP' : ''}</small><br><b>${esc(tit) || 'Tu título'}</b></div><span class="w-vbtn">${boton}</span></div>
+      ${W.vista === 'ig' ? `<div class="w-vtxt"><b>${esc(pag)}</b> ${esc(txt)}</div>` : ''}</div>`;
+}
+function pasoW4() {
+  if (W.objetivo !== 'clientes') return '<div class="vacio" style="margin:20px 0">Este objetivo no usa formulario. Pulsa «Siguiente».</div>';
+  const f = W.form;
+  return `<div class="seg"><button class="${f.modo === 'existente' ? 'on' : ''}" data-k="w-fmodo" data-v="existente">Usar uno que ya existe</button><button class="${f.modo === 'nuevo' ? 'on' : ''}" data-k="w-fmodo" data-v="nuevo">➕ Crear uno nuevo</button></div>
+    ${f.modo === 'existente' ? campo('wForm', 'Formulario', `<select id="wForm"><option value="">— Elige —</option>${W.o.formularios.map(x => `<option value="${esc(x.id)}" ${x.id === W.formulario_id ? 'selected' : ''}>${esc(x.nombre)}</option>`).join('')}</select>`, W.o.formularios.length ? '' : 'Todavía no hay formularios: crea uno nuevo.')
+    : `<div class="w-2col"><div>
+      ${campo('wF_nombre', 'Nombre del formulario', `<input id="wF_nombre" value="${esc(f.nombre)}" placeholder="Cotiza tu traslado · dic">`)}
+      ${campo('wF_saludo', 'Saludo (arriba del formulario)', `<input id="wF_saludo" maxlength="120" value="${esc(f.saludo)}" placeholder="Te enviamos el precio por WhatsApp en minutos">`)}
+      <div class="w-lbl">Datos que pide</div>${[['nombre', 'Nombre completo'], ['telefono', 'Teléfono'], ['correo', 'Correo'], ['ciudad', 'Ciudad']].map(([k, t]) => `<label class="chk" style="margin-right:10px"><input type="checkbox" class="wFija" value="${k}" ${f.fijas.includes(k) ? 'checked' : ''}> ${t}</label>`).join('')}
+      <div class="w-lbl">Preguntas propias</div><div id="wProps">${f.propias.map(q => `<div class="wProp fila2" style="margin-bottom:4px"><input class="wPT" value="${esc(q.texto)}" placeholder="¿Fecha de llegada?"><input class="wPO" value="${esc((q.opciones || []).join(', '))}" placeholder="Opciones separadas por coma (opcional)"></div>`).join('')}</div>
+      <button class="btn-mini" data-k="w-fprop">➕ Agregar pregunta</button>
+      ${campo('wF_privacidad', 'Política de privacidad (https, obligatoria para Meta)', `<input id="wF_privacidad" value="${esc(f.privacidad)}" placeholder="https://…/privacidad">`)}
+      ${campo('wF_gracias', 'Mensaje de gracias', `<input id="wF_gracias" value="${esc(f.gracias)}" placeholder="¡Listo! Te escribimos en unos minutos.">`)}
+      ${campo('wF_web', 'Tu web (botón final, opcional)', `<input id="wF_web" value="${esc(f.web)}" placeholder="https://…">`)}
+      <button class="btn" data-k="w-fcrear">Crear formulario en Meta</button></div>
+      <div class="w-nota"><b>Cuando alguien lo llena</b><br>Entra solo a Clientes (CRM) como «Nuevo», con el anuncio del que vino. Cuando Meta apruebe WhatsApp, la IA le escribe sola.</div></div>`}`;
+}
+function pasoW5() {
+  const o = W.o, cuenta = o.cuentas.find(c => String(c.id) === String(W.cuenta)) || {}, pag = (o.paginas.find(p => p.cuenta_id === W.pagina_id) || {}).nombre || '';
+  const fila = (k, v) => `<tr><td style="color:var(--suave);width:190px">${k}</td><td><b>${v}</b></td></tr>`;
+  return `<table class="w-resumen"><tbody>
+    ${fila('Objetivo', { mensajes: '💬 Mensajes', clientes: '🧲 Clientes potenciales', visitas: '🌐 Visitas a la web' }[W.objetivo])}
+    ${fila('Campaña', esc(W.nombre_campana || '—'))}${fila('Cuenta · página', esc(cuenta.nombre || '') + ' · ' + esc(pag))}
+    ${fila('Presupuesto', esc(moneda()) + ' ' + W.presupuesto + (W.presupuesto_tipo === 'total' ? ' en total' : ' por día') + ' · desde ' + esc(W.inicio) + (W.fin ? ' hasta ' + esc(W.fin) : ''))}
+    ${fila('Conjunto', esc(W.nombre_conjunto || '—'))}${fila('Lugares', W.lugares.map(l => l.tipo === 'pin' ? '⭕ punto ' + l.radio + ' km' : '📍 ' + esc(l.nombre)).join(' · ') || '—')}
+    ${fila('Público', `${W.edad_min}–${W.edad_max} años · ${{ todos: 'todos', mujeres: 'mujeres', hombres: 'hombres' }[W.genero]}${W.intereses.length ? ' · ' + W.intereses.map(x => esc(x.name)).join(', ') : ''}`)}
+    ${fila('Dónde se muestra', W.ubic_auto ? 'Automático' : UBICS.filter(([k]) => W.ubicaciones.includes(k)).map(([, t]) => t).join(', '))}
+    ${fila('Anuncio', esc(W.nombre_anuncio || '—') + ' · ' + (W.formato === 'publicacion' ? 'publicación existente' : 'imagen' + (W.imagenNombre ? ' (' + esc(W.imagenNombre) + ')' : ' — falta la imagen')))}
+    ${W.formato !== 'publicacion' ? fila('Título · texto', esc(W.titulo || '—') + '<br><span style="font-weight:400">' + esc(W.texto || '—') + '</span>') : ''}
+    ${W.objetivo === 'clientes' ? fila('Formulario', esc((o.formularios.find(x => x.id === W.formulario_id) || {}).nombre || W.formulario_id || '— falta elegirlo')) : ''}
+    ${W.objetivo === 'mensajes' ? fila('Mensajes a', { WHATSAPP: 'WhatsApp', MESSENGER: 'Messenger', INSTAGRAM_DIRECT: 'Instagram' }[W.destino]) : ''}
+  </tbody></table><div class="w-nota" style="margin-top:10px">Se crea <b>EN PAUSA</b>: no gasta nada. Después la activas en la lista de campañas cuando quieras.</div>`;
+}
+function cuerpoCrearW() {
+  return { empresa_id: Number(kEmpresa), cuenta: Number(W.cuenta), pagina_id: W.pagina_id, objetivo: W.objetivo, destino: W.destino, enlace: W.enlace, formulario_id: W.formulario_id,
+    nombre_campana: W.nombre_campana, nombre_conjunto: W.nombre_conjunto, nombre_anuncio: W.nombre_anuncio, presupuesto_tipo: W.presupuesto_tipo,
+    presupuesto_diario: W.presupuesto, presupuesto_total: W.presupuesto, inicio: W.inicio, fin: W.fin, paises: [], lugares: W.lugares, edad_min: W.edad_min, edad_max: W.edad_max,
+    genero: W.genero, intereses: W.intereses, ubicaciones: W.ubic_auto ? undefined : W.ubicaciones, publicacion_id: W.formato === 'publicacion' ? W.publicacion_id : '',
+    titulo: W.titulo, texto: W.texto, imagen: W.formato === 'publicacion' ? '' : W.imagen };
+}
+function errorW(t) { const e = document.getElementById('errForm'); if (e) e.textContent = t; }
+function validarPasoW() {
+  if (W.paso === 1 && !W.nombre_campana.trim()) return 'Ponle un nombre a la campaña.';
+  if (W.paso === 1 && !(W.presupuesto >= 1)) return 'Escribe el presupuesto.';
+  if (W.paso === 1 && W.presupuesto_tipo === 'total' && !W.fin) return 'Con presupuesto total hay que poner la fecha de fin.';
+  if (W.paso === 2 && !W.lugares.length) return 'Elige al menos un lugar (busca uno o toca el mapa).';
+  if (W.paso === 2 && !W.ubic_auto && !W.ubicaciones.length) return 'Elige dónde se muestra, o márcalo en automático.';
+  if (W.paso === 2 && W.objetivo === 'visitas' && !/^https:\/\//.test(W.enlace)) return 'Escribe la dirección de la web (https://…).';
+  if (W.paso === 3 && W.formato === 'publicacion' && !W.publicacion_id) return 'Elige la publicación.';
+  if (W.paso === 3 && W.formato === 'imagen' && (!W.imagen || !W.texto.trim())) return 'Sube la imagen y escribe el texto (o pide propuestas a la IA).';
+  if (W.paso === 4 && W.objetivo === 'clientes' && !W.formulario_id) return 'Elige un formulario o crea uno nuevo.';
+  return '';
+}
+// Acciones del asistente (botones con data-k="w-…").
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-k^="w-"]'); if (!b || !W) return;
+  const k = b.dataset.k, v = b.dataset.v; ev.preventDefault();
+  leerW();
+  if (k === 'w-obj') { W.objetivo = v; return pintarW(); }
+  if (k === 'w-ptipo') { W.presupuesto_tipo = v; return pintarW(); }
+  if (k === 'w-destino') { W.destino = v; return pintarW(); }
+  if (k === 'w-formato') { W.formato = v; return pintarW(); }
+  if (k === 'w-vista') { W.vista = v; return pintarW(); }
+  if (k === 'w-fmodo') { W.form.modo = v; return pintarW(); }
+  if (k === 'w-fprop') { W.form.propias.push({ texto: '', opciones: [] }); return pintarW(); }
+  if (k === 'w-quitar-lugar') { W.lugares.splice(Number(v), 1); W.alcance = null; return pintarW(); }
+  if (k === 'w-quitar-int') { W.intereses.splice(Number(v), 1); W.alcance = null; return pintarW(); }
+  if (k === 'w-opcion') { const x = W.opciones[Number(v)]; W.titulo = x.titulo.slice(0, 40); W.texto = x.texto; return pintarW(); }
+  if (k === 'w-ir') { const n = Number(v); if (n < W.paso) { W.paso = n; return pintarW(); } return; }
+  if (k === 'w-atras') { W.paso--; return pintarW(); }
+  if (k === 'w-sig') { const e = validarPasoW(); if (e) return errorW(e); W.paso++; return pintarW(); }
+  if (k === 'w-alcance') {
+    b.disabled = true; b.textContent = 'Calculando…';
+    const r = await api('/api/oficina/meta/anuncios/alcance', cuerpoCrearW());
+    if (!r.ok) { b.disabled = false; b.textContent = 'Calcular con Meta'; return errorW(r.data.error || 'Meta no respondió.'); }
+    W.alcance = r.data; return pintarW();
+  }
+  if (k === 'w-ia') {
+    b.disabled = true; b.textContent = 'Pensando…';
+    const r = await api('/api/oficina/meta/anuncios/proponer', { empresa_id: Number(kEmpresa), idea: W.idea, objetivo: W.objetivo });
+    if (!r.ok) { b.disabled = false; b.textContent = '✨ Proponer'; return errorW(r.data.error || 'La IA no respondió.'); }
+    W.opciones = r.data.opciones || [{ titulo: r.data.titulo, texto: r.data.texto }]; W.titulo = (W.opciones[0].titulo || '').slice(0, 40); W.texto = W.opciones[0].texto; return pintarW();
+  }
+  if (k === 'w-fcrear') {
+    const f = W.form; b.disabled = true; b.textContent = 'Creando en Meta…';
+    const r = await api('/api/oficina/meta/anuncios/formulario', { empresa_id: Number(kEmpresa), pagina_id: W.pagina_id, ...f });
+    if (!r.ok) { b.disabled = false; b.textContent = 'Crear formulario en Meta'; return errorW(r.data.error || 'No se pudo crear.'); }
+    W.o.formularios.unshift({ id: r.data.id, nombre: r.data.nombre, pagina_id: W.pagina_id }); W.formulario_id = r.data.id; W.form.modo = 'existente'; FORMS = null;
+    aviso('Formulario creado en Meta.');
+    if (W.soloForm) { W = null; cerrarModal(); adsTab = 'formularios'; return pintar(); }
+    return pintarW();
+  }
+  if (k === 'w-crear') {
+    b.disabled = true; b.textContent = 'Creando en Meta…';
+    const r = await api('/api/oficina/meta/anuncios/crear', cuerpoCrearW());
+    if (!r.ok) { b.disabled = false; b.textContent = '✅ Crear EN PAUSA'; await cargarMeta(kEmpresa); return errorW(r.data.error || `No se pudo crear: el servidor respondió ${r.status || 'sin conexión'}.`); }
+    W = null; cerrarModal(); adsTab = 'campanas'; await cargarMeta(kEmpresa); pintar(); aviso('Campaña creada en Meta, EN PAUSA (no gasta nada).');
+  }
+});
+// Buscadores del paso 2 (lugares e intereses) y vista previa en vivo del paso 3.
+let reloW = null;
+document.addEventListener('input', ev => {
+  if (!W) return;
+  if (ev.target.id === 'wTexto' || ev.target.id === 'wTitulo') return pintarVista();
+  if (ev.target.id !== 'wBuscaLugar' && ev.target.id !== 'wBuscaInt') return;
+  const lugar = ev.target.id === 'wBuscaLugar', q = ev.target.value.trim(), caja = document.getElementById(lugar ? 'wLugares' : 'wInts');
+  clearTimeout(reloW);
+  if (q.length < 2) { caja.innerHTML = ''; return; }
+  reloW = setTimeout(async () => {
+    const r = await api(`/api/oficina/meta/anuncios/${lugar ? 'buscar-lugar' : 'buscar-interes'}?empresa=${encodeURIComponent(kEmpresa)}&q=${encodeURIComponent(q)}`);
+    if (!r.ok) { caja.innerHTML = `<div class="w-it">${esc(r.data.error || 'Meta no respondió.')}</div>`; return; }
+    const TIPO = { country: 'país', region: 'región', city: 'ciudad', neighborhood: 'distrito', zip: 'código postal' };
+    caja.innerHTML = lugar ? (r.data.lugares.map((x, i) => `<div class="w-it" data-w-lugar="${i}">📍 <b>${esc(x.nombre)}</b> <small>${esc(TIPO[x.tipo] || x.tipo)}${x.detalle ? ' · ' + esc(x.detalle) : ''}</small></div>`).join('') || '<div class="w-it">Sin resultados en Meta. Prueba otro nombre o toca el mapa.</div>')
+      : (r.data.intereses.map((x, i) => `<div class="w-it" data-w-int="${i}">💡 <b>${esc(x.name)}</b> <small>${esc(x.ruta || '')}</small></div>`).join('') || '<div class="w-it">Sin resultados.</div>');
+    caja._datos = lugar ? r.data.lugares : r.data.intereses;
+  }, 350);
+});
+document.addEventListener('mousedown', ev => {
+  const it = ev.target.closest('[data-w-lugar],[data-w-int]'); if (!it || !W) return;
+  leerW();
+  if (it.dataset.wLugar !== undefined) { const x = document.getElementById('wLugares')._datos[Number(it.dataset.wLugar)]; if (!W.lugares.some(l => l.key === x.key && l.tipo === x.tipo)) W.lugares.push({ tipo: x.tipo, key: x.key, nombre: x.nombre, detalle: x.detalle }); }
+  else { const x = document.getElementById('wInts')._datos[Number(it.dataset.wInt)]; if (!W.intereses.some(y => y.id === x.id)) W.intereses.push({ id: x.id, name: x.name }); }
+  W.alcance = null; pintarW();
+});
+document.addEventListener('change', async ev => {
+  if (!W) return;
+  if (ev.target.id === 'wUbAuto') { const u = document.getElementById('wUbs'); if (u) u.style.display = ev.target.checked ? 'none' : 'grid'; }
+  if (ev.target.id === 'wImg') {
+    const f = ev.target.files[0]; if (!f) return;
+    const url = URL.createObjectURL(f), img = new Image();
+    img.onload = () => { const k = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight)); const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); W.imagen = c.toDataURL('image/jpeg', 0.9); W.imagenNombre = f.name; leerW(); pintarW(); };
+    img.onerror = () => errorW('No se pudo leer la imagen. Usa JPG o PNG.'); img.src = url;
+  }
+});
+
 function vRedes() {
   if (!K || !K.empresa) return cabecera('📲 Redes sociales', '') + '<div class="vacio">Cargando…</div>';
   const e = K.empresa;
   const selEmp = selectorEmpresaK();
-  if (!R || !R.tieneToken || !R.cuenta) return cabecera('📲 Redes sociales', 'Facebook, Instagram, WhatsApp y página web de ' + esc(e.nombre), selEmp) + htmlMeta() + htmlAnuncios() +
-    `<div class="caja"><div class="vacio">Primero conecta Chatwoot en <a href="#" data-ir="conocimiento" data-k-tab-ir="config">📚 Base del asistente → ⚙️ Configuración</a>.</div></div>`;
+  const cab = cabecera('📲 Redes sociales', 'Mensajes, clientes, publicaciones y anuncios de ' + esc(e.nombre), selEmp) + tabsRedes();
+  if (redesTab === 'resumen') return cab + htmlResumenRedes();
+  if (redesTab === 'crm') return cab + htmlCrmRedes();
+  if (redesTab === 'publicaciones') return cab + htmlMeta();
+  if (redesTab === 'anuncios') return cab + htmlAnunciosTab();
+  if (redesTab === 'reportes') return cab + (ADS && !ADS.error && ADS.cuentas.length ? htmlAdsKpis() : '') + (ADS && !ADS.error ? htmlAdsReporte() : '');
+  if (redesTab === 'conexiones') return cab + htmlConexionesRedes();
+  return cab + htmlBandejaChatwoot(e, selEmp);
+}
+// Pestaña «Bandeja»: las bandejas de Chatwoot por sede, cómo le va al asistente y las últimas sugerencias.
+function htmlBandejaChatwoot(e, selEmp) {
+  if (!R || !R.tieneToken || !R.cuenta) return `<div class="caja"><div class="vacio">Primero conecta Chatwoot en <a href="#" data-ir="conocimiento" data-k-tab-ir="config">📚 Base del asistente → ⚙️ Configuración</a>.</div></div>`;
   const bandejas = bandejasRedes();
   const sedes = e.sedes.length ? e.sedes : [''];
   const tarjeta = (canal, sede) => {
@@ -2747,8 +3081,8 @@ function vRedes() {
   const tarjetasSede = Object.entries(R.porSede || {}).map(([sd, x]) => `<div class="kpi" style="border-left-color:${x.acierto === null ? '#94a3b8' : x.acierto >= 90 ? 'var(--verde)' : x.acierto >= 70 ? 'var(--ambar)' : 'var(--rojo)'}">
       <div class="e">${esc(sd)} · acierto</div><div class="n">${x.acierto === null ? '—' : x.acierto + '%'}</div><div class="d">${x.medidas} medidas · ${x.total} sugerencias (30 días)</div></div>`).join('');
   const estado = R.revision ? (R.revision.error ? `<span class="chip mal">⛔ Chatwoot no responde: ${esc(R.revision.error)}</span>` : `<span class="chip ok">🔄 Revisando Chatwoot cada 5 s</span>`) : '<span class="chip gris">⏸ Todas las redes apagadas</span>';
-  return cabecera('📲 Redes sociales', 'Cada red de cada sede: si está conectada, qué hace el asistente y cómo le va · ' + estado, selEmp + `<button class="btn-sec" data-k="r-probar">↻ Actualizar</button>`) + htmlMeta() + htmlAnuncios() +
-    `${tarjetasSede ? `<div class="kpis">${tarjetasSede}</div>` : ''}
+  return `<div class="caja" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>Cada red de cada sede: si está conectada, qué hace el asistente y cómo le va · ${estado}</span><button class="btn-sec" data-k="r-probar">↻ Actualizar</button></div>
+    ${tarjetasSede ? `<div class="kpis">${tarjetasSede}</div>` : ''}
     <div class="rd-rejilla" style="grid-template-columns:repeat(${sedes.length},minmax(0,1fr))">
       ${sedes.map(sd => `<div><h3 class="rd-sede">${sd ? '📍 ' + esc(sd) : 'Sin sede'}</h3>${CANALES.map(c => tarjeta(c, sd)).join('')}</div>`).join('')}
     </div>
@@ -3035,7 +3369,17 @@ document.addEventListener('click', async ev => {
   if (accion === 'r-probar') { await probarRedes(); return pintar(); }
   if (accion === 'm-ajustes') return formAjustesMeta();
   if (accion === 'a-elegir') return formElegirAnuncios();
-  if (accion === 'a-crear') return formCrearAnuncio();
+  if (accion === 'a-crear') return formCampana();
+  if (accion === 'rd-tab') { redesTab = t.dataset.v; try { localStorage.setItem('redesTab', redesTab); } catch (e) {} return pintar(); }
+  if (accion === 'ads-tab') { adsTab = t.dataset.v; try { localStorage.setItem('adsTab', adsTab); } catch (e) {} return pintar(); }
+  if (accion === 'a-abrir') { abiertasAds.has(id) ? abiertasAds.delete(id) : abiertasAds.add(id); return pintar(); }
+  if (accion === 'a-form-nuevo') { await formCampana(); if (W) { W.objetivo = 'clientes'; W.paso = 4; W.form.modo = 'nuevo'; W.soloForm = true; pintarW(); } return; }
+  if (accion === 'a-estado') {
+    if (t.dataset.v === 'ACTIVE' && !confirm('Al activarla empieza a mostrarse y a GASTAR dinero de la cuenta publicitaria. ¿Activar?')) return;
+    const r = await api('/api/oficina/meta/anuncios/estado', { empresa_id: Number(kEmpresa), nivel: t.dataset.nivel, id, estado: t.dataset.v });
+    if (!r.ok) return aviso(r.data.error || 'Meta no lo aceptó.');
+    aviso(t.dataset.v === 'ACTIVE' ? 'Activada en Meta.' : 'Pausada en Meta.'); await cargarMeta(kEmpresa); return pintar();
+  }
   if (accion === 'a-regla') return formRegla(id);
   if (accion === 'a-envio') return formEnvio();
   if (accion === 'a-regla-on' || accion === 'a-regla-x') {
