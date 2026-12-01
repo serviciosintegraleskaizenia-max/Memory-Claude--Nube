@@ -2,6 +2,7 @@
 // Prueba del módulo de anuncios (meta-anuncios.js) con un Meta simulado:
 // conectar (misma vuelta de Facebook) → elegir cuenta → lectura cada hora → reporte de 7 días → contador de llamadas → token vencido → quitar.
 // Parte 2: clientes potenciales de los formularios → CRM del central (empresa sin panel) y CRM del panel de la empresa.
+// Parte 3: crear anuncios (campaña + conjunto + imagen + creatividad + anuncio) SIEMPRE en pausa; si falla a mitad, se borra la campaña.
 process.env.META_GRAPH = 'http://127.0.0.1:3996';
 const http = require('http');
 const { Client } = require('pg');
@@ -12,7 +13,7 @@ const dia = n => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
 
 // ---------- Meta simulado ----------
 const llamadas = [];
-const estado = { tokenMalo: false, conSegundaPagina: true, leads: [], leadsSV: [] };
+const estado = { tokenMalo: false, conSegundaPagina: true, leads: [], leadsSV: [], borradas: [], fallaEn: '' };
 function enviar(res, code, d) { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(d)); }
 http.createServer((req, res) => {
   let cuerpo = ''; req.on('data', d => cuerpo += d); req.on('end', () => {
@@ -29,6 +30,17 @@ http.createServer((req, res) => {
     if (ruta === '1128751126733751/leads') return enviar(res, 200, { data: estado.leads });
     if (ruta === '555/leadgen_forms') return enviar(res, 200, { data: [{ id: 'f-sv', name: 'Traslados PUJ', status: 'ACTIVE' }] });
     if (ruta === 'f-sv/leads') return enviar(res, 200, { data: estado.leadsSV });
+    if (req.method === 'POST' || req.method === 'DELETE') {
+      const cuerpoP = Object.fromEntries(new URLSearchParams(cuerpo));
+      llamadas[llamadas.length - 1].params = cuerpoP;
+      if (req.method === 'DELETE') { estado.borradas.push(ruta); return enviar(res, 200, { success: true }); }
+      if (estado.fallaEn && ruta.endsWith('/' + estado.fallaEn)) return enviar(res, 400, { error: { message: 'Invalid parameter', error_user_msg: 'El público es demasiado pequeño.', code: 100 } });
+      if (ruta === 'act_1131629452789823/campaigns') return enviar(res, 200, { id: 'camp-nueva' });
+      if (ruta === 'act_1131629452789823/adsets') return enviar(res, 200, { id: 'conj-nuevo' });
+      if (ruta === 'act_1131629452789823/adimages') return enviar(res, 200, { images: { bytes: { hash: 'HASH-IMG' } } });
+      if (ruta === 'act_1131629452789823/adcreatives') return enviar(res, 200, { id: 'crea-nueva' });
+      if (ruta === 'act_1131629452789823/ads') return enviar(res, 200, { id: 'ad-nuevo' });
+    }
     if (ruta === 'act_1131629452789823') return enviar(res, 200, { name: 'Marketing Kaizen Consulting', account_status: 1, currency: 'USD', amount_spent: '12345' });
     if (ruta === 'act_1131629452789823/campaigns') return enviar(res, 200, { data: [
       { id: 'c1', name: 'Mensajes WhatsApp · Automatiza', status: 'ACTIVE', effective_status: 'ACTIVE', objective: 'OUTCOME_ENGAGEMENT', daily_budget: '500' },
@@ -60,7 +72,10 @@ http.createServer((req, res) => {
   await crmDe(client).preparar(); await crmDe(sv).preparar();
   await client.query('DROP TABLE IF EXISTS meta_ads_diario, meta_ads_campanas, meta_ads_cuentas, meta_ads_conexion, meta_ads_llamadas, meta_comentarios, meta_publicaciones, meta_cuentas, meta_disponibles, meta_ajustes CASCADE');
   const cifrar = s => s ? 'enc:' + Buffer.from(String(s)).toString('base64') : '';
-  const A = { conEmpresa: async (e, fn) => { if (e.base_datos !== 'sv_prueba') throw new Error('base desconocida'); if (estado.svCaida) throw new Error('La base de la empresa no respondió.'); return fn(sv); }, cifrarAuto: cifrar, descifrarAuto: s => String(s || '').startsWith('enc:') ? Buffer.from(s.slice(4), 'base64').toString() : '', secretoAppMeta: async () => 'SECRETO-APP' };
+  const pedidosIA = [];
+  http.createServer((rq, rs) => { let b = ''; rq.on('data', x => b += x); rq.on('end', () => { pedidosIA.push(JSON.parse(b));
+    enviar(rs, 200, { choices: [{ message: { content: '{"titulo":"Automatiza tu WhatsApp","texto":"Responde a tus clientes 24/7 con IA 🤖 Escríbenos y te contamos cómo."}' } }] }); }); }).listen(3995, '127.0.0.1');
+  const A = { OPENROUTER: 'http://127.0.0.1:3995/v1', iaAutomatizacion: async id => id === 8 ? { prompt: 'Eres la IA de Kaizen.', clave: 'sk-prueba', modelo: 'modelo-x' } : null, conEmpresa: async (e, fn) => { if (e.base_datos !== 'sv_prueba') throw new Error('base desconocida'); if (estado.svCaida) throw new Error('La base de la empresa no respondió.'); return fn(sv); }, cifrarAuto: cifrar, descifrarAuto: s => String(s || '').startsWith('enc:') ? Buffer.from(s.slice(4), 'base64').toString() : '', secretoAppMeta: async () => 'SECRETO-APP' };
   const auditoria = [];
   const registrar = async (...a) => auditoria.push(a);
   const social = crearMetaSocial({ client, config: { sesion: { secreto: 'secreto-sesion' } }, registrar, A, conocimiento: {} });
@@ -201,6 +216,61 @@ http.createServer((req, res) => {
   ok('las llamadas de formularios también suman al contador', r.d.llamadas.ok > 20, r.d.llamadas);
   const dl = ads._probar.datosDeLead([{ name: 'first_name', values: ['Luis'] }, { name: 'last_name', values: ['Gómez'] }]);
   ok('nombre armado con nombre y apellido cuando no viene completo', dl.nombre === 'Luis Gómez');
+
+  // 7. Parte 3: crear anuncios en pausa
+  await client.query("INSERT INTO meta_ads_cuentas (empresa_id, cuenta_id, nombre, moneda, estado) VALUES (8, '1131629452789823', 'Marketing Kaizen Consulting', 'USD', 1)");
+  const cuentaK = (await client.query("SELECT id FROM meta_ads_cuentas WHERE empresa_id = 8")).rows[0].id;
+  const img = 'data:image/png;base64,' + Buffer.from('PNG-FALSO').toString('base64');
+  const base = { empresa_id: 8, cuenta: cuentaK, pagina_id: '1263788503473729', objetivo: 'mensajes', destino: 'WHATSAPP', nombre: 'Mensajes · Automatiza', presupuesto_diario: 1,
+    paises: ['DO', 'PE'], edad_min: 25, edad_max: 55, titulo: 'Automatiza tu WhatsApp', texto: 'Escríbenos', imagen: img };
+  r = await llamar(socio, 'POST', '/api/oficina/meta/anuncios/crear', base);
+  ok('el socio no puede crear anuncios', r.code === 403);
+  const val = ads._probar.validarAnuncio;
+  ok('valida: presupuesto de 1 a 1000', /1 a 1000/.test(val({ ...base, presupuesto_diario: 0.5 }).error) && /1 a 1000/.test(val({ ...base, presupuesto_diario: 5000 }).error));
+  ok('valida: país, objetivo y texto o publicación', /país/.test(val({ ...base, paises: ['XX'] }).error) && /objetivo/.test(val({ ...base, objetivo: 'x' }).error) && /texto/.test(val({ ...base, texto: '', publicacion_id: '' }).error));
+  ok('valida: visitas pide la web https y clientes pide el formulario', /https/.test(val({ ...base, objetivo: 'visitas', enlace: 'http://x' }).error) && /formulario/.test(val({ ...base, objetivo: 'clientes' }).error));
+  ok('valida: imagen solo JPG/PNG y fecha de fin después del inicio', /JPG o PNG/.test(val({ ...base, imagen: 'data:image/gif;base64,AAAA' }).error) && /después del inicio/.test(val({ ...base, inicio: '2099-01-10', fin: '2099-01-05' }).error));
+  r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/crear', { ...base, pagina_id: '555' });
+  ok('no deja anunciar con una página de otra empresa', r.code === 400 && /página/.test(r.d.error), r.d);
+  llamadas.length = 0;
+  r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/crear', base);
+  ok('crea el anuncio y responde con sus números', r.code === 200 && r.d.campana_id === 'camp-nueva' && r.d.anuncio_id === 'ad-nuevo', r.d);
+  const post = ruta => (llamadas.find(l => l.metodo === 'POST' && l.ruta === ruta) || {}).params || {};
+  const camp = post('act_1131629452789823/campaigns'), conj = post('act_1131629452789823/adsets'), crea = post('act_1131629452789823/adcreatives'), ad = post('act_1131629452789823/ads');
+  ok('TODO en pausa: campaña, conjunto y anuncio con status PAUSED', camp.status === 'PAUSED' && conj.status === 'PAUSED' && ad.status === 'PAUSED', { camp: camp.status, conj: conj.status, ad: ad.status });
+  ok('campaña: objetivo de mensajes y sin categoría especial', camp.objective === 'OUTCOME_ENGAGEMENT' && camp.special_ad_categories === '[]' && camp.is_adset_budget_sharing_enabled === 'false', camp);
+  const tg = JSON.parse(conj.targeting || '{}');
+  ok('conjunto: 1.00 al día (100 centavos), conversaciones por WhatsApp, países y edades', conj.daily_budget === '100' && conj.optimization_goal === 'CONVERSATIONS' && conj.destination_type === 'WHATSAPP'
+    && tg.geo_locations.countries.join() === 'DO,PE' && tg.age_min === 25 && tg.age_max === 55 && JSON.parse(conj.promoted_object).page_id === '1263788503473729', conj);
+  const spec = JSON.parse(crea.object_story_spec || '{}');
+  ok('creatividad: página, texto, título, imagen subida y botón de WhatsApp', spec.page_id === '1263788503473729' && spec.link_data.message === 'Escríbenos' && spec.link_data.name === 'Automatiza tu WhatsApp'
+    && spec.link_data.image_hash === 'HASH-IMG' && spec.link_data.call_to_action.type === 'WHATSAPP_MESSAGE', spec);
+  ok('la imagen se sube en base64 (sin el encabezado data:)', post('act_1131629452789823/adimages').bytes === Buffer.from('PNG-FALSO').toString('base64'));
+  ok('el anuncio usa el conjunto y la creatividad creados', ad.adset_id === 'conj-nuevo' && JSON.parse(ad.creative).creative_id === 'crea-nueva', ad);
+  r = await llamar(prog, 'GET', '/api/oficina/meta/anuncios?empresa=8');
+  ok('pantalla: el anuncio aparece «en pausa»', r.d.creados[0].estado === 'en_pausa' && r.d.creados[0].campana_id === 'camp-nueva', r.d.creados[0]);
+  // Con una publicación existente y objetivo clientes potenciales
+  llamadas.length = 0;
+  r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/crear', { ...base, objetivo: 'clientes', formulario_id: '1128751126733751', publicacion_id: '122134277217393586', imagen: '', texto: '' });
+  const crea2 = post('act_1131629452789823/adcreatives'), conj2 = post('act_1131629452789823/adsets');
+  ok('con publicación existente: no sube imagen y usa la publicación de la página', r.code === 200 && !llamadas.some(l => l.ruta.endsWith('adimages')) && crea2.object_story_id === '1263788503473729_122134277217393586', crea2);
+  ok('clientes potenciales: optimiza para formularios dentro de Meta', conj2.optimization_goal === 'LEAD_GENERATION' && conj2.destination_type === 'ON_AD', conj2);
+  // Falla a mitad: se borra la campaña
+  estado.fallaEn = 'adsets'; estado.borradas.length = 0;
+  r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/crear', base);
+  ok('si Meta rechaza el conjunto: explica en sencillo en qué paso falló', r.code === 502 && /conjunto de anuncios/.test(r.d.error) && /demasiado pequeño/.test(r.d.error), r.d);
+  ok('y borra la campaña que alcanzó a crearse', estado.borradas.includes('camp-nueva') && /se borró/.test(r.d.error));
+  estado.fallaEn = '';
+  r = await llamar(prog, 'GET', '/api/oficina/meta/anuncios?empresa=8');
+  ok('pantalla: el intento fallido queda con su error', r.d.creados[0].estado === 'error' && /conjunto/.test(r.d.creados[0].error));
+  // IA propone texto
+  r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/proponer', { empresa_id: 8, idea: 'automatizar WhatsApp', objetivo: 'mensajes' });
+  ok('la IA de la empresa propone título y texto', r.code === 200 && r.d.titulo === 'Automatiza tu WhatsApp' && /24\/7/.test(r.d.texto) && /Eres la IA de Kaizen/.test(pedidosIA[0].messages[0].content), r.d);
+  r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/proponer', { empresa_id: 28, idea: 'x' });
+  ok('empresa sin IA configurada: lo dice', r.code === 400 && /IA configurada/.test(r.d.error));
+  r = await llamar(prog, 'GET', '/api/oficina/meta/anuncios/opciones?empresa=8');
+  ok('opciones del formulario: cuenta, página y formulario (pedido a Meta)', r.d.cuentas.length === 1 && r.d.paginas.length === 1 && r.d.formularios.some(x => x.id === '1128751126733751'), r.d);
+  ok('todo queda en la auditoría (creado y con error)', ['meta_ads_crear', 'meta_ads_crear_error'].every(t => auditoria.some(a => a[1] === t)));
 
   console.log(pasos.join('\n'));
   const fallas = pasos.filter(p => p.startsWith('FALLA')).length;
