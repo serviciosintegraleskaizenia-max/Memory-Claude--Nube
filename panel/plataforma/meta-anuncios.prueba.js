@@ -42,7 +42,7 @@ http.createServer((req, res) => {
       if (ruta === 'act_1131629452789823/adimages') return enviar(res, 200, { images: { bytes: { hash: 'HASH-IMG' } } });
       if (ruta === 'act_1131629452789823/adcreatives') return enviar(res, 200, { id: 'crea-nueva' });
       if (ruta === 'act_1131629452789823/ads') return enviar(res, 200, { id: 'ad-nuevo' });
-      if (/^c\d$/.test(ruta) || /^as\d$/.test(ruta) || /^ad\d$/.test(ruta)) { estado.cambios.push({ ruta, ...cuerpoP }); return enviar(res, 200, { success: true }); }
+      if (/^c\d$/.test(ruta) || /^as\d$/.test(ruta) || /^ad\d$/.test(ruta) || ['camp-nueva', 'conj-nuevo', 'ad-nuevo'].includes(ruta)) { estado.cambios.push({ ruta, ...cuerpoP }); return enviar(res, 200, { success: true }); }
       if (ruta === '1263788503473729/leadgen_forms') { estado.formulario = cuerpoP; return enviar(res, 200, { id: '777000111' }); }
     }
     if (ruta === 'act_1131629452789823/adsets' && req.method === 'GET') return enviar(res, 200, { data: [{ id: 'as1', name: 'Lima · 25-55', campaign_id: 'c1', effective_status: 'ACTIVE', daily_budget: '500' }] });
@@ -79,7 +79,7 @@ http.createServer((req, res) => {
   await client.query("INSERT INTO empresas VALUES (8, 'Kaizen Consulting IA', NULL), (28, 'Somos Viajes', 'sv_prueba')");
   const crmDe = db => require('./crm.js')({ client: db, cuenta: { tiene: async () => true }, registrar: async () => {}, chatwoot: () => null, claveIA: () => null, enviarPlantilla: async () => {} });
   await crmDe(client).preparar(); await crmDe(sv).preparar();
-  await client.query('DROP TABLE IF EXISTS meta_ads_conjuntos, meta_ads_lista_anuncios, meta_ads_reglas, meta_ads_avisos, meta_ads_creados, meta_ads_envio, meta_ads_diario, meta_ads_campanas, meta_ads_cuentas, meta_ads_conexion, meta_ads_llamadas, meta_comentarios, meta_publicaciones, meta_cuentas, meta_disponibles, meta_ajustes CASCADE');
+  await client.query('DROP TABLE IF EXISTS meta_ads_impulso, meta_ads_propuestas, meta_ads_conjuntos, meta_ads_lista_anuncios, meta_ads_reglas, meta_ads_avisos, meta_ads_creados, meta_ads_envio, meta_ads_diario, meta_ads_campanas, meta_ads_cuentas, meta_ads_conexion, meta_ads_llamadas, meta_comentarios, meta_publicaciones, meta_cuentas, meta_disponibles, meta_ajustes CASCADE');
   const cifrar = s => s ? 'enc:' + Buffer.from(String(s)).toString('base64') : '';
   const pedidosIA = [];
   http.createServer((rq, rs) => { let b = ''; rq.on('data', x => b += x); rq.on('end', () => { pedidosIA.push(JSON.parse(b));
@@ -399,6 +399,61 @@ http.createServer((req, res) => {
   ok('no deja cambiar campañas de otra empresa', r.code === 404);
   r = await llamar(socio, 'POST', '/api/oficina/meta/anuncios/estado', { empresa_id: 8, nivel: 'campana', id: 'c1', estado: 'ACTIVE' });
   ok('el socio no puede activar ni pausar', r.code === 403);
+
+  // Objetivos nuevos (1 dic): Reconocimiento e Interacción.
+  const ultimoPost = ruta => [...llamadas].reverse().find(l => l.metodo === 'POST' && l.ruta === ruta).params;
+  r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/crear', { ...asist, objetivo: 'reconocimiento', nombre_campana: 'Dic · Que nos vean' });
+  let cR = ultimoPost('act_1131629452789823/campaigns'), jR = ultimoPost('act_1131629452789823/adsets'), krR = ultimoPost('act_1131629452789823/adcreatives');
+  ok('reconocimiento: OUTCOME_AWARENESS con alcance, sin destino ni objeto promocionado, botón a la página', r.code === 200 && cR.objective === 'OUTCOME_AWARENESS' && jR.optimization_goal === 'REACH'
+    && !jR.destination_type && !jR.promoted_object && /facebook\.com\/1263788503473729/.test(krR.object_story_spec), { c: cR.objective, j: jR, k: krR.object_story_spec });
+  await revisar();
+  r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/crear', { ...asist, objetivo: 'interaccion', nombre_campana: 'Dic · Interacción', imagen: '', texto: '', publicacion_id: '122134277217393586' });
+  cR = ultimoPost('act_1131629452789823/campaigns'); jR = ultimoPost('act_1131629452789823/adsets'); krR = ultimoPost('act_1131629452789823/adcreatives');
+  ok('interacción: OUTCOME_ENGAGEMENT con POST_ENGAGEMENT, destino ON_POST y la publicación de la página', r.code === 200 && cR.objective === 'OUTCOME_ENGAGEMENT' && jR.optimization_goal === 'POST_ENGAGEMENT'
+    && jR.destination_type === 'ON_POST' && krR.object_story_id === '1263788503473729_122134277217393586', { c: cR.objective, j: jR.optimization_goal, d: jR.destination_type, k: krR });
+  r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/crear', { ...asist, objetivo: 'reconocimiento', enlace: 'http://sin-https.com' });
+  ok('enlace opcional: si se escribe, debe ser https', r.code === 400 && /https/.test(r.d.error), r.d);
+  await revisar();
+
+  // Impulsar publicaciones: avisa y espera el OK (1 dic).
+  ok('regla de «rinde mucho»: 2× el promedio y con mínimo', ads._probar.rindeMucho(20, 5, { minimo: 10, factor: 2 }) && !ads._probar.rindeMucho(9, 2, { minimo: 10, factor: 2 }) && !ads._probar.rindeMucho(15, 10, { minimo: 10, factor: 2 }));
+  const pag = (await client.query("SELECT id FROM meta_cuentas WHERE empresa_id = 8 AND red = 'facebook' LIMIT 1")).rows[0];
+  await client.query('DELETE FROM meta_publicaciones WHERE cuenta = $1', [pag.id]);
+  for (let i = 1; i <= 10; i++) await client.query("INSERT INTO meta_publicaciones (cuenta, publicacion_id, texto, fecha, me_gusta, comentarios) VALUES ($1, $2, 'Publicación vieja', NOW() - ($3 || ' days')::interval, 4, 1)", [pag.id, '1263788503473729_old' + i, String(3 + i)]);
+  await client.query("INSERT INTO meta_publicaciones (cuenta, publicacion_id, texto, fecha, me_gusta, comentarios) VALUES ($1, '1263788503473729_viral', '¡Tour a Isla Saona con 20 % de descuento!', NOW() - interval '5 hours', 40, 8)", [pag.id]);
+  await client.query("INSERT INTO meta_publicaciones (cuenta, publicacion_id, texto, fecha, me_gusta, comentarios) VALUES ($1, '1263788503473729_normal', 'Buenos días', NOW() - interval '3 hours', 5, 1)", [pag.id]);
+  ok('apagado: no propone nada', (await ads._probar.revisarImpulso(8)) === 0);
+  r = await llamar(socio, 'POST', '/api/oficina/meta/anuncios/impulso', { empresa_id: 8, activo: true, presupuesto: 5, dias: 3, factor: 2, minimo: 10 });
+  ok('el socio no puede encender «impulsar»', r.code === 403);
+  r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/impulso', { empresa_id: 8, activo: true, presupuesto: 0, dias: 3, factor: 2, minimo: 10 });
+  ok('ajustes: presupuesto mínimo 1', r.code === 400);
+  r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/impulso', { empresa_id: 8, activo: true, presupuesto: 5, dias: 3, factor: 2, minimo: 10, pais: 'pe' });
+  r = await llamar(prog, 'GET', '/api/oficina/meta/anuncios?empresa=8');
+  const prop = (r.d.propuestas || []).find(x => x.publicacion_id === '1263788503473729_viral');
+  ok('encendido: propone SOLO la publicación que rinde (56 vs. promedio 6), no la normal', r.d.impulso.activo && r.d.impulso.pais === 'PE' && prop && prop.estado === 'propuesta' && prop.interacciones === 56
+    && !(r.d.propuestas || []).some(x => x.publicacion_id === '1263788503473729_normal'), r.d.propuestas);
+  await ads._probar.revisarImpulso(8);
+  ok('no la repite en la siguiente revisión', (await client.query("SELECT COUNT(*) AS n FROM meta_ads_propuestas WHERE empresa_id = 8")).rows[0].n === '1');
+  const antesCampanas = llamadas.filter(l => l.metodo === 'POST' && l.ruta === 'act_1131629452789823/campaigns').length;
+  ok('proponer no crea ni gasta nada en Meta', llamadas.filter(l => l.metodo === 'POST' && l.ruta === 'act_1131629452789823/campaigns').length === antesCampanas);
+  r = await llamar(socio, 'POST', '/api/oficina/meta/anuncios/impulso/aceptar', { empresa_id: 8, id: prop.id, encender: true });
+  ok('el socio no puede aceptar el impulso', r.code === 403);
+  estado.cambios.length = 0;
+  r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/impulso/aceptar', { empresa_id: 8, id: prop.id, presupuesto: 5, dias: 3, encender: true });
+  cR = ultimoPost('act_1131629452789823/campaigns'); jR = ultimoPost('act_1131629452789823/adsets'); krR = ultimoPost('act_1131629452789823/adcreatives');
+  ok('aceptar: campaña de Interacción con esa publicación, total 15 (1500 centavos) en 3 días, en Perú', r.code === 200 && cR.objective === 'OUTCOME_ENGAGEMENT' && jR.lifetime_budget === '1500' && jR.end_time
+    && JSON.parse(jR.targeting).geo_locations.countries.join() === 'PE' && krR.object_story_id === '1263788503473729_viral', { r: r.d, j: jR });
+  ok('aceptar con «encender ya»: se encienden campaña, conjunto y anuncio', ['camp-nueva', 'conj-nuevo', 'ad-nuevo'].every(id => estado.cambios.some(c => c.ruta === id && c.status === 'ACTIVE')), estado.cambios);
+  ok('la propuesta queda «impulsada» con su campaña', (await client.query('SELECT estado, campana_id FROM meta_ads_propuestas WHERE id = $1', [prop.id])).rows[0].estado === 'impulsada');
+  r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/impulso/aceptar', { empresa_id: 8, id: prop.id, encender: true });
+  ok('no se puede aceptar dos veces', r.code === 404);
+  await client.query("INSERT INTO meta_ads_propuestas (empresa_id, pagina_id, publicacion_id) VALUES (8, '1263788503473729', 'otra')");
+  const otra = (await client.query("SELECT id FROM meta_ads_propuestas WHERE publicacion_id = 'otra'")).rows[0];
+  r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/impulso/descartar', { empresa_id: 8, id: otra.id });
+  ok('descartar una propuesta', r.code === 200 && (await client.query('SELECT estado FROM meta_ads_propuestas WHERE id = $1', [otra.id])).rows[0].estado === 'descartada');
+  r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/impulso/descartar', { empresa_id: 28, id: otra.id });
+  ok('no deja tocar propuestas de otra empresa', r.code === 404);
+  await revisar();
 
   console.log(pasos.join('\n'));
   const fallas = pasos.filter(p => p.startsWith('FALLA')).length;

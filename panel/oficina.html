@@ -425,7 +425,7 @@
   .w-paso { flex: 1; text-align: center; font-size: 12px; color: var(--suave); cursor: default; } .w-paso span { display: block; width: 24px; height: 24px; line-height: 24px; border-radius: 50%; margin: 0 auto 3px; background: #e2e8f0; color: #475569; font-weight: 800; }
   .w-paso.on { color: #1d4ed8; font-weight: 700; } .w-paso.on span { background: #1d4ed8; color: #fff; } .w-paso.hecho { cursor: pointer; } .w-paso.hecho span { background: #16a34a; color: #fff; }
   .w-lbl { font-size: 12.5px; font-weight: 700; margin: 10px 0 4px; }
-  .w-objs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; } .w-obj { border: 2px solid var(--borde); border-radius: 12px; padding: 12px; cursor: pointer; } .w-obj span { font-size: 24px; } .w-obj b { display: block; margin: 4px 0 2px; } .w-obj small { color: var(--suave); }
+  .w-objs { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; } .w-obj { border: 2px solid var(--borde); border-radius: 12px; padding: 12px; cursor: pointer; } .w-obj span { font-size: 24px; } .w-obj b { display: block; margin: 4px 0 2px; } .w-obj small { color: var(--suave); }
   .w-obj.on { border-color: #1d4ed8; background: rgba(29, 78, 216, .07); }
   .w-2col { display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; align-items: start; } @media (max-width: 900px) { .w-2col, .w-objs { grid-template-columns: 1fr; } }
   .w-nota { background: var(--fondo2, rgba(148,163,184,.1)); border-radius: 10px; padding: 12px; font-size: 13px; } .w-grande { font-size: 19px; font-weight: 800; margin: 4px 0; }
@@ -2581,7 +2581,7 @@ function htmlReglas(esProg, din) {
   const avisos = (ADS.avisos || []).map(x => `<tr><td><small>${fechaZ(x.creado)} ${new Date(x.creado).toLocaleTimeString('es-DO', { hour: '2-digit', minute: '2-digit' })}</small></td><td class="envolver" style="max-width:380px">${esc(x.texto)}</td><td class="envolver" style="max-width:220px"><small>${esc(x.hecho)}</small></td></tr>`).join('');
   return `<h3 style="margin-top:12px">⚙️ Reglas automáticas ${esProg ? '<button class="btn-mini p" data-k="a-regla">➕ Nueva regla</button>' : ''}</h3>
     ${reglas ? `<table><thead><tr><th>Regla</th><th>Modo</th><th>Estado</th><th></th></tr></thead><tbody>${reglas}</tbody></table>` : '<div class="vacio">Sin reglas. Ej.: «Pausar si cada mensaje sale a más de 3» o «Subir 20 % si cada cliente sale a 5 o menos».</div>'}
-    <p class="sub">Se revisan cada hora con los números de los últimos 3 días, solo en campañas activas. Un aviso por campaña cada 24 h. «Solo avisa» no toca nada en Meta.</p>
+    <p class="sub">Se revisan cada media hora con los números de los últimos 3 días, solo en campañas activas. Un aviso por campaña cada 24 h. «Solo avisa» no toca nada en Meta.</p>
     ${avisos ? `<table><thead><tr><th>Cuándo</th><th>Aviso</th><th>Qué se hizo</th></tr></thead><tbody>${avisos}</tbody></table>` : ''}`;
 }
 function formRegla(id) {
@@ -2709,7 +2709,7 @@ function actualizarGuia() {
 
 /* ---------- Redes sociales en 7 pestañas (decisión del dueño, 1 dic) y Anuncios con sub-pestañas ---------- */
 const REDES_TABS = [['resumen', '📊 Resumen'], ['bandeja', '💬 Bandeja'], ['crm', '👥 Clientes (CRM)'], ['publicaciones', '📣 Publicaciones'], ['anuncios', '📢 Anuncios'], ['reportes', '📈 Reportes'], ['conexiones', '⚙️ Conexiones']];
-const ADS_TABS = [['campanas', 'Campañas'], ['leads', '🧲 Clientes potenciales'], ['formularios', '📝 Formularios'], ['reglas', '⚙️ Reglas'], ['reporte', '📧 Reporte semanal']];
+const ADS_TABS = [['campanas', 'Campañas'], ['leads', '🧲 Clientes potenciales'], ['formularios', '📝 Formularios'], ['impulsar', '🚀 Impulsar'], ['reglas', '⚙️ Reglas'], ['reporte', '📧 Reporte semanal']];
 let redesTab = 'resumen', adsTab = 'campanas', FORMS = null;
 try { redesTab = localStorage.getItem('redesTab') || 'resumen'; adsTab = localStorage.getItem('adsTab') || 'campanas'; } catch (e) {}
 const abiertasAds = new Set();
@@ -2787,7 +2787,7 @@ function htmlAdsConexion() {
     ${!con || !con.conectado ? '<div class="vacio" style="margin-top:8px">Todavía no hay cuenta publicitaria conectada. Pulsa «Continuar con Facebook · anuncios», entra con tu Facebook y marca la cuenta de esta empresa.</div>' : ''}
     ${con && con.error ? `<div class="vacio" style="margin-top:8px;color:var(--rojo)">⚠️ ${esc(con.error)}</div>` : con && con.dias_restantes !== null && con.dias_restantes <= 10 ? `<div class="vacio" style="margin-top:8px">⏳ El permiso de Facebook vence en ${Math.max(0, con.dias_restantes)} día(s). Pulsa «Volver a conectar».</div>` : ''}
     ${ADS.por_elegir && esProg ? '<div class="vacio" style="margin-top:8px">Facebook ya devolvió las cuentas publicitarias. <button class="btn-mini p" data-k="a-elegir">Elegir cuáles son de esta empresa</button></div>' : ''}
-    ${cuentas ? `<table style="margin-top:10px"><thead><tr><th>Cuenta</th><th>Estado en Meta</th><th>Lectura (cada hora)</th><th></th></tr></thead><tbody>${cuentas}</tbody></table>` : ''}
+    ${cuentas ? `<table style="margin-top:10px"><thead><tr><th>Cuenta</th><th>Estado en Meta</th><th>Lectura (cada 30 min)</th><th></th></tr></thead><tbody>${cuentas}</tbody></table>` : ''}
     <div style="margin-top:12px"><small style="color:var(--suave)">Llamadas a la API de anuncios en 15 días (Meta pide ${ll.meta} con 85 % de éxito para el acceso avanzado): <b>${ll.ok}</b> bien${ll.error ? ` · ${ll.error} con error` : ''}${ll.exito !== null ? ` · éxito ${ll.exito} %` : ''}</small>
       <div style="height:6px;background:var(--fondo2,rgba(148,163,184,.2));border-radius:4px;margin-top:4px"><div style="height:6px;width:${barra}%;background:${ll.exito !== null && ll.exito < 85 ? 'var(--rojo)' : 'var(--verde,#16a34a)'};border-radius:4px"></div></div></div></div>`;
 }
@@ -2818,9 +2818,60 @@ function htmlAnunciosTab() {
   const sub = `<div class="rd-sub">${ADS_TABS.map(([k, t]) => `<button class="chip-tab ${k === adsTab ? 'on' : ''}" data-k="ads-tab" data-v="${k}">${t}</button>`).join('')}</div>`;
   const cuerpo = adsTab === 'leads' ? `<div class="caja">${htmlLeads()}</div>` : adsTab === 'formularios' ? htmlFormularios()
     : adsTab === 'reglas' ? `<div class="caja">${ADS.cuentas.length ? htmlReglas(adsCtx().esProg, adsCtx().din) : '<div class="vacio">Primero conecta la cuenta publicitaria.</div>'}</div>`
-    : adsTab === 'reporte' ? htmlAdsReporte() : (ADS.cuentas.length ? htmlAdsKpis() : '') + htmlAdsArbol();
+    : adsTab === 'reporte' ? htmlAdsReporte() : adsTab === 'impulsar' ? htmlImpulsar() : (ADS.cuentas.length ? htmlAdsKpis() : '') + htmlAdsArbol();
   return sub + cuerpo;
 }
+// 🚀 Impulsar publicaciones (decisión del dueño, 1 dic): avisa cuando una publicación rinde y espera el OK. Nunca gasta solo.
+const NOMBRE_PAIS = { DO: 'Rep. Dominicana', US: 'Estados Unidos', PE: 'Perú', CR: 'Costa Rica', MX: 'México', CO: 'Colombia', ES: 'España', PR: 'Puerto Rico', PA: 'Panamá', EC: 'Ecuador', CL: 'Chile', AR: 'Argentina', VE: 'Venezuela', GT: 'Guatemala', HN: 'Honduras', SV: 'El Salvador', NI: 'Nicaragua', BO: 'Bolivia', PY: 'Paraguay', UY: 'Uruguay', CA: 'Canadá' };
+const opcionesPais = (sel) => (ADS.paises || Object.keys(NOMBRE_PAIS)).map(c => `<option value="${c}" ${c === sel ? 'selected' : ''}>${esc(NOMBRE_PAIS[c] || c)}</option>`).join('');
+function htmlImpulsar() {
+  const { esProg, din } = adsCtx(), a = ADS.impulso || { activo: false, presupuesto: 5, dias: 3, factor: 2, minimo: 10, pais: '' };
+  if (!ADS.cuentas.length) return '<div class="caja"><div class="vacio">Primero conecta la cuenta publicitaria (pestaña ⚙️ Conexiones).</div></div>';
+  const pend = (ADS.propuestas || []).filter(x => x.estado === 'propuesta' || x.estado === 'error');
+  const est = { propuesta: ['ojo', '⏳ Esperando tu OK'], error: ['mal', '⚠️ No se pudo'], impulsada: ['ok', '🚀 Impulsada'], en_pausa: ['gris', 'Creada en pausa'], descartada: ['gris', 'Descartada'] };
+  const filas = (ADS.propuestas || []).map(x => `<tr><td><small>${x.fecha ? fechaZ(x.fecha) : ''}</small></td>
+      <td class="envolver" style="max-width:360px">${x.enlace ? `<a href="${esc(x.enlace)}" target="_blank" rel="noopener">${esc((x.texto || '(sin texto)').slice(0, 110))}</a>` : esc((x.texto || '(sin texto)').slice(0, 110))}${x.error ? `<br><small style="color:var(--rojo)">${esc(x.error.slice(0, 200))}</small>` : ''}</td>
+      <td class="n"><b>${x.interacciones}</b><br><small style="color:var(--suave)">lo normal: ${Math.round(x.promedio)}</small></td>
+      <td><span class="chip ${(est[x.estado] || ['gris'])[0]}">${(est[x.estado] || ['', x.estado])[1]}</span></td>
+      <td class="acciones">${esProg && (x.estado === 'propuesta' || x.estado === 'error') ? `<button class="btn-mini p" data-k="a-imp-ok" data-id="${x.id}">🚀 Impulsar</button><button class="btn-mini" data-k="a-imp-no" data-id="${x.id}">Descartar</button>` : ''}</td></tr>`).join('');
+  return `<div class="caja"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">🚀 Impulsar publicaciones</h2>
+      <span class="chip ${a.activo ? 'ok' : 'gris'}">${a.activo ? '● Vigilando las publicaciones' : '⏸ Apagado'}</span></div>
+    <p class="sub">Cuando una publicación de la página tiene en sus primeras 48 horas <b>${a.factor} veces más</b> me gusta y comentarios que lo normal (y al menos ${a.minimo}), te avisa aquí y en «📊 Resumen».
+      <b>Nunca gasta sin tu OK:</b> tú decides si se impulsa, con cuánto y por cuántos días.</p>
+    ${esProg ? `<div class="fila2" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:8px">
+      ${campo('iPres', 'Presupuesto sugerido por día', `<input id="iPres" type="number" min="1" step="1" value="${esc(a.presupuesto)}"> <small>${esc(ADS.moneda || '')}</small>`)}
+      ${campo('iDias', 'Días', `<input id="iDias" type="number" min="1" max="30" value="${esc(a.dias)}">`)}
+      ${campo('iFactor', 'Veces más que lo normal', `<input id="iFactor" type="number" min="1" max="10" step="0.5" value="${esc(a.factor)}">`)}
+      ${campo('iMin', 'Mínimo de interacciones', `<input id="iMin" type="number" min="1" value="${esc(a.minimo)}">`)}
+      ${campo('iPais', 'País del público', `<select id="iPais"><option value="">Según la cuenta</option>${opcionesPais(a.pais)}</select>`)}</div>
+      <label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="iActivo" ${a.activo ? 'checked' : ''}> Vigilar las publicaciones de esta empresa y avisarme</label>
+      <button class="btn" data-k="a-imp-guardar">Guardar</button>` : ''}
+    <p class="sub">Interacciones = me gusta + 2 × comentarios (un comentario vale más). Solo publicaciones de Facebook de la página conectada.</p></div>
+    <div class="caja"><h3 style="margin:0 0 6px">${pend.length ? `⏳ ${pend.length} publicación(es) esperando tu OK` : 'Publicaciones propuestas'}</h3>
+    ${filas ? `<table><thead><tr><th>Publicada</th><th>Publicación</th><th class="n">Interacciones</th><th>Estado</th><th></th></tr></thead><tbody>${filas}</tbody></table>` : '<div class="vacio">Todavía no hay publicaciones que rindan más de lo normal.</div>'}</div>`;
+}
+function formImpulsar(id) {
+  const x = (ADS.propuestas || []).find(y => String(y.id) === String(id)); if (!x) return;
+  const a = ADS.impulso || {}, m = ADS.moneda || '';
+  abrirModal(`<h2>🚀 Impulsar esta publicación</h2>
+    <div class="vacio" style="text-align:left;margin-bottom:10px">«${esc((x.texto || '').slice(0, 200))}»<br><small>${x.interacciones} interacciones · lo normal: ${Math.round(x.promedio)}</small></div>
+    <div class="fila2">${campo('ipPres', 'Por día', `<input id="ipPres" type="number" min="1" step="1" value="${esc(a.presupuesto || 5)}"> <small>${esc(m)}</small>`)}${campo('ipDias', 'Días', `<input id="ipDias" type="number" min="1" max="30" value="${esc(a.dias || 3)}">`)}</div>
+    ${campo('ipPais', 'País del público', `<select id="ipPais"><option value="">Según la cuenta</option>${opcionesPais(a.pais)}</select>`)}
+    <div class="w-nota" id="ipTotal"></div>
+    <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="ipYa" checked> <b>Encender ya</b> (empieza a gastar). Sin marcar, se crea en pausa y la enciendes tú en Campañas.</label>
+    <div class="error-form" id="errForm"></div><div class="pie"><button class="btn-sec" data-cerrar-modal>Cancelar</button><button class="btn" id="ipSi">🚀 Impulsar</button></div>`);
+  document.getElementById('modal').dataset.guia = '<b>Boost a post</b> · This post got more likes and comments than usual. The business chooses the daily budget, days and country, and approves it. Nothing is spent without this approval.';
+  actualizarGuia();
+  const total = () => { const t = Number(document.getElementById('ipPres').value) * Number(document.getElementById('ipDias').value); document.getElementById('ipTotal').innerHTML = `<b>Máximo a gastar: ${esc(m)} ${Number.isFinite(t) ? Math.round(t * 100) / 100 : '—'}</b><br><small>Campaña de «Interacción» con esta publicación, con fecha de fin. Meta nunca pasa de esto.</small>`; };
+  total(); ['ipPres', 'ipDias'].forEach(i => document.getElementById(i).oninput = total);
+  document.getElementById('ipSi').onclick = async () => {
+    const b = document.getElementById('ipSi'); b.disabled = true; b.textContent = 'Creando en Meta…';
+    const r = await api('/api/oficina/meta/anuncios/impulso/aceptar', { empresa_id: Number(kEmpresa), id: x.id, presupuesto: Number(document.getElementById('ipPres').value), dias: Number(document.getElementById('ipDias').value), pais: document.getElementById('ipPais').value, encender: document.getElementById('ipYa').checked });
+    if (!r.ok) { b.disabled = false; b.textContent = '🚀 Impulsar'; document.getElementById('errForm').textContent = r.data.error || 'Meta no lo aceptó.'; return; }
+    cerrarModal(); await cargarMeta(kEmpresa); pintar(); aviso(r.data.encendida ? 'Listo: la publicación ya se está impulsando.' : 'Listo: quedó creada en pausa. Enciéndela en Campañas cuando quieras.');
+  };
+}
+
 function htmlResumenRedes() {
   const tareas = [];
   if (ADS && !ADS.error) {
@@ -2830,7 +2881,8 @@ function htmlResumenRedes() {
     for (const c of ADS.cuentas.filter(c => c.error)) tareas.push(['⚠️', 'Cuenta publicitaria con error: ' + c.nombre, c.error.slice(0, 120)]);
     for (const a of (ADS.avisos || []).slice(0, 3)) tareas.push(['📢', a.texto, a.hecho]);
     const fallidos = (ADS.leads || []).filter(l => l.crm_estado !== 'en_crm').length;
-    if (fallidos) tareas.push(['🧲', `${fallidos} cliente(s) potencial(es) no entraron al CRM`, 'Se reintenta solo cada hora']);
+    if (fallidos) tareas.push(['🧲', `${fallidos} cliente(s) potencial(es) no entraron al CRM`, 'Se reintenta solo cada media hora']);
+    for (const x of (ADS.propuestas || []).filter(x => x.estado === 'propuesta').slice(0, 3)) tareas.push(['🚀', 'Una publicación está rindiendo: ¿la impulsamos?', `${(x.texto || '').slice(0, 80)} · ${x.interacciones} interacciones (lo normal: ${Math.round(x.promedio)}) → Anuncios → 🚀 Impulsar`]);
   }
   if (META && !META.error) for (const c of META.cuentas.filter(c => c.error)) tareas.push(['⚠️', `${c.red === 'instagram' ? 'Instagram' : 'Facebook'} ${c.nombre}: no se pudo revisar`, c.error.slice(0, 120)]);
   const s = ADS && !ADS.error ? ADS.semana : null;
@@ -2912,7 +2964,7 @@ function leerW() {
 function pasoW1() {
   const o = W.o, maxGasto = W.presupuesto_tipo === 'total' ? W.presupuesto : (W.fin ? Math.round(W.presupuesto * Math.max(1, (Date.parse(W.fin) - Date.parse(W.inicio)) / 86400000 + 1)) : null);
   const card = (k, i, t, d) => `<div class="w-obj ${W.objetivo === k ? 'on' : ''}" data-k="w-obj" data-v="${k}"><span>${i}</span><b>${t}</b><small>${d}</small></div>`;
-  return `<div class="w-lbl">¿Qué quieres lograr?</div><div class="w-objs">${card('mensajes', '💬', 'Mensajes', 'Que te escriban por WhatsApp, Messenger o Instagram. Lo mejor para reservas.')}${card('clientes', '🧲', 'Clientes potenciales', 'Que dejen nombre y teléfono en un formulario. Entran solos al CRM.')}${card('visitas', '🌐', 'Visitas a la web', 'Que entren a tu página o tienda.')}</div>
+  return `<div class="w-lbl">¿Qué quieres lograr?</div><div class="w-objs">${card('mensajes', '💬', 'Mensajes', 'Que te escriban por WhatsApp, Messenger o Instagram. Lo mejor para reservas.')}${card('clientes', '🧲', 'Clientes potenciales', 'Que dejen nombre y teléfono en un formulario. Entran solos al CRM.')}${card('visitas', '🌐', 'Visitas a la web', 'Que entren a tu página o tienda.')}${card('reconocimiento', '📣', 'Reconocimiento', 'Que te vean más personas de tu zona. Lo más barato por persona.')}${card('interaccion', '❤️', 'Interacción', 'Más me gusta, comentarios y compartidos. Ideal con una publicación que ya existe.')}</div>
     <div class="w-2col"><div>
       ${campo('wNomC', 'Nombre de la campaña (solo lo ves tú)', `<input id="wNomC" maxlength="120" value="${esc(W.nombre_campana)}" placeholder="Ej.: Diciembre · Traslados PUJ · Mensajes">`)}
       <div class="fila2">${campo('wCuenta', 'Cuenta publicitaria', `<select id="wCuenta">${o.cuentas.map(c => `<option value="${c.id}" ${String(c.id) === String(W.cuenta) ? 'selected' : ''}>${esc(c.nombre)} (${esc(c.moneda)})</option>`).join('')}</select>`)}
@@ -2939,6 +2991,7 @@ function pasoW2() {
       <div id="wUbs" style="display:${W.ubic_auto ? 'none' : 'grid'};grid-template-columns:1fr 1fr;gap:2px 12px;margin-top:4px">${UBICS.map(([k, t]) => `<label class="chk"><input type="checkbox" class="wUb" value="${k}" ${W.ubicaciones.includes(k) ? 'checked' : ''}> ${t}</label>`).join('')}</div>
       ${W.objetivo === 'mensajes' ? `<div class="w-lbl">💬 A dónde llegan los mensajes</div><div class="seg">${[['WHATSAPP', 'WhatsApp'], ['MESSENGER', 'Messenger'], ['INSTAGRAM_DIRECT', 'Instagram']].map(([k, t]) => `<button class="${W.destino === k ? 'on' : ''}" data-k="w-destino" data-v="${k}">${t}</button>`).join('')}</div><small style="color:var(--suave)">WhatsApp solo funciona si la página tiene el WhatsApp vinculado.</small>` : ''}
       ${W.objetivo === 'visitas' ? campo('wEnlace', '🌐 Dirección de la web', `<input id="wEnlace" value="${esc(W.enlace)}" placeholder="https://…">`) : ''}
+      ${W.objetivo === 'reconocimiento' || W.objetivo === 'interaccion' ? campo('wEnlace', '🌐 Web (opcional)', `<input id="wEnlace" value="${esc(W.enlace)}" placeholder="https://… (si lo dejas vacío, el botón lleva a tu página de Facebook)">`) : ''}
     </div><div><div class="w-lbl">Mapa</div><div id="wMapa" style="height:340px;border-radius:10px;border:1px solid var(--borde);background:#e8eef5"></div>
       <div class="w-nota" style="margin-top:8px"><b>Tamaño estimado del público</b><div class="w-grande" id="wAlcance">${W.alcance ? W.alcance.minimo.toLocaleString('es-DO') + ' – ' + W.alcance.maximo.toLocaleString('es-DO') + ' personas' : '—'}</div>
         <button class="btn-mini" data-k="w-alcance">Calcular con Meta</button> <small style="color:var(--suave)">Lo calcula Meta con lo que elegiste.</small></div></div></div>`;
@@ -2974,7 +3027,7 @@ function pasoW3() {
 function pintarVista() {
   const caja = document.getElementById('wVista'); if (!caja) return;
   const pag = (W.o.paginas.find(p => p.cuenta_id === W.pagina_id) || {}).nombre || '';
-  const boton = W.objetivo === 'visitas' ? 'Más información' : W.objetivo === 'clientes' ? 'Registrarte' : W.destino === 'WHATSAPP' ? '💬 Enviar WhatsApp' : '💬 Enviar mensaje';
+  const boton = W.objetivo === 'visitas' || W.objetivo === 'reconocimiento' || W.objetivo === 'interaccion' ? 'Más información' : W.objetivo === 'clientes' ? 'Registrarte' : W.destino === 'WHATSAPP' ? '💬 Enviar WhatsApp' : '💬 Enviar mensaje';
   const txt = (document.getElementById('wTexto') || {}).value ?? W.texto, tit = (document.getElementById('wTitulo') || {}).value ?? W.titulo;
   const img = W.imagen && W.imagen !== 'ERROR' ? `<img src="${W.imagen}" style="width:100%;display:block;aspect-ratio:1/1;object-fit:cover">` : '<div style="aspect-ratio:1/1;background:linear-gradient(135deg,#0f2747,#2563eb);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800">Tu imagen</div>';
   caja.innerHTML = W.formato === 'publicacion' ? '<div class="vacio" style="margin-top:8px">Se usa la publicación tal como está en la página.</div>'
@@ -3003,7 +3056,7 @@ function pasoW5() {
   const o = W.o, cuenta = o.cuentas.find(c => String(c.id) === String(W.cuenta)) || {}, pag = (o.paginas.find(p => p.cuenta_id === W.pagina_id) || {}).nombre || '';
   const fila = (k, v) => `<tr><td style="color:var(--suave);width:190px">${k}</td><td><b>${v}</b></td></tr>`;
   return `<table class="w-resumen"><tbody>
-    ${fila('Objetivo', { mensajes: '💬 Mensajes', clientes: '🧲 Clientes potenciales', visitas: '🌐 Visitas a la web' }[W.objetivo])}
+    ${fila('Objetivo', { mensajes: '💬 Mensajes', clientes: '🧲 Clientes potenciales', visitas: '🌐 Visitas a la web', reconocimiento: '📣 Reconocimiento', interaccion: '❤️ Interacción' }[W.objetivo])}
     ${fila('Campaña', esc(W.nombre_campana || '—'))}${fila('Cuenta · página', esc(cuenta.nombre || '') + ' · ' + esc(pag))}
     ${fila('Presupuesto', esc(moneda()) + ' ' + W.presupuesto + (W.presupuesto_tipo === 'total' ? ' en total' : ' por día') + ' · desde ' + esc(W.inicio) + (W.fin ? ' hasta ' + esc(W.fin) : ''))}
     ${fila('Conjunto', esc(W.nombre_conjunto || '—'))}${fila('Lugares', W.lugares.map(l => l.tipo === 'pin' ? '⭕ punto ' + l.radio + ' km' : '📍 ' + esc(l.nombre)).join(' · ') || '—')}
@@ -3030,6 +3083,7 @@ function validarPasoW() {
   if (W.paso === 2 && !W.lugares.length) return 'Elige al menos un lugar (busca uno o toca el mapa).';
   if (W.paso === 2 && !W.ubic_auto && !W.ubicaciones.length) return 'Elige dónde se muestra, o márcalo en automático.';
   if (W.paso === 2 && W.objetivo === 'visitas' && !/^https:\/\//.test(W.enlace)) return 'Escribe la dirección de la web (https://…).';
+  if (W.paso === 2 && W.enlace && !/^https:\/\//.test(W.enlace)) return 'La dirección de la web debe empezar con https://';
   if (W.paso === 3 && W.formato === 'publicacion' && !W.publicacion_id) return 'Elige la publicación.';
   if (W.paso === 3 && W.formato === 'imagen' && (!W.imagen || !W.texto.trim())) return 'Sube la imagen y escribe el texto (o pide propuestas a la IA).';
   if (W.paso === 4 && W.objetivo === 'clientes' && !W.formulario_id) return 'Elige un formulario o crea uno nuevo.';
@@ -3473,6 +3527,14 @@ document.addEventListener('click', async ev => {
   }
   if (accion === 'a-regla') return formRegla(id);
   if (accion === 'a-envio') return formEnvio();
+  if (accion === 'a-imp-ok') return formImpulsar(t.dataset.id);
+  if (accion === 'a-imp-no') { const r = await api('/api/oficina/meta/anuncios/impulso/descartar', { empresa_id: Number(kEmpresa), id: Number(t.dataset.id) }); if (!r.ok) return aviso(r.data.error || 'No se pudo.'); await cargarMeta(kEmpresa); return pintar(); }
+  if (accion === 'a-imp-guardar') {
+    const r = await api('/api/oficina/meta/anuncios/impulso', { empresa_id: Number(kEmpresa), activo: document.getElementById('iActivo').checked, presupuesto: Number(document.getElementById('iPres').value),
+      dias: Number(document.getElementById('iDias').value), factor: Number(document.getElementById('iFactor').value), minimo: Number(document.getElementById('iMin').value), pais: document.getElementById('iPais').value });
+    if (!r.ok) return aviso(r.data.error || 'No se pudo guardar.');
+    await cargarMeta(kEmpresa); pintar(); return aviso('Guardado. Se revisan las publicaciones cada media hora.');
+  }
   if (accion === 'a-regla-on' || accion === 'a-regla-x') {
     if (accion === 'a-regla-x' && !confirm('¿Borrar esta regla?')) return;
     const r = await api('/api/oficina/meta/anuncios/regla', accion === 'a-regla-x' ? { empresa_id: Number(kEmpresa), id: Number(id), borrar: true } : { empresa_id: Number(kEmpresa), id: Number(id), activa: t.dataset.v === '1' });
