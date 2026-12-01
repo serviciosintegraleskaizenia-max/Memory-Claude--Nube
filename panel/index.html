@@ -862,9 +862,6 @@ body.oscuro .k-card{background:linear-gradient(155deg,#16284a,#0f1c33)}
   #fondoModal .pax-inf, #fondoModal .cpax-inf { color: #16a34a; }
   #fondoModal .cpax { white-space: nowrap; }
   #fondoModal .cpax b { font-size: 11px; }
-  #fondoModal .cpax-btn { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
-  #fondoModal .cpax-btn:hover { text-decoration: underline dotted; }
-  #fondoModal .cpax-sin { font-size: 10.5px; color: #94a3b8; border: 1px dashed #94a3b8; border-radius: 4px; padding: 0 3px; }
 
   /* Ajuste final de la ventana: cuadros compactos, aviso y cancelada que no cortan el texto, título de datos en negrita. */
   #fondoModal #mTituloDatos, #fondoModal .modal-cuerpo > .titulo-seccion.seccion-datos { color: #0f1f38; font-weight: 700; font-size: 12px; letter-spacing: .04em; }
@@ -2979,8 +2976,8 @@ function tarjetasDatos(r, g, celdaAgencia) {
       const limpio = x.replace(/\(\s*(INF|INFANTE|BEBE|BEBÉ|CHD|CHILD|NI[ÑN]O|NI[ÑN]A|ADL|ADT|ADULTO|ADULTA)\s*\)/gi, ' ').replace(/\b(INF|CHD|CHILD|ADL|ADT)\b/gi, ' ').replace(/\s+/g, ' ').trim();
       // Lo marcado a mano manda; después, la marca del correo o de la IA; si es solo de adultos, adulto.
       const tipo = (limpio in guardados ? guardados[limpio] : '') || tipoDe(x) || (soloAdultos ? 'adl' : '');
-      // Tocar el nombre cambia su tipo: A → N → I → sin marca (se guarda en la reserva).
-      return `<button type="button" class="cpax-btn ${tipo ? 'cpax cpax-' + tipo : ''}" data-pax-nombre="${esc(limpio)}" data-pax-tipo="${tipo}" title="Toca para marcar: adulto (A) → niño (N) → infante (I) → sin marca">${esc(limpio)}${tipo ? ` <b>(${letra[tipo]})</b>` : ' <span class="cpax-sin">?</span>'}</button>`;
+      // El tipo lo pone la IA al leer el correo (dueño, 1 dic: sin «?» ni marcar a mano).
+      return tipo ? `<span class="cpax cpax-${tipo}">${esc(limpio)} <b>(${letra[tipo]})</b></span>` : esc(limpio);
     }).join('  ·  ');
     html += cuadro('', ICONOS_TABLERO.clientes, 'Clientes', lista, '', 'linea');
   }
@@ -7079,20 +7076,7 @@ document.getElementById('btnSoloTexto').addEventListener('click', () =>
   verSoloTexto(document.getElementById('mCorreo').style.display === 'none'));
 document.getElementById('btnCancelarRespuesta').addEventListener('click', ocultarRespuesta);
 document.addEventListener('click', e => { const b = e.target.closest('[data-modo-resp]'); if (b) ponerModoResp(b.dataset.modoResp); });
-// Marcar a mano el tipo de un pasajero: A → N → I → sin marca.
-document.addEventListener('click', async e => {
-  const b = e.target.closest('[data-pax-nombre]'); if (!b || !seleccionado) return;
-  const orden = ['adl', 'nino', 'inf', ''];
-  const nuevo = orden[(orden.indexOf(b.dataset.paxTipo || '') + 1) % orden.length];
-  const nombre = b.dataset.paxNombre;
-  const r = await api('/api/reserva/pax-tipo', { id: seleccionado.id, nombre, tipo: nuevo });
-  if (!r.ok) return alert(r.data.error || 'No se pudo guardar.');
-  // Se actualiza en todas las filas de esa reserva y se vuelve a pintar.
-  for (const x of datos) if (x.id === seleccionado.id || (seleccionado.message_id && x.message_id === seleccionado.message_id)) {
-    const t = Object.assign({}, x.pax_tipos || {}); if (nuevo) t[nombre] = nuevo; else delete t[nombre]; x.pax_tipos = t;
-  }
-  pintarDatosModal(seleccionado);
-});
+
 // Cerrar el panel de respuesta sin enviar (pide confirmar si ya se escribió algo) y Enviar también desde arriba.
 document.getElementById('btnCerrarResp').addEventListener('click', () => {
   if (document.getElementById('mTexto').value.trim() && !confirm('¿Cerrar sin enviar? Se borra lo que escribiste.')) return;
