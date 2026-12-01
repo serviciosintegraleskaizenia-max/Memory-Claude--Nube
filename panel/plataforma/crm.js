@@ -722,6 +722,12 @@ module.exports = function crearCrm({ client, cuenta, registrar, chatwoot, claveI
       if (req.method === 'POST' && url === '/api/crm/sincronizar') return json(res, 200, await sincronizar(u));
       if (req.method === 'POST' && url === '/api/crm/etiquetar') return json(res, 200, await etiquetarManual(await leerCuerpo(req), u));
       if (req.method === 'GET' && url === '/api/crm/hoy') return json(res, 200, await hoy());
+      // Reporte de anuncios de Meta que escribe Oficina en la base de la empresa (cada media hora).
+      if (req.method === 'GET' && url === '/api/crm/anuncios') {
+        const hay = (await client.query("SELECT to_regclass('reporte_anuncios') IS NOT NULL AS hay")).rows[0].hay;
+        const r = hay ? (await client.query('SELECT datos, actualizado FROM reporte_anuncios WHERE id = 1')).rows[0] : null;
+        return json(res, 200, r ? { ...r.datos, actualizado: r.actualizado } : { vacio: true });
+      }
       if (req.method === 'GET' && url === '/api/crm/novedades') return json(res, 200, await novedades(p));
       if (req.method === 'GET' && url === '/api/crm/ajustes') return json(res, 200, await ajustesLeer());
       if (req.method === 'POST' && url === '/api/crm/conexion/probar') return json(res, 200, await probarConexion());

@@ -61,6 +61,7 @@ function crearPuente(config = {}) {
     crearRecibo: datos => pedir('POST', '/api/interno/recibo', datos),
     reciboPagado: (usuario, id, reciboUrl) => pedir('POST', '/api/interno/recibo/pagado', { usuario, id, recibo_url: reciboUrl || '' }),
     anuncio: (usuario, titulo, textoAnuncio) => pedir('POST', '/api/interno/anuncio', { usuario, titulo, texto: textoAnuncio }),
+    reporteAnuncios: (usuario, datos) => pedir('POST', '/api/interno/reporte-anuncios', { usuario, datos }),
     mensajes: usuario => pedir('GET', '/api/interno/mensajes' + q(usuario)),
     // consulta = el mensaje que llegó: el panel del cliente elige las partes de sus archivos que tienen que ver.
     iaContexto: (usuario, consulta) => pedir('GET', '/api/interno/ia-contexto' + q(usuario) + (consulta ? '&q=' + encodeURIComponent(String(consulta).slice(0, 2000)) : '')),

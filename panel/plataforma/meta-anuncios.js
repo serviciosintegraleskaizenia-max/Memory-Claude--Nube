@@ -758,6 +758,7 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social, corr
         }
         if (!vencido) { try { await aplicarReglas(con.empresa_id, token); } catch (e) { console.log('Reglas de anuncios:', e.message); } }
         try { await revisarImpulso(con.empresa_id); } catch (e) { console.log('Impulsar publicaciones:', e.message); }
+        try { await publicarEnPaneles(con.empresa_id); } catch (e) { console.log('Reporte en el panel del cliente:', e.message); }
         try { await reintentarCRM(con.empresa_id); await revisarLeads(con.empresa_id, token); }
         catch (e) { if (e.meta && Number(e.meta.code) === 190) vencido = true; else console.log('Clientes potenciales:', e.message); }
         await client.query('UPDATE meta_ads_conexion SET error = $2 WHERE empresa_id = $1',
@@ -766,6 +767,34 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social, corr
       if (!empresaId) await enviosPendientes().catch(e => console.log('Reporte semanal:', e.message));
       return { revisadas };
     } finally { revisando = false; }
+  }
+
+  // ---------- Reporte en el panel de la empresa (lo ve el cliente sin entrar a Oficina) ----------
+  // Panel del cliente (tipo PEX): por el puente interno. Panel de empresa (tipo Somos Viajes): en su propia base (CRM → 📢 Anuncios).
+  async function resumenParaPanel(empresaId) {
+    const d = await datosPantalla(empresaId);
+    if (!d.cuentas.length) return null;
+    return { moneda: d.moneda, semana: d.semana, anterior: d.anterior, leads_semana: d.leads_semana, texto: d.texto_semanal,
+      campanas: d.campanas.slice(0, 12).map(c => ({ nombre: c.nombre, estado: c.estado, objetivo: c.objetivo, gasto: c.gasto, mensajes: c.mensajes, clientes: c.clientes, clics: c.clics })),
+      generado: new Date().toISOString() };
+  }
+  async function publicarEnPaneles(empresaId) {
+    const datos = await resumenParaPanel(empresaId);
+    if (!datos) return 0;
+    let n = 0;
+    const e = (await client.query('SELECT * FROM empresas WHERE id = $1', [empresaId]).catch(() => ({ rows: [] }))).rows[0];
+    if (e && e.base_datos && A.conEmpresa) {
+      await A.conEmpresa(e, async db => {
+        await db.query("CREATE TABLE IF NOT EXISTS reporte_anuncios (id INTEGER PRIMARY KEY DEFAULT 1, datos JSONB NOT NULL DEFAULT '{}', actualizado TIMESTAMPTZ NOT NULL DEFAULT NOW())");
+        await db.query(`INSERT INTO reporte_anuncios (id, datos, actualizado) VALUES (1, $1::jsonb, NOW()) ON CONFLICT (id) DO UPDATE SET datos = EXCLUDED.datos, actualizado = NOW()`, [JSON.stringify(datos)]);
+      });
+      n++;
+    }
+    if (A.puente) {
+      const slugs = (await client.query('SELECT slug FROM automatizacion_clientes WHERE empresa_id = $1', [empresaId]).catch(() => ({ rows: [] }))).rows;
+      for (const s of slugs) { try { await A.puente.reporteAnuncios(s.slug, datos); n++; } catch (err) { /* sin cuenta en el panel del cliente */ } }
+    }
+    return n;
   }
 
   // ---------- Reporte ----------
@@ -897,5 +926,5 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social, corr
     }
   }
 
-  return { activo, preparar, manejarOficina, revisarTodo, _probar: { accion, textoSemanal, datosDeLead, validarAnuncio, decidir, enviosPendientes, ahoraRD, ahoraEn, rindeMucho, revisarImpulso } };
+  return { activo, preparar, manejarOficina, revisarTodo, _probar: { accion, textoSemanal, datosDeLead, validarAnuncio, decidir, enviosPendientes, ahoraRD, ahoraEn, rindeMucho, revisarImpulso, publicarEnPaneles } };
 };

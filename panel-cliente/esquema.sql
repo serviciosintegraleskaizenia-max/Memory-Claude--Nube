@@ -121,6 +121,13 @@ ALTER TABLE ajustes ADD COLUMN IF NOT EXISTS ia_modelo TEXT NOT NULL DEFAULT '';
 ALTER TABLE recibos ADD COLUMN IF NOT EXISTS mensaje TEXT NOT NULL DEFAULT '';
 ALTER TABLE recibos ADD COLUMN IF NOT EXISTS enlace_pago TEXT NOT NULL DEFAULT '';
 
+-- Reporte de anuncios de Meta que manda Oficina (cada media hora). Una fila por cuenta.
+CREATE TABLE IF NOT EXISTS reporte_anuncios (
+  cuenta_id INTEGER PRIMARY KEY REFERENCES cuentas(id) ON DELETE CASCADE,
+  datos JSONB NOT NULL DEFAULT '{}',
+  actualizado TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 CREATE TABLE IF NOT EXISTS anuncios (
   id SERIAL PRIMARY KEY,
   cuenta_id INTEGER NOT NULL REFERENCES cuentas(id) ON DELETE CASCADE,

@@ -84,7 +84,8 @@ http.createServer((req, res) => {
   const pedidosIA = [];
   http.createServer((rq, rs) => { let b = ''; rq.on('data', x => b += x); rq.on('end', () => { pedidosIA.push(JSON.parse(b));
     enviar(rs, 200, { choices: [{ message: { content: '{"titulo":"Automatiza tu WhatsApp","texto":"Responde a tus clientes 24/7 con IA 🤖 Escríbenos y te contamos cómo."}' } }] }); }); }).listen(3995, '127.0.0.1');
-  const A = { OPENROUTER: 'http://127.0.0.1:3995/v1', iaAutomatizacion: async id => id === 8 ? { prompt: 'Eres la IA de Kaizen.', clave: 'sk-prueba', modelo: 'modelo-x' } : null, conEmpresa: async (e, fn) => { if (e.base_datos !== 'sv_prueba') throw new Error('base desconocida'); if (estado.svCaida) throw new Error('La base de la empresa no respondió.'); return fn(sv); }, cifrarAuto: cifrar, descifrarAuto: s => String(s || '').startsWith('enc:') ? Buffer.from(s.slice(4), 'base64').toString() : '', secretoAppMeta: async () => 'SECRETO-APP' };
+  const enPanel = [];
+  const A = { puente: { reporteAnuncios: async (slug, datos) => { enPanel.push({ slug, datos }); return { ok: true }; } }, OPENROUTER: 'http://127.0.0.1:3995/v1', iaAutomatizacion: async id => id === 8 ? { prompt: 'Eres la IA de Kaizen.', clave: 'sk-prueba', modelo: 'modelo-x' } : null, conEmpresa: async (e, fn) => { if (e.base_datos !== 'sv_prueba') throw new Error('base desconocida'); if (estado.svCaida) throw new Error('La base de la empresa no respondió.'); return fn(sv); }, cifrarAuto: cifrar, descifrarAuto: s => String(s || '').startsWith('enc:') ? Buffer.from(s.slice(4), 'base64').toString() : '', secretoAppMeta: async () => 'SECRETO-APP' };
   const auditoria = [];
   const registrar = async (...a) => auditoria.push(a);
   const social = crearMetaSocial({ client, config: { sesion: { secreto: 'secreto-sesion' } }, registrar, A, conocimiento: {} });
@@ -454,6 +455,20 @@ http.createServer((req, res) => {
   r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/impulso/descartar', { empresa_id: 28, id: otra.id });
   ok('no deja tocar propuestas de otra empresa', r.code === 404);
   await revisar();
+
+  // Reporte en el panel de la empresa (panel del cliente por el puente; panel de empresa en su base).
+  await client.query('CREATE TABLE IF NOT EXISTS automatizacion_clientes (slug TEXT, empresa_id INT)'); await client.query("DELETE FROM automatizacion_clientes WHERE slug = 'pex-prueba'");
+  await client.query("INSERT INTO automatizacion_clientes (slug, empresa_id) VALUES ('pex-prueba', 8)");
+  await ads._probar.publicarEnPaneles(8);
+  const ep = enPanel.find(x => x.slug === 'pex-prueba');
+  ok('reporte al panel del cliente: KPIs de 7 días, campañas y texto, sin tokens ni ids internos', ep && ep.datos.semana && Array.isArray(ep.datos.campanas) && ep.datos.texto && ep.datos.moneda
+    && !JSON.stringify(ep.datos).includes('USUARIO-LARGO') && !('cuenta' in (ep.datos.campanas[0] || {})), ep && Object.keys(ep.datos));
+  await client.query("UPDATE empresas SET base_datos = 'sv_prueba' WHERE id = 8");
+  await sv.query('DROP TABLE IF EXISTS reporte_anuncios');
+  await ads._probar.publicarEnPaneles(8);
+  const rp = (await sv.query('SELECT datos FROM reporte_anuncios WHERE id = 1')).rows[0];
+  ok('reporte al panel de empresa: queda en su propia base (CRM → 📢 Anuncios)', rp && rp.datos.semana && rp.datos.campanas.length > 0, rp && Object.keys(rp.datos));
+  await client.query('UPDATE empresas SET base_datos = NULL WHERE id = 8'); await client.query('DROP TABLE IF EXISTS automatizacion_clientes'); await sv.query('DROP TABLE IF EXISTS reporte_anuncios');
 
   console.log(pasos.join('\n'));
   const fallas = pasos.filter(p => p.startsWith('FALLA')).length;

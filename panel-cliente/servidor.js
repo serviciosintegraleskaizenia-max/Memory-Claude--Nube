@@ -972,6 +972,21 @@ ruta('POST', '/api/interno/anuncio', async (req, res) => {
   await pool.query('INSERT INTO notificaciones (cuenta_id, texto) VALUES ($1, $2)', [c.id, texto(f.titulo, 120) || 'Aviso de Kaizen IA']);
   json(res, 200, { ok: true });
 });
+// Reporte de anuncios de Meta de la cuenta (lo manda Oficina después de cada lectura).
+ruta('POST', '/api/interno/reporte-anuncios', async (req, res) => {
+  const f = await leerCuerpo(req);
+  const c = await cuentaInterna(req, res, f.usuario); if (!c) return;
+  const datos = f.datos && typeof f.datos === 'object' ? f.datos : null;
+  if (!datos || JSON.stringify(datos).length > 200000) return json(res, 400, { error: 'Reporte no válido.' });
+  await pool.query(`INSERT INTO reporte_anuncios (cuenta_id, datos, actualizado) VALUES ($1, $2::jsonb, now())
+    ON CONFLICT (cuenta_id) DO UPDATE SET datos = EXCLUDED.datos, actualizado = now()`, [c.id, JSON.stringify(datos)]);
+  json(res, 200, { ok: true });
+});
+ruta('GET', '/api/reporte-anuncios', async (req, res) => {
+  const c = await cuentaDe(req, res); if (!c) return;
+  const r = (await pool.query('SELECT datos, actualizado FROM reporte_anuncios WHERE cuenta_id = $1', [c.id])).rows[0];
+  json(res, 200, r ? { ...r.datos, actualizado: r.actualizado } : { vacio: true });
+});
 ruta('POST', '/api/interno/presencia', async (req, res) => {
   const f = await leerCuerpo(req);
   const c = await cuentaInterna(req, res, f.usuario); if (!c) return;

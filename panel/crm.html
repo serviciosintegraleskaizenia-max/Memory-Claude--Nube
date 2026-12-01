@@ -173,6 +173,7 @@ label.campo input,label.campo select,label.campo textarea{display:block;width:10
     <button class="tab" data-vista="tablero">Tablero <span class="n" id="nTablero"></span></button>
     <button class="tab" data-vista="lista">Lista</button>
     <button class="tab" data-vista="seguimientos">Seguimientos <span class="n" id="nSeg"></span></button>
+    <button class="tab" data-vista="anuncios">📢 Anuncios</button>
   </nav>
   <button type="button" class="buscar-k" id="btnCmdk" aria-label="Buscar personas (Ctrl o ⌘ + K)"><span>Buscar persona</span><kbd>⌘K</kbd></button>
   <div id="estadoLinea" class="estado-linea"><i></i><span>Todo funciona</span></div>
@@ -227,6 +228,7 @@ label.campo input,label.campo select,label.campo textarea{display:block;width:10
   <section id="vTablero" hidden><div class="seg-modo" id="segModo"><button type="button" data-modo="etapa" class="on">Por etapa</button><button type="button" data-modo="estado">Por estado</button></div><div class="tablero" id="tablero"></div></section>
   <section id="vLista" hidden><div class="tabla-wrap"><table><thead><tr><th>Persona</th><th>Canal</th><th>Etapa</th><th>Etiquetas</th><th>Último mensaje</th><th>Alta</th></tr></thead><tbody id="filas"></tbody></table></div></section>
   <section id="vSeguimientos" hidden><div id="listaSeg"></div></section>
+  <section id="vAnuncios" hidden><h2 style="margin:4px 0 8px">📢 Anuncios de Meta de tu empresa</h2><div id="repAnuncios"></div></section>
 </main>
 
 <div id="velo" class="velo" hidden></div>
@@ -301,6 +303,20 @@ const ACCION_OK = { lo_llevo_yo: 'Lo llevas tú.', devolver_asistente: 'Vuelve a
 let FILTRO = { q: '', canal: '', sinRespuesta: '', etiqueta: '', seguimiento: false, telefono: '', campo: 'ultimo', desde: '', hasta: '', horaDesde: '', horaHasta: '' };
 let temporizadorBuscar = null, temporizadorAviso = null;
 
+
+// Reporte de anuncios de Meta (lo manda Oficina cada media hora). Mismo dibujo en el panel del cliente y en el CRM de la empresa.
+function htmlRepAnuncios(d) {
+  if (!d || d.vacio) return '<p style="color:#64748b">Todavía no hay anuncios de Meta conectados para tu empresa. Cuando Kaizen conecte tu cuenta publicitaria, aquí verás cada semana cuánto se gastó y cuántos clientes llegaron.</p>';
+  const m = d.moneda ? d.moneda + ' ' : '', din = v => v === null || v === undefined ? '—' : m + Number(v).toFixed(2);
+  const cmp = (x, y) => !y ? '' : x === y ? ' · igual que la semana anterior' : ` · ${x > y ? '▲' : '▼'} ${Math.abs(Math.round((x - y) / y * 100))} % vs. semana anterior`;
+  const s = d.semana || {}, a = d.anterior || {};
+  const kpi = (t, n, sub, color) => `<div style="flex:1;min-width:170px;border:1px solid #e2e8f0;border-left:4px solid ${color};border-radius:10px;padding:10px 12px;background:#fff"><div style="font-size:12px;color:#64748b;text-transform:uppercase">${t}</div><div style="font-size:24px;font-weight:700">${n}</div><div style="font-size:12px;color:#64748b">${sub}</div></div>`;
+  const est = e => ({ ACTIVE: '● Activa', PAUSED: '⏸ En pausa', CAMPAIGN_PAUSED: '⏸ En pausa', WITH_ISSUES: '⚠️ Con problemas', PENDING_REVIEW: 'En revisión', DISAPPROVED: '✖ Rechazada' }[e] || e || '');
+  const filas = (d.campanas || []).map(c => `<tr><td style="padding:6px;border-top:1px solid #e2e8f0">${esc(c.nombre)}<br><small style="color:#64748b">${esc(est(c.estado))}</small></td><td style="padding:6px;border-top:1px solid #e2e8f0;text-align:right">${din(c.gasto)}</td><td style="padding:6px;border-top:1px solid #e2e8f0;text-align:right">${c.mensajes}</td><td style="padding:6px;border-top:1px solid #e2e8f0;text-align:right">${c.clientes}</td></tr>`).join('');
+  return `<div style="display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 12px">${kpi('Gasto · 7 días', din(s.gasto), cmp(s.gasto, a.gasto).replace(/^ · /, ''), '#1877F2')}${kpi('Mensajes', s.mensajes || 0, 'costo por mensaje ' + din(s.costo_mensaje), '#16a34a')}${kpi('Clientes potenciales', s.clientes || 0, 'costo por cliente ' + din(s.costo_cliente), '#f59e0b')}${kpi('Personas alcanzadas', Number(s.alcance || 0).toLocaleString('es'), (s.clics || 0) + ' clics', '#64748b')}</div>
+    ${filas ? `<table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr><th style="text-align:left;padding:6px">Campaña · últimos 7 días</th><th style="text-align:right;padding:6px">Gasto</th><th style="text-align:right;padding:6px">Mensajes</th><th style="text-align:right;padding:6px">Clientes</th></tr></thead><tbody>${filas}</tbody></table>` : ''}
+    <p style="font-size:12px;color:#64748b;margin-top:8px">Actualizado ${d.actualizado ? new Date(d.actualizado).toLocaleString('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}. Los anuncios los maneja Kaizen; si quieres cambiar algo, escríbenos.</p>`;
+}
 async function api(url, cuerpo) {
   const r = await fetch(url, cuerpo === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
   let d = {}; try { d = await r.json(); } catch (e) {}
@@ -360,6 +376,8 @@ async function pintarVista() {
   $('#vTablero').hidden = VISTA !== 'tablero';
   $('#vLista').hidden = VISTA !== 'lista';
   $('#vSeguimientos').hidden = VISTA !== 'seguimientos';
+  $('#vAnuncios').hidden = VISTA !== 'anuncios';
+  if (VISTA === 'anuncios') { const r = await api('/api/crm/anuncios'); $('#repAnuncios').innerHTML = r.ok ? htmlRepAnuncios(r.data) : '<p>No se pudo cargar el reporte.</p>'; return; }
   if (VISTA === 'hoy') return cargarHoy();
   if (VISTA === 'tablero') return cargarTablero();
   if (VISTA === 'lista') return cargarLista();
