@@ -410,6 +410,18 @@
     border:2px solid #1877F2; border-radius:12px; padding:12px 18px; font-size:17px; line-height:1.45; box-shadow:0 8px 30px rgba(0,0,0,.35); display:none; pointer-events:none; }
   #guiaEN b { color:#93c5fd; }
   .btn-guia.on { background:#1877F2; color:#fff; border-color:#1877F2; }
+  .bd-grid { display:grid; grid-template-columns: 300px minmax(0,1fr) 290px; gap:10px; min-height:520px; }
+  @media (max-width: 1100px) { .bd-grid { grid-template-columns: 1fr; } }
+  .bd-lista { overflow-y:auto; max-height:640px; }
+  .bd-item { padding:9px 10px; border-bottom:1px solid var(--borde); cursor:pointer; border-radius:8px; }
+  .bd-item:hover { background:rgba(24,119,242,.06); } .bd-item.on { background:rgba(24,119,242,.12); }
+  .bd-item b { display:flex; justify-content:space-between; gap:6px; } .bd-item small { color:var(--suave); display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .bd-nl { background:#1877F2; color:#fff; border-radius:20px; padding:0 7px; font-size:11px; }
+  .bd-msgs { display:flex; flex-direction:column; gap:6px; overflow-y:auto; max-height:470px; padding:6px; background:var(--fondo2, rgba(148,163,184,.08)); border-radius:10px; }
+  .bd-m { max-width:78%; padding:7px 10px; border-radius:12px; font-size:14px; white-space:pre-wrap; word-break:break-word; }
+  .bd-m.cliente { align-self:flex-start; background:var(--tarjeta,#fff); border:1px solid var(--borde); }
+  .bd-m.nosotros { align-self:flex-end; background:#dbeafe; } .bd-m.privado { align-self:flex-end; background:#fef3c7; border:1px dashed #f59e0b; }
+  .bd-m small { display:block; color:var(--suave); font-size:11px; margin-top:2px; }
   .crm-cols { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(210px,1fr); gap:10px; overflow-x:auto; padding-bottom:6px; }
   .crm-col { background:var(--fondo2, rgba(148,163,184,.10)); border-radius:12px; padding:8px; min-height:160px; }
   .crm-col.sobre { outline:2px dashed #1877F2; }
@@ -2518,6 +2530,7 @@ async function cargarMeta(empresaId) {
   const ra = await api('/api/oficina/meta/anuncios?empresa=' + encodeURIComponent(empresaId));
   ADS = ra.ok ? ra.data : { error: ra.data.error || 'No se pudieron cargar los anuncios.' };
   await cargarCrmRedes(empresaId); RREP = null;
+  if (BD.empresa !== empresaId) BD = { lista: null, sel: null, conv: null, ficha: null, estado: 'open', q: '', empresa: empresaId };
   const rc = await api('/api/oficina/meta/catalogo?empresa=' + encodeURIComponent(empresaId));
   CAT = rc.ok ? rc.data : { error: rc.data.error || 'No se pudo cargar el catálogo.' };
 }
@@ -2677,7 +2690,7 @@ function btnFB(accion, extra = '', attrs = '') {
 function btnGuia() { return `<button class="btn-sec btn-guia ${GUIA_EN ? 'on' : ''}" data-k="guia-en" title="Muestra textos en inglés para grabar los videos de la revisión de Meta">🎬 ${GUIA_EN ? 'Guide mode: ON' : 'Modo guía (inglés)'}</button>`; }
 const GUIA_TAB = {
   resumen: '<b>Summary</b> · This business\'s ads, messages, leads and today\'s to-do list in one screen.',
-  bandeja: '<b>Inbox</b> · Messenger, Instagram Direct and WhatsApp conversations are answered by the business\'s own agents in our inbox (redes.kaizenia.app). We only reply to customers who wrote first.',
+  bandeja: '<b>Inbox</b> · Messenger, Instagram Direct and WhatsApp conversations of the business, answered by its own agents, with the customer card (CRM stage, notes, history) on the right. We only reply to customers who wrote first; after 24 h, Human Agent allows replies for 7 days.',
   crm: '<b>CRM</b> · Every customer that comes from ads, comments or messages, organized by stage: New → Interested → Quoted → Sold. The source of each customer is shown.',
   publicaciones: '<b>Posts</b> · New comments on the business\'s own Facebook and Instagram posts get a short public reply and, when they ask for information, one private reply. Likes and comments are counted for the weekly report.',
   reportes: '<b>Reports</b> · Results of ads, comments and customers by week and month.',
@@ -2962,7 +2975,7 @@ function htmlCrmRedes() {
 }
 async function moverCrm(id, etapa) {
   const hacer = async venta => { const r = await api('/api/oficina/redes-crm/mover', { empresa_id: Number(kEmpresa), id: Number(id), etapa, venta });
-    if (!r.ok) aviso(r.data.error || 'No se pudo mover.'); await cargarCrmRedes(kEmpresa); RREP = null; pintar(); };
+    if (!r.ok) aviso(r.data.error || 'No se pudo mover.'); await cargarCrmRedes(kEmpresa); RREP = null; if (redesTab === 'bandeja' && BD.sel) await cargarFicha(); pintar(); };
   if (etapa !== 'cerrado') return hacer();
   const c = (RCRM.contactos || []).find(x => String(x.id) === String(id)) || {};
   abrirModal(`<h2>💰 ¡Venta! ${esc(c.nombre || '')}</h2>${campo('vMonto', 'Monto de la venta (opcional)', `<input id="vMonto" type="number" min="0" step="0.01" value="${c.venta ?? ''}"> <small>${esc((ADS && ADS.moneda) || '')}</small>`, 'Sirve para saber cuánto venden las redes y el costo por venta de los anuncios.')}
@@ -3344,7 +3357,87 @@ function vRedes() {
   return cab + htmlBandejaChatwoot(e, selEmp);
 }
 // Pestaña «Bandeja»: las bandejas de Chatwoot por sede, cómo le va al asistente y las últimas sugerencias.
+/* ---------- 💬 Bandeja con ficha: las conversaciones de Chatwoot dentro de Oficina (Chatwoot queda como motor) ---------- */
+let bdSub = 'conv', BD = { lista: null, sel: null, conv: null, ficha: null, estado: 'open', q: '' }, relojBd = null;
+try { bdSub = localStorage.getItem('bdSub') || 'conv'; } catch (e) {}
+async function cargarBandeja() {
+  const r = await api('/api/oficina/redes/conversaciones?empresa=' + encodeURIComponent(kEmpresa) + '&estado=' + BD.estado + '&q=' + encodeURIComponent(BD.q));
+  BD.lista = r.ok ? r.data : { error: r.data.error || 'No se pudo leer Chatwoot.' };
+  if (vista === 'redes' && redesTab === 'bandeja' && bdSub === 'conv') pintarBandeja();
+}
+async function abrirConv(id) {
+  BD.sel = id; BD.conv = null; BD.ficha = null; pintarBandeja();
+  const r = await api('/api/oficina/redes/conversacion?empresa=' + encodeURIComponent(kEmpresa) + '&id=' + id);
+  BD.conv = r.ok ? r.data : { error: r.data.error || 'No se pudo abrir.' };
+  await cargarFicha(); pintarBandeja();
+  const m = document.getElementById('bdMsgs'); if (m) m.scrollTop = m.scrollHeight;
+}
+async function cargarFicha() {
+  const c = BD.conv && !BD.conv.error ? BD.conv.contacto : null; if (!c) return;
+  const r = await api(`/api/oficina/redes-crm/ficha?empresa=${encodeURIComponent(kEmpresa)}&conv=${BD.sel}&identificador=${encodeURIComponent(c.identificador || '')}&telefono=${encodeURIComponent(c.telefono || '')}&correo=${encodeURIComponent(c.correo || '')}`);
+  BD.ficha = r.ok ? r.data : { error: r.data.error };
+}
+function htmlBandejaConv() {
+  const L = BD.lista;
+  if (!L) { cargarBandeja(); return '<div class="caja"><div class="vacio">Leyendo las conversaciones de Chatwoot…</div></div>'; }
+  if (L.error) return `<div class="caja"><div class="vacio">${esc(L.error)}</div></div>`;
+  const icono = c => ({ Instagram: '📸', FacebookPage: '📘', Whatsapp: '🟢', WebWidget: '🌐', Email: '✉️', Api: '🔌' }[c] || '💬');
+  const lista = L.conversaciones.map(c => `<div class="bd-item ${c.id === BD.sel ? 'on' : ''}" data-k="bd-abrir" data-id="${c.id}"><b><span>${icono(c.canal)} ${esc(c.contacto.nombre || c.contacto.telefono || '#' + c.id)}</span>${c.no_leidos ? `<span class="bd-nl">${c.no_leidos}</span>` : ''}</b>
+      <small>${c.ultimo.de === 'nosotros' ? '↩︎ ' : ''}${esc(c.ultimo.texto || '(adjunto)')}</small><small>${esc(c.bandeja)}${c.asignado ? ' · 👤 ' + esc(c.asignado) : ''}${c.actualizado ? ' · ' + fechaZ(c.actualizado) : ''}</small></div>`).join('');
+  const C = BD.conv;
+  let centro = '<div class="vacio" style="margin-top:40px">Elige una conversación de la izquierda.</div>';
+  if (BD.sel && !C) centro = '<div class="vacio">Abriendo…</div>';
+  if (C && C.error) centro = `<div class="vacio">${esc(C.error)}</div>`;
+  if (C && !C.error) {
+    const fuera = C.horas_desde_cliente !== null && C.horas_desde_cliente > 24;
+    centro = `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px"><b>${esc(C.contacto.nombre || '#' + C.id)}</b>
+        <div class="acciones"><a class="btn-mini" style="text-decoration:none" target="_blank" rel="noopener" href="${esc(C.enlace)}">Abrir en Chatwoot</a>${C.estado === 'resolved' ? '<button class="btn-mini" data-k="bd-estado" data-v="open">Reabrir</button>' : '<button class="btn-mini" data-k="bd-estado" data-v="resolved">✓ Cerrar</button>'}</div></div>
+      <div class="bd-msgs" id="bdMsgs">${C.mensajes.map(m => `<div class="bd-m ${m.privado ? 'privado' : m.de}">${esc(m.texto)}${m.adjuntos.map(a => a.tipo === 'image' ? `<br><a href="${esc(a.url)}" target="_blank" rel="noopener"><img src="${esc(a.url)}" alt="" style="max-width:220px;border-radius:8px"></a>` : `<br><a href="${esc(a.url)}" target="_blank" rel="noopener">📎 Adjunto</a>`).join('')}<small>${m.privado ? '🔒 Nota interna · ' : ''}${esc(m.quien || '')} ${m.cuando ? fechaZ(m.cuando) + ' ' + new Date(m.cuando).toLocaleTimeString('es-DO', { hour: '2-digit', minute: '2-digit' }) : ''}</small></div>`).join('') || '<div class="vacio">Sin mensajes.</div>'}</div>
+      ${fuera ? `<div class="vacio" style="margin-top:6px;text-align:left;color:#b45309">⏳ Pasaron ${C.horas_desde_cliente} h desde el último mensaje del cliente. En Messenger e Instagram se puede contestar hasta 7 días (Human Agent). En WhatsApp hace falta una plantilla aprobada.</div>` : ''}
+      <textarea id="bdTexto" rows="3" placeholder="Escribe la respuesta… (Ctrl + Enter envía)" style="width:100%;margin-top:6px"></textarea>
+      <div class="acciones" style="justify-content:flex-end;margin-top:4px"><button class="btn-sec" data-k="bd-enviar" data-v="1">🔒 Nota interna</button><button class="btn" data-k="bd-enviar" data-v="0">Enviar al cliente</button></div>`;
+  }
+  const F = BD.ficha;
+  let ficha = '<div class="vacio">La ficha del cliente aparece al abrir una conversación.</div>';
+  if (C && !C.error && F && !F.error) {
+    if (F.sin_crm) ficha = '<div class="vacio">Esta empresa todavía no tiene CRM.</div>';
+    else if (!F.contacto) ficha = `<b>${esc(C.contacto.nombre || '')}</b><br><small>${esc([C.contacto.telefono, C.contacto.correo].filter(Boolean).join(' · '))}</small><div class="vacio" style="margin-top:8px">No está en el CRM.</div><button class="btn" data-k="bd-crm-crear" style="width:100%">➕ Agregar al CRM</button>`;
+    else { const c = F.contacto;
+      ficha = `<b style="font-size:16px">${esc(c.nombre || c.identificador)}</b><br><small>${esc([c.telefono, c.correo].filter(Boolean).join(' · '))}</small><br><span class="crm-org">${esc((F.origenes || {})[c.origen] || c.origen)}</span>
+        ${c.detalle_origen ? `<br><small style="color:var(--suave)">${esc(c.detalle_origen)}</small>` : ''}
+        <div class="w-lbl" style="margin-top:10px">Etapa</div><select class="crmMover" data-id="${c.id}" style="width:100%">${F.etapas.map(e => `<option value="${esc(e.clave)}" ${e.clave === c.etapa ? 'selected' : ''}>${esc(e.nombre)}</option>`).join('')}</select>
+        ${(c.etiquetas || []).length ? `<div style="margin-top:8px">${c.etiquetas.map(t => `<span class="chip gris" style="margin:2px">${esc(t)}</span>`).join('')}</div>` : ''}
+        ${c.notas ? `<div class="w-lbl" style="margin-top:10px">Notas</div><small class="envolver" style="white-space:pre-wrap">${esc(c.notas.slice(0, 400))}</small>` : ''}
+        ${(F.historial || []).length ? `<div class="w-lbl" style="margin-top:10px">Historial</div>${F.historial.map(h => `<small style="display:block;border-left:2px solid var(--borde);padding-left:6px;margin:4px 0">${fechaZ(h.creado)} · ${esc(h.detalle.slice(0, 120))}</small>`).join('')}` : ''}`; }
+  }
+  return `<div class="caja"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+      <div class="rd-sub" style="margin:0">${[['open', 'Abiertas'], ['pending', 'Pendientes'], ['resolved', 'Cerradas'], ['all', 'Todas']].map(([k, t]) => `<button class="chip-tab ${BD.estado === k ? 'on' : ''}" data-k="bd-filtro" data-v="${k}">${t}</button>`).join('')}</div>
+      <div class="acciones"><input id="bdQ" placeholder="🔎 Buscar y Enter" value="${esc(BD.q)}" style="max-width:220px"><button class="btn-sec" data-k="bd-recargar">↻</button></div></div>
+    <div class="bd-grid"><div class="bd-lista">${lista || '<div class="vacio">No hay conversaciones aquí.</div>'}</div><div>${centro}</div><div style="border-left:1px solid var(--borde);padding-left:10px">${ficha}</div></div>
+    <p class="sub">Se actualiza solo cada 20 segundos. Lo que escribes aquí sale por la red del cliente (Instagram, Messenger, WhatsApp) igual que desde Chatwoot.</p></div>`;
+}
+function pintarBandeja() { if (vista === 'redes' && redesTab === 'bandeja') pintar(); }
+setInterval(() => { if (document.hidden || vista !== 'redes' || redesTab !== 'bandeja' || bdSub !== 'conv' || document.getElementById('fondoModal').classList.contains('abierto')) return;
+  const t = document.getElementById('bdTexto'); if (t && (t.value || document.activeElement === t)) return;
+  cargarBandeja(); if (BD.sel) api('/api/oficina/redes/conversacion?empresa=' + encodeURIComponent(kEmpresa) + '&id=' + BD.sel).then(r => { if (r.ok) { BD.conv = r.data; pintarBandeja(); const m = document.getElementById('bdMsgs'); if (m) m.scrollTop = m.scrollHeight; } }); }, 20000);
+async function enviarBandeja(privado) {
+  const t = document.getElementById('bdTexto'); if (!t || !t.value.trim()) return aviso('Escribe el mensaje.');
+  const r = await api('/api/oficina/redes/responder', { empresa_id: Number(kEmpresa), id: BD.sel, texto: t.value.trim(), privado });
+  if (!r.ok) return aviso(r.data.error || 'No se pudo enviar.');
+  t.value = ''; await abrirConv(BD.sel); cargarBandeja();
+}
+document.addEventListener('keydown', e => {
+  if (e.target.id === 'bdTexto' && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); enviarBandeja(false); }
+  if (e.target.id === 'bdQ' && e.key === 'Enter') { BD.q = e.target.value.trim(); BD.lista = null; pintarBandeja(); }
+});
+
 function htmlBandejaChatwoot(e, selEmp) {
+  const sub = `<div class="rd-sub">${[['conv', '💬 Conversaciones'], ['canales', '⚙️ Canales y asistente']].map(([k, t]) => `<button class="chip-tab ${bdSub === k ? 'on' : ''}" data-k="bd-sub" data-v="${k}">${t}</button>`).join('')}</div>`;
+  if (!R || !R.tieneToken || !R.cuenta) return sub + `<div class="caja"><div class="vacio">Primero conecta Chatwoot en <a href="#" data-ir="conocimiento" data-k-tab-ir="config">📚 Base del asistente → ⚙️ Configuración</a>.</div></div>`;
+  if (bdSub === 'conv') return sub + htmlBandejaConv();
+  return sub + htmlCanalesChatwoot(e, selEmp);
+}
+function htmlCanalesChatwoot(e, selEmp) {
   if (!R || !R.tieneToken || !R.cuenta) return `<div class="caja"><div class="vacio">Primero conecta Chatwoot en <a href="#" data-ir="conocimiento" data-k-tab-ir="config">📚 Base del asistente → ⚙️ Configuración</a>.</div></div>`;
   const bandejas = bandejasRedes();
   const sedes = e.sedes.length ? e.sedes : [''];
@@ -3687,6 +3780,15 @@ document.addEventListener('click', async ev => {
   if (accion === 'a-envio') return formEnvio();
   if (accion === 'a-imp-ok') return formImpulsar(t.dataset.id);
   if (accion === 'cat-nuevo') return formCatalogo();
+  if (accion === 'bd-sub') { bdSub = t.dataset.v; try { localStorage.setItem('bdSub', bdSub); } catch (e) {} return pintar(); }
+  if (accion === 'bd-abrir') return abrirConv(Number(t.dataset.id));
+  if (accion === 'bd-filtro') { BD.estado = t.dataset.v; BD.lista = null; return pintar(); }
+  if (accion === 'bd-recargar') { BD.lista = null; return pintar(); }
+  if (accion === 'bd-enviar') return enviarBandeja(t.dataset.v === '1');
+  if (accion === 'bd-estado') { const r = await api('/api/oficina/redes/conversacion/estado', { empresa_id: Number(kEmpresa), id: BD.sel, estado: t.dataset.v }); if (!r.ok) return aviso(r.data.error || 'No se pudo.'); aviso(t.dataset.v === 'resolved' ? 'Conversación cerrada.' : 'Conversación reabierta.'); BD.lista = null; return abrirConv(BD.sel); }
+  if (accion === 'bd-crm-crear') { const C = BD.conv, it = (BD.lista.conversaciones || []).find(x => x.id === BD.sel) || {};
+    const r = await api('/api/oficina/redes-crm/crear', { empresa_id: Number(kEmpresa), conv: BD.sel, canal: it.canal, bandeja: it.bandeja, nombre: C.contacto.nombre, telefono: C.contacto.telefono, correo: C.contacto.correo, identificador: C.contacto.identificador });
+    if (!r.ok) return aviso(r.data.error || 'No se pudo.'); await cargarFicha(); await cargarCrmRedes(kEmpresa); aviso('Agregado al CRM.'); return pintar(); }
   if (accion === 'crm-org') { crmOrigen = t.dataset.v; await cargarCrmRedes(kEmpresa); return pintar(); }
   if (accion === 'cat-prod') return formProducto(t.dataset.id);
   if (accion === 'cat-revisar') { const r = await api('/api/oficina/meta/catalogo/revisar', { empresa_id: Number(kEmpresa) }); if (!r.ok) return aviso(r.data.error || 'No se pudo.'); await cargarMeta(kEmpresa); pintar(); return aviso(`Revisado: ${r.data.revisados} producto(s).`); }

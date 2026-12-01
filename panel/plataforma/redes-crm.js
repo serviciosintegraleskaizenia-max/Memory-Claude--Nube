@@ -97,6 +97,31 @@ module.exports = function crearRedesCrm({ client, registrar, A }) {
     });
   }
 
+  // Ficha del CRM para la Bandeja: se busca por conversación de Chatwoot, identificador, teléfono o correo.
+  async function ficha(empresaId, { conv, identificador, telefono, correo }) {
+    return conDb(empresaId, async db => {
+      if (!(await asegurar(db))) return { sin_crm: true };
+      const tel = String(telefono || '').replace(/\D/g, '');
+      const c = (await db.query(`SELECT id, canal, identificador, nombre, telefono, correo, origen AS detalle_origen, etiquetas, etapa, notas, creado, venta::float AS venta FROM crm_contactos
+        WHERE ($1::bigint IS NOT NULL AND conv_id = $1::bigint) OR ($2 <> '' AND identificador = $2) OR ($3 <> '' AND regexp_replace(telefono, '[^0-9]', '', 'g') = $3) OR ($4 <> '' AND lower(correo) = lower($4))
+        ORDER BY (conv_id = $1::bigint) DESC NULLS LAST, actualizado DESC LIMIT 1`, [Number(conv) || null, texto(identificador, 120), tel.length >= 7 ? tel : '', texto(correo, 120)])).rows[0];
+      const etapas = (await db.query('SELECT clave, nombre FROM crm_etapas WHERE activa ORDER BY orden, clave')).rows.map(e => ({ ...e, nombre: e.clave === 'cerrado' && /^cerrado$/i.test(e.nombre) ? 'Vendido' : e.nombre }));
+      if (!c) return { contacto: null, etapas };
+      const historial = (await db.query('SELECT tipo, detalle, quien, creado FROM crm_historial WHERE contacto_id = $1 ORDER BY creado DESC LIMIT 8', [c.id])).rows;
+      return { contacto: { ...c, origen: origenDe(c) }, historial, etapas, origenes: ORIGENES };
+    });
+  }
+  async function crearDesdeBandeja(empresaId, f, u) {
+    const canal = { Instagram: 'instagram', FacebookPage: 'messenger', Whatsapp: 'whatsapp', WebWidget: 'web', Email: 'correo', Api: 'manual' }[f.canal] || 'manual';
+    const identificador = texto(f.identificador || f.telefono || f.correo || ('chatwoot-' + f.conv), 120);
+    const id = await registrarContacto(empresaId, { canal, identificador, nombre: texto(f.nombre, 120), origen: 'Bandeja · ' + texto(f.bandeja, 60), etiquetas: [], nota: '' });
+    if (!id) throw error('Esta empresa todavía no tiene CRM.');
+    await conDb(empresaId, db => db.query('UPDATE crm_contactos SET telefono = CASE WHEN telefono = \'\' THEN $2 ELSE telefono END, correo = CASE WHEN correo = \'\' THEN $3 ELSE correo END, conv_id = COALESCE(conv_id, $4) WHERE id = $1',
+      [id, texto(f.telefono, 40), texto(f.correo, 120), Number(f.conv) || null]));
+    await registrar(u, 'redes_crm_crear', 'crm', String(id), texto(f.nombre, 120), '', 'desde la Bandeja');
+    return { ok: true, id };
+  }
+
   // ---------- Reportes por semana ----------
   async function reporte(empresaId, semanas = 8) {
     const n = Math.max(4, Math.min(26, Number(semanas) || 8));
@@ -150,6 +175,8 @@ module.exports = function crearRedesCrm({ client, registrar, A }) {
     try {
       if (req.method === 'GET' && url === '/api/oficina/redes-crm') return json(res, 200, await tablero(empresaId, { origen: q.get('origen') || '', q: q.get('q') || '' }));
       if (req.method === 'POST' && url === '/api/oficina/redes-crm/mover') return json(res, 200, await mover(empresaId, f, u));
+      if (req.method === 'GET' && url === '/api/oficina/redes-crm/ficha') return json(res, 200, await ficha(empresaId, { conv: q.get('conv'), identificador: q.get('identificador') || '', telefono: q.get('telefono') || '', correo: q.get('correo') || '' }));
+      if (req.method === 'POST' && url === '/api/oficina/redes-crm/crear') return json(res, 200, await crearDesdeBandeja(empresaId, f, u));
       if (req.method === 'GET' && url === '/api/oficina/redes-crm/reporte') return json(res, 200, await reporte(empresaId, q.get('semanas')));
       if (req.method === 'GET' && url === '/api/oficina/redes-crm/reporte.csv') {
         const r = await reporte(empresaId, q.get('semanas'));
@@ -162,5 +189,5 @@ module.exports = function crearRedesCrm({ client, registrar, A }) {
     }
   }
 
-  return { activo, manejarOficina, registrarContacto, tablero, reporte, _probar: { origenDe, csv } };
+  return { activo, manejarOficina, registrarContacto, tablero, reporte, ficha, _probar: { origenDe, csv } };
 };

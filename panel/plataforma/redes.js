@@ -429,6 +429,60 @@ module.exports = function crearRedes({ client, registrar, central, conocimiento 
       await client.query('UPDATE empresas SET chatwoot = $1 WHERE id = $2', [JSON.stringify(nuevo), e.id]);
       return json(res, 200, { ok: true, equipo: { id: t.id, nombre: t.name } });
     }
+    // ---------- Bandeja con ficha (rediseño 1 dic): las conversaciones de Chatwoot dentro de Oficina ----------
+    // Chatwoot queda como motor: aquí se ven, se contestan (o se deja nota privada) y se cierran, con la ficha del CRM al lado.
+    if (req.method === 'GET' && url === '/api/oficina/redes/conversaciones') {
+      const e = await empresa(p.get('empresa'));
+      const aj = ajustes(e);
+      const estado = ['open', 'pending', 'resolved', 'all'].includes(p.get('estado')) ? p.get('estado') : 'open';
+      const inboxes = lista(await cw(aj, 'GET', '/inboxes').catch(() => ({ payload: [] }))).map(b => ({ id: b.id, nombre: b.name, canal: String(b.channel_type || '').replace('Channel::', '') }));
+      const d = await cw(aj, 'GET', `/conversations?status=${estado}&assignee_type=all&page=${Math.max(1, Number(p.get('pagina')) || 1)}`);
+      const busca = String(p.get('q') || '').trim().toLowerCase();
+      const convs = lista(d).map(c => {
+        const s = (c.meta && c.meta.sender) || {}, b = inboxes.find(x => x.id === c.inbox_id) || {};
+        const ult = (c.messages || [])[0] || c.last_non_activity_message || {};
+        return { id: c.id, estado: c.status, bandeja: b.nombre || ('#' + c.inbox_id), canal: b.canal || '', no_leidos: Number(c.unread_count) || 0, etiquetas: c.labels || [],
+          asignado: (c.meta && c.meta.assignee && c.meta.assignee.name) || '', actualizado: c.last_activity_at ? new Date(c.last_activity_at * 1000).toISOString() : null,
+          contacto: { id: s.id, nombre: s.name || '', telefono: s.phone_number || '', correo: s.email || '', identificador: s.identifier || '', foto: s.thumbnail || '' },
+          ultimo: { texto: String(ult.content || '').slice(0, 160), de: ult.message_type === 0 ? 'cliente' : 'nosotros', privado: Boolean(ult.private) } };
+      }).filter(c => !busca || [c.contacto.nombre, c.contacto.telefono, c.contacto.correo, c.ultimo.texto].some(x => String(x).toLowerCase().includes(busca)));
+      return json(res, 200, { conversaciones: convs, publico: aj.publico, cuenta: aj.cuenta });
+    }
+    if (req.method === 'GET' && url === '/api/oficina/redes/conversacion') {
+      const e = await empresa(p.get('empresa'));
+      const aj = ajustes(e);
+      const id = Number(p.get('id')) || 0;
+      if (!id) throw error('Falta la conversación.');
+      const c = await cw(aj, 'GET', `/conversations/${id}`);
+      const msgs = lista(await cw(aj, 'GET', `/conversations/${id}/messages`)).filter(m => m.message_type !== 2 && (String(m.content || '').trim() || (m.attachments || []).length))
+        .sort((a, b) => (a.created_at || 0) - (b.created_at || 0) || a.id - b.id).slice(-80)
+        .map(m => ({ id: m.id, texto: String(m.content || ''), de: m.message_type === 0 ? 'cliente' : 'nosotros', privado: Boolean(m.private), quien: (m.sender && m.sender.name) || '',
+          cuando: m.created_at ? new Date(m.created_at * 1000).toISOString() : null, adjuntos: (m.attachments || []).map(a => ({ url: a.data_url || '', tipo: a.file_type || '' })) }));
+      const s = (c.meta && c.meta.sender) || {};
+      // Regla de Meta: fuera de 24 h desde el último mensaje del cliente solo se puede escribir con plantilla (WhatsApp) o Human Agent (7 días).
+      const ultCliente = Math.max(0, ...msgs.filter(m => m.de === 'cliente').map(m => Date.parse(m.cuando) || 0));
+      return json(res, 200, { id, estado: c.status, mensajes: msgs, horas_desde_cliente: ultCliente ? Math.round((Date.now() - ultCliente) / 3600e3) : null,
+        contacto: { id: s.id, nombre: s.name || '', telefono: s.phone_number || '', correo: s.email || '', identificador: s.identifier || '' }, enlace: `${aj.publico}/app/accounts/${aj.cuenta}/conversations/${id}` });
+    }
+    if (req.method === 'POST' && url === '/api/oficina/redes/responder') {
+      const f = await leerCuerpo(req);
+      const e = await empresa(f.empresa_id);
+      const aj = ajustes(e);
+      const t = texto(f.texto, 4000);
+      if (!t) throw error('Escribe el mensaje.');
+      const m = await cw(aj, 'POST', `/conversations/${Number(f.id) || 0}/messages`, { content: t, message_type: 'outgoing', private: Boolean(f.privado) });
+      if (!f.privado) propios.add(String(m.id));
+      await registrar(u, f.privado ? 'redes_nota' : 'redes_responder', 'conversacion', String(f.id), e.slug, '', t.slice(0, 120));
+      return json(res, 200, { ok: true, id: m.id });
+    }
+    if (req.method === 'POST' && url === '/api/oficina/redes/conversacion/estado') {
+      const f = await leerCuerpo(req);
+      const e = await empresa(f.empresa_id);
+      const estado = ['open', 'resolved', 'pending'].includes(f.estado) ? f.estado : 'resolved';
+      await cw(ajustes(e), 'POST', `/conversations/${Number(f.id) || 0}/toggle_status`, { status: estado });
+      await registrar(u, 'redes_estado', 'conversacion', String(f.id), e.slug, estado, '');
+      return json(res, 200, { ok: true });
+    }
     return json(res, 404, { error: 'Ruta no encontrada' });
   }
 
