@@ -35,6 +35,7 @@ Creada el 30 nov a pedido del dueño («dame una lista de qué falta y vamos pas
 - [ ] Cargar servicios y precios de Kaizen en la Base del asistente (Kaizen Consulting IA), para que la IA conteste precios en comentarios y mensajes.
 - [ ] Probar un comentario en Instagram desde otra cuenta (no la de Kaizen).
 - [ ] Averiguar si el dueño tiene acceso al **Super Admin de Chatwoot** (`redes.kaizenia.app/super_admin`; 30 nov: no sabe si tiene la contraseña). Hace falta para la coexistencia de WhatsApp (paso 10), Instagram y TikTok. Si no entra: «¿Olvidaste tu contraseña?» con su correo de Chatwoot; si su usuario no es superadministrador, darle permiso desde el servidor (ssh zentralia), con un comando que se prepara cuando se sepa cómo está instalado Chatwoot.
+  - 1 dic: el dueño **no tiene acceso** al Super Admin. Plan: (1) `ssh zentralia "docker ps --format '{{.Names}}  {{.Image}}'"` para ver el nombre del contenedor de Chatwoot (rails/web); (2) convertir su usuario en superadministrador con `rails runner` dentro de ese contenedor (`User.find_by!(email: …).update!(type: 'SuperAdmin')`); entra con la misma contraseña de la bandeja.
 
 ## Al final (recordárselo al dueño)
 - Chat de las páginas web (Chatwoot Website) y TikTok.
