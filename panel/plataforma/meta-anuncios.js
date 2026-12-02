@@ -296,6 +296,10 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social, corr
     const publicacion = texto(f.publicacion_id, 80);
     const mensaje = texto(f.texto, 2000), titulo = texto(f.titulo, 120);
     if (!publicacion && !mensaje) return { error: 'Escribe el texto del anuncio o elige una publicación de la página.' };
+    // Meta no deja usar una publicación normal en anuncios de Mensajes ni de Clientes potenciales: esos llevan un botón
+    // («Enviar mensaje», formulario) que la publicación no tiene (probado con Meta real el 2 dic: «El contenido del anuncio
+    // no es compatible con el objetivo de la campaña»). La publicación existente sirve para Interacción, Reconocimiento y Visitas.
+    if (publicacion && !f._soloPublico && ['mensajes', 'clientes'].includes(f.objetivo)) return { error: 'Con «Mensajes» o «Clientes potenciales», Meta pide un anuncio con botón: usa «🖼 Imagen». La publicación que ya existe sirve para Interacción, Reconocimiento o Visitas a la web.' };
     const enlace = texto(f.enlace, 500);
     if (f.objetivo === 'visitas' && !/^https:\/\/[^\s]+$/.test(enlace)) return { error: 'Para visitas a la web, escribe la dirección (https://…).' };
     const formulario = texto(f.formulario_id, 40);
@@ -450,7 +454,7 @@ module.exports = function crearMetaAnuncios({ client, registrar, A, social, corr
   async function estimarAlcance(empresaId, f) {
     const cuenta = (await client.query('SELECT * FROM meta_ads_cuentas WHERE id = $1 AND empresa_id = $2', [Number(f.cuenta) || 0, empresaId])).rows[0];
     if (!cuenta) throw Object.assign(new Error('Elige la cuenta publicitaria.'), { codigo: 400 });
-    const v = validarAnuncio({ ...f, texto: f.texto || 'x', imagen: '', publicacion_id: f.publicacion_id || '0', enlace: f.enlace || 'https://x.x', formulario_id: f.formulario_id || '1' }, cuenta.zona);
+    const v = validarAnuncio({ ...f, _soloPublico: true, texto: f.texto || 'x', imagen: '', publicacion_id: f.publicacion_id || '0', enlace: f.enlace || 'https://x.x', formulario_id: f.formulario_id || '1' }, cuenta.zona);
     if (v.error) throw Object.assign(new Error(v.error), { codigo: 400 });
     const d = await graph(`${actId(cuenta.cuenta_id)}/delivery_estimate`, { optimization_goal: v.plan.o.optimizacion, targeting_spec: armarPublico(v.plan) }, await tokenDe(empresaId));
     const e = (d.data || [])[0] || {};

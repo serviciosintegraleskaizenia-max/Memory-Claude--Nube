@@ -271,12 +271,22 @@ http.createServer((req, res) => {
   ok('el anuncio usa el conjunto y la creatividad creados', ad.adset_id === 'conj-nuevo' && JSON.parse(ad.creative).creative_id === 'crea-nueva', ad);
   r = await llamar(prog, 'GET', '/api/oficina/meta/anuncios?empresa=8');
   ok('pantalla: el anuncio aparece «en pausa»', r.d.creados[0].estado === 'en_pausa' && r.d.creados[0].campana_id === 'camp-nueva', r.d.creados[0]);
-  // Con una publicación existente y objetivo clientes potenciales
+  // Publicación existente con Clientes potenciales o Mensajes: Meta lo rechaza (probado con Meta real el 2 dic) → se avisa antes, sin llamar a Meta.
   llamadas.length = 0;
   r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/crear', { ...base, objetivo: 'clientes', formulario_id: '1128751126733751', publicacion_id: '122134277217393586', imagen: '', texto: '' });
-  const crea2 = post('act_1131629452789823/adcreatives'), conj2 = post('act_1131629452789823/adsets');
+  ok('publicación existente + clientes potenciales: avisa que use imagen y no llama a Meta', r.code === 400 && /usa «🖼 Imagen»/.test(r.d.error) && !llamadas.some(l => l.metodo === 'POST'), r.d);
+  r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/crear', { ...base, publicacion_id: '122134277217393586', imagen: '', texto: '' });
+  ok('publicación existente + mensajes: también avisa', r.code === 400 && /usa «🖼 Imagen»/.test(r.d.error), r.d);
+  // Clientes potenciales con imagen: optimiza para formularios dentro de Meta
+  llamadas.length = 0;
+  r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/crear', { ...base, objetivo: 'clientes', formulario_id: '1128751126733751' });
+  const conj2 = post('act_1131629452789823/adsets');
+  ok('clientes potenciales: optimiza para formularios dentro de Meta', r.code === 200 && conj2.optimization_goal === 'LEAD_GENERATION' && conj2.destination_type === 'ON_AD', conj2);
+  // Publicación existente con Interacción: no sube imagen y usa la publicación de la página
+  llamadas.length = 0;
+  r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/crear', { ...base, objetivo: 'interaccion', publicacion_id: '122134277217393586', imagen: '', texto: '' });
+  const crea2 = post('act_1131629452789823/adcreatives');
   ok('con publicación existente: no sube imagen y usa la publicación de la página', r.code === 200 && !llamadas.some(l => l.ruta.endsWith('adimages')) && crea2.object_story_id === '1263788503473729_122134277217393586', crea2);
-  ok('clientes potenciales: optimiza para formularios dentro de Meta', conj2.optimization_goal === 'LEAD_GENERATION' && conj2.destination_type === 'ON_AD', conj2);
   // Falla a mitad: se borra la campaña
   estado.fallaEn = 'adsets'; estado.borradas.length = 0;
   r = await llamar(prog, 'POST', '/api/oficina/meta/anuncios/crear', base);

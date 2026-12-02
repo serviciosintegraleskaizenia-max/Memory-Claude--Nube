@@ -3307,6 +3307,7 @@ function validarPasoW() {
   if (W.paso === 2 && !W.ubic_auto && !W.ubicaciones.length) return 'Elige dónde se muestra, o márcalo en automático.';
   if (W.paso === 2 && W.objetivo === 'visitas' && !/^https:\/\//.test(W.enlace)) return 'Escribe la dirección de la web (https://…).';
   if (W.paso === 2 && W.enlace && !/^https:\/\//.test(W.enlace)) return 'La dirección de la web debe empezar con https://';
+  if (W.paso === 3 && W.formato === 'publicacion' && ['mensajes', 'clientes'].includes(W.objetivo)) return 'Con «Mensajes» o «Clientes potenciales», Meta pide un anuncio con botón: elige «🖼 Imagen». La publicación que ya existe sirve para Interacción, Reconocimiento o Visitas a la web.';
   if (W.paso === 3 && W.formato === 'publicacion' && !W.publicacion_id) return 'Elige la publicación.';
   if (W.paso === 3 && W.formato === 'imagen' && (!W.imagen || !W.texto.trim())) return 'Sube la imagen y escribe el texto (o pide propuestas a la IA).';
   if (W.paso === 4 && W.objetivo === 'clientes' && !W.formulario_id) return 'Elige un formulario o crea uno nuevo.';
