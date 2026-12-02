@@ -101,7 +101,7 @@ y WhatsApp **simulados**: falta probar con los reales (bloque B).
        seguridad + actualización.
 3. [ ] **Revisar los accesos de socio** que ya tienes de los clientes (Oficina → Conectar Facebook e Instagram, sin guardar)
        y mandarle la guía de acceso de socio a los que falten.
-4. [ ] **En Meta:** quitar de la app lo que no se pide (`instagram_business_…`, `instagram_content_publish`); agregar
+4. [~] (2 dic: webhook de **Instagram** en Zentralia WB → `https://redes.kaizenia.app/webhooks/instagram` verificado y suscrito a messages, messaging_seen, message_reactions (v27.0); comments NO (los atiende Oficina). Aviso de Meta: con la app **sin publicar** no llega ningún webhook real, ni de administradores → hay que **publicar la app** para recibir mensajes reales y grabar el video 3.) **En Meta:** quitar de la app lo que no se pide (`instagram_business_…`, `instagram_content_publish`); agregar
        `https://redes.kaizenia.app/instagram/callback` a las direcciones de vuelta; webhook de Instagram hacia Chatwoot;
        asignar los activos de los clientes al usuario del sistema de Kaizen.
 5. [x] (2 dic: Instagram → Unified Login, App ID 3276465299213121, secreto, Configuration ID 2210314946263534, verify token del dueño, Human Agent True; Messenger → Human Agent True; dirección de vuelta `https://redes.kaizenia.app/instagram/callback` agregada en Meta.)
