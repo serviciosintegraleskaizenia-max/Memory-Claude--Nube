@@ -121,7 +121,7 @@ y WhatsApp **simulados**: falta probar con los reales (bloque B).
 14. [ ] **Cuando aprueben WhatsApp (~16 dic):** conectar los números con coexistencia (el cliente escanea un código con su
         celular una sola vez), método de pago en WhatsApp Manager, enviar las plantillas a revisión, encender recordatorios,
         encuestas, enlace de pago y reporte por WhatsApp.
-15. [ ] **Publicar la app** (que deje de estar «en desarrollo») cuando estén aprobados los permisos.
+15. [ ] (2 dic: botón «Publicar» GRIS. La pantalla pide «Completar la revisión de la aplicación»; en los casos de uso no hay nada bloqueando: todo «Listo para prueba» y `business_management` «Revisión de la aplicación pendiente» (1.ª solicitud del 26 nov). Lo más probable: se publica cuando Meta conteste la 1.ª solicitud (~16 dic). Sin publicar, Meta no entrega webhooks reales → los videos con mensajes reales de Instagram/Messenger esperan a eso. Ojo: Meta cuenta **113** llamadas en «Marketing API Access Tier» (Oficina decía 411: Oficina cuenta todas las llamadas, Meta solo las de la API de marketing) → manda el número de Meta.) **Publicar la app** (que deje de estar «en desarrollo») cuando estén aprobados los permisos.
 16. [ ] **Activar la bandeja con ficha** con el Chatwoot real (token de agente guardado cifrado en Oficina).
 16b. [ ] **Completar los [COMPLETAR]** de `documentos/Servicios-Kaizen-para-el-asistente.docx` (el dueño) y cargarlo en la Base del asistente de Kaizen.
 17. [ ] Pruebas pendientes: reenviar un correo a tu propio Gmail desde el panel de correo; comentario de Instagram desde otra
