@@ -9,3 +9,6 @@ node_modules/
 # Ajustes y claves de cada empresa (los crea la pestaña Empresas)
 empresas/
 panel/empresas/
+
+# Paquetes y muestras para entregar (se arman con herramientas/armar-paquete.sh)
+entrega/
