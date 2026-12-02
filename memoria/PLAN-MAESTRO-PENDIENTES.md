@@ -25,7 +25,7 @@ Lo tachado ya está hecho. El detalle de cada punto sigue más abajo (bloques A,
 **Ahora, juntos (no dependen de Meta)**
 - [x] ~~1. Pasar Messenger de Chatwoot a la app Zentralia WB y subir la versión a v22.0~~ (2 dic, 3 a. m.: webhook «Page» → `https://redes.kaizenia.app/bot` con 5 campos; SDK de JavaScript con `https://redes.kaizenia.app/`; Chatwoot con App ID 3276465299213121 y v22.0; bandeja «Facebook Messenger Kaizen Consulting» borrada y creada de nuevo con la app nueva. **Prueba real de mensaje: cuando se publique la app.** Falta saber si Somos Viajes tiene bandeja de Messenger: si tiene, hay que reconectarla igual.)
 - [x] ~~2. Crear el usuario revisor en Oficina (solo «Demo de ventas»)~~ (2 dic: «Meta Review», grupo sin permisos, lista cerrada Demo, Redes sociales; probado por el dueño)
-- [ ] 3. Revisar los accesos de socio de los clientes (Oficina → Continuar con Facebook, mirar la lista, no guardar)
+- [x] ~~3. Revisar los accesos de socio de los clientes~~ (2 dic: el dueño confirma que ya tiene acceso a todo)
 - [ ] 4. Anuncios: crear un anuncio en pausa con «publicación existente» para resolver el error de «creatividad»
 - [ ] 5. Catálogo: crear el catálogo de Kaizen y un producto de prueba
 
