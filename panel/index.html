@@ -957,6 +957,14 @@ body.oscuro .k-card{background:linear-gradient(155deg,#16284a,#0f1c33)}
      Una tabla no respeta el alto ni la barra; como bloque sí, y sus filas siguen viéndose igual. */
   #fondoModal #mDatos:not([hidden]) { display: block; min-height: 0; max-height: 100%; overflow-y: auto; scrollbar-gutter: stable; padding-right: 4px; }
   #fondoModal #mDatos:not([hidden]) > tbody { display: table; width: 100%; }
+  /* Barra para subir y bajar siempre VISIBLE en la ventana de la reserva (datos, edición, correo y responder):
+     gris, de 12 px, para que se note que hay más abajo (en Windows a veces se esconde o es muy fina). */
+  #fondoModal #mDatos, #fondoModal #mTiles, #fondoModal #mCorreo, #fondoModal #mCompleto, #fondoModal #mRespuesta { scrollbar-width: auto; scrollbar-color: #94a3b8 #eef2f7; }
+  #fondoModal #mDatos::-webkit-scrollbar, #fondoModal #mTiles::-webkit-scrollbar, #fondoModal #mCorreo::-webkit-scrollbar, #fondoModal #mCompleto::-webkit-scrollbar, #fondoModal #mRespuesta::-webkit-scrollbar { width: 12px; height: 12px; }
+  #fondoModal #mDatos::-webkit-scrollbar-track, #fondoModal #mTiles::-webkit-scrollbar-track, #fondoModal #mCorreo::-webkit-scrollbar-track, #fondoModal #mCompleto::-webkit-scrollbar-track, #fondoModal #mRespuesta::-webkit-scrollbar-track { background: #eef2f7; border-radius: 8px; }
+  #fondoModal #mDatos::-webkit-scrollbar-thumb, #fondoModal #mTiles::-webkit-scrollbar-thumb, #fondoModal #mCorreo::-webkit-scrollbar-thumb, #fondoModal #mCompleto::-webkit-scrollbar-thumb, #fondoModal #mRespuesta::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 8px; border: 2px solid #eef2f7; min-height: 40px; }
+  #fondoModal #mDatos::-webkit-scrollbar-thumb:hover, #fondoModal #mTiles::-webkit-scrollbar-thumb:hover, #fondoModal #mCorreo::-webkit-scrollbar-thumb:hover, #fondoModal #mCompleto::-webkit-scrollbar-thumb:hover, #fondoModal #mRespuesta::-webkit-scrollbar-thumb:hover { background: #64748b; }
+  #fondoModal #mDatos:not([hidden]) { overflow-y: scroll; }
 </style>
 </head>
 <body>
