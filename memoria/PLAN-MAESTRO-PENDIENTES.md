@@ -97,7 +97,7 @@ y WhatsApp **simulados**: falta probar con los reales (bloque B).
        «Limpiar texto» nuevo: prueba las direcciones del servidor vistas desde Docker). Después: Oficina → Redes sociales → Conexiones →
        «Continuar con Facebook · anuncios» otra vez (permiso nuevo del catálogo). Comprobar n8n → panel con
        `ssh zentralia "docker exec n8n wget -qO- 'http://172.17.0.1:3001/api/ia/lecciones?remitente=prueba@ejemplo.com'"` (debe responder `{"lecciones":[]}`).
-2. [ ] **Actualizar Chatwoot a 4.20.2**: primero el comando que solo mira (dónde está instalado), después el de copia de
+2. [x] (2 dic, 00:24 UTC: respaldo `/root/respaldo-chatwoot-antes-4-20.sql` 198 MB; `docker-compose.yaml` → `chatwoot/chatwoot:v4.20.2` (copia `docker-compose.yaml.antes-4-20`); migraciones OK incluida `AddUnifiedLoginToChannelInstagram`; rails y sidekiq reiniciados) **Actualizar Chatwoot a 4.20.2**: primero el comando que solo mira (dónde está instalado), después el de copia de
        seguridad + actualización.
 3. [ ] **Revisar los accesos de socio** que ya tienes de los clientes (Oficina → Conectar Facebook e Instagram, sin guardar)
        y mandarle la guía de acceso de socio a los que falten.
