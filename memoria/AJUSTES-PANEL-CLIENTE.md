@@ -150,6 +150,22 @@ Numeración del dueño = orden en que recibió las fotos (1 Inicio, 2 Bandeja, 3
 - Aclaración: las fotos de «crear demo para clientes del socio» y «Mi contraseña» son de **Oficina** (ya entregadas antes);
   las del panel de correo eran del arreglo de la barra en «Editar datos». No son parte de Zentralia Desk.
 
+- **F52. 4 modelos de diseño para Inicio y Negocio (2 dic)**: después de ver la versión elegante dijo que **la de antes (a colores,
+  con imágenes 3D) se veía más bonita**, y pidió 4 modelos para elegir. En la maqueta hay un selector arriba de Inicio y Negocio:
+  **A · Vivo 3D** (el de antes, recuperado), **B · Ejecutivo** (azul marino y dorado), **C · Cristal** (fondo de colores suaves,
+  tarjetas de vidrio, imágenes 3D) y **D · Noche** (oscuro premium con brillos de neón). **ELEGIDO por el dueño: A · Vivo 3D** (la foto 1: tarjetas a colores
+  con imágenes 3D). Se programa ese; el selector se quitó de la maqueta. Los otros 3 quedan en el CSS por si más adelante cada
+  empresa quiere elegir su estilo en Ajustes.
+- **F53. Nómina como un CRM de trabajadores (2 dic)**: en Gastos → pestaña Nómina, una tarjeta por trabajador (con usuario del
+  panel o persona externa: limpieza, freelance…) con **costo mensual para la empresa** (sueldo + aportes) y **lo que se le paga**,
+  frecuencia (mensual, quincenal, semanal, por servicio), **día de pago y próximo pago**, **recordatorio** (mismo día, 1 o 3 días
+  antes, 1 semana antes; en el panel y por WhatsApp), y **varias cuentas para pagarle** marcando una principal: **Yape, Plin, cuenta
+  bancaria, CCI, cuenta internacional (IBAN/SWIFT), PayPal, Wise, Payoneer, Zelle, Binance/USDT o efectivo**. Botón **«Pagar»**:
+  muestra el número para **copiar**, fecha, subir comprobante y enviarlo al trabajador por WhatsApp; queda en su historial y en Gastos.
+  **«Crear nómina del mes»**: todos juntos con su cuenta y monto editable (bonos/descuentos), total y **lista para el banco en Excel**.
+  Seguridad: los números de cuenta de los trabajadores los pone **cada empresa en su panel** (nunca en el repositorio), se guardan
+  cifrados y solo los ven el gerente y administración.
+
 ### Notas de Claude (para programar)
 - F34: en Perú se emite electrónicamente por SUNAT con un **PSE/OSE autorizado** (proveedor intermedio con API) o
   como «sistema del contribuyente» (homologación, más largo). Lo realista: **conectar con un proveedor autorizado por país**
@@ -157,3 +173,40 @@ Numeración del dueño = orden en que recibió las fotos (1 Inicio, 2 Bandeja, 3
   en el panel (nunca en el repositorio). Hay que confirmar costos y requisitos con el proveedor antes de prometer fechas.
 - F35: no hace falta una base de datos de todas las impresoras: se imprime desde el navegador a cualquier impresora instalada,
   con **formatos de papel** (58 mm, 80 mm, A4, carta). Para corte automático/cajón de dinero se usa ESC/POS más adelante.
+
+## Zentralia Desk PROGRAMADO (2 dic, noche) · F1–F53 en un solo paquete
+Decisiones del dueño (preguntas antes de programar): **sobre el panel actual** (panel-cliente, puerto 3110), **Bandeja conectada
+a Chatwoot**, **piloto solo Kaizen** (PEX sigue con su panel de siempre), **facturación SUNAT lista para conectar** (sin proveedor aún).
+Diseño: **modelo A · Vivo 3D** (el que eligió; los otros 3 quedan en el CSS sin selector).
+
+**Archivos:** `panel-cliente/desk.js` (servidor), `panel-cliente/desk.html` (pantalla), `panel-cliente/modelos-negocio.json`
+(9 modelos con catálogo base sin precios), tablas nuevas en `esquema.sql` (desk_usuarios, desk_sesiones, desk_datos, desk_archivos,
+desk_chat, desk_chat_leido, desk_auditoria, desk_ia_uso; columnas cuentas.desk y cuentas.desk_config). Oficina: `central.js`
+(acciones `desk` y `desk-mantenimiento`), `puente-cliente.js`, `index.html` (recuadro «Zentralia Desk» en el panel del cliente).
+
+**Cómo funciona:**
+- Oficina → Automatización → el cliente → Panel → **Zentralia Desk**: encender/apagar, modelo de negocio, Bandeja (copiar el Chatwoot
+  de una empresa de Oficina o escribir dirección, n.º de cuenta y token; el token se guarda cifrado), usuario de mantenimiento de Kaizen
+  (oculto, ve todo). Al encender se carga el catálogo base del modelo (una sola vez).
+- El dueño entra con el **mismo usuario y contraseña del panel** → va solo a `/desk`. Cada trabajador entra con su usuario
+  (sugerido `nombre.empresa`). El panel de siempre sigue en `/?clasico=1` (entrenar la IA con archivos, recibos de Kaizen, chat con Kaizen).
+- **Permisos por parte** (15 partes), roles listos (gerente, redes, CRM, citas, administrativo, vendedor, personalizado). El servidor
+  revisa los permisos en cada guardado; las ventas solo las ve quien tiene Ventas/Negocio/Reportes/Gerente/Fiscal.
+- **Datos** por registro en `desk_datos` (clientes, citas, productos, categorías, ventas, cotizaciones, compras, proveedores, gastos,
+  nómina, fichas, tareas, ajustes). Fotos, comprobantes, documentos y notas de voz en `desk_archivos` (hasta 16 MB).
+- **Nómina:** las cuentas (Yape, Plin, bancos, CCI, IBAN, PayPal, Wise…) se guardan **cifradas**; solo gerente y administración.
+  Próximo pago calculado por frecuencia (mensual, quincenal, semanal), cuenta desde que se registró; recordatorio en la campana.
+- **Ficha del trabajador** (documentos, datos médicos, licencia, familiar): solo gerente/dueño; al quitar al trabajador se borran
+  su usuario, ficha y documentos.
+- **Bandeja:** conversaciones de Chatwoot (abiertas/cerradas, por canal, mías/sin asignar), responder, nota interna, adjuntar, asignar,
+  cerrar, guardar en Clientes, «🧠 Sugerir respuesta» con IA, y el interruptor **«Responde una persona»** = etiqueta `humano` en Chatwoot.
+  El asistente de Oficina (redes.js) ya no responde conversaciones con esa etiqueta. **Pendiente:** que el flujo de n8n también la respete.
+- **IA:** por parte, con instrucciones del gerente por parte; usa la clave de IA de la empresa (la manda Oficina al encender el Desk).
+  Imágenes de catálogo con IA: modelo `google/gemini-2.5-flash-image` por defecto (cambiable con PANEL_CLIENTE_MODELO_IMAGEN).
+  El uso de la IA se cuenta (Oficina ve «IA usada N veces este mes»).
+- **Fiscal:** recibos con logo y datos de la empresa, ticket 58/80/A4 imprimible desde el navegador, impuesto estimado por país;
+  credenciales del proveedor autorizado se guardan cifradas. **Pendiente:** conectar el proveedor real (PSE/OSE) cuando el dueño elija uno.
+- Chat del equipo (grupo y directos, fotos, documentos, notas de voz), campana con avisos calculados, Excel (CSV) y PDF, celular.
+
+**Pruebas (base desk_prueba, Chatwoot e IA falsos):** `panel-cliente/desk.prueba.js` 68/68, `desk-pantalla.prueba.js` 23/23,
+Oficina 6/6. Errores en pantalla: 0. Celular 390 px: sin desborde.

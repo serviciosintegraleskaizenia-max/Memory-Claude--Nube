@@ -90,7 +90,8 @@ module.exports = function crearRedes({ client, registrar, central, conocimiento 
   }
   async function revisarEmpresa(e, aj, activas) {
     const d = await cw(aj, 'GET', '/conversations?status=all&assignee_type=all&page=1');
-    const convs = lista(d).filter(c => activas.includes(Number(c.inbox_id)));
+    // Etiqueta «humano» (la pone Zentralia Desk con «Responde una persona»): la IA no contesta esa conversación.
+    const convs = lista(d).filter(c => activas.includes(Number(c.inbox_id)) && !(c.labels || []).includes('humano'));
     if (!convs.length) return;
     const vistos = new Map((await client.query('SELECT conversacion, ultimo_id FROM redes_visto WHERE empresa_id = $1 AND conversacion = ANY($2)',
       [e.id, convs.map(c => Number(c.id))])).rows.map(r => [Number(r.conversacion), Number(r.ultimo_id)]));

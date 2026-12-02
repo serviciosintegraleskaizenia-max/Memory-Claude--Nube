@@ -36,3 +36,12 @@ Suspender una cuenta cierra su sesión y, al entrar, le muestra el motivo.
 ## Lo que todavía no está conectado
 - Conversaciones de Chatwoot, correo y WhatsApp/Facebook/Instagram: se conectan en la siguiente etapa, cuando Meta y los canales estén listos.
 - El chat con Kaizen ya guarda mensajes. Oficina todavía no los lee ni responde desde aquí.
+
+## Zentralia Desk (2 dic)
+El panel de la empresa por trabajador, en el mismo servidor: `desk.js` (API `/api/desk/...`), `desk.html` (página `/desk`),
+`modelos-negocio.json` (catálogo base por rubro, sin precios). Se enciende por cuenta desde Oficina (Zentralia Desk) o con
+`/api/interno/configurar` → `desk: { activo, modelo, chatwoot: { url, cuenta, token } }`. Con el Desk encendido, el dueño entra
+con su usuario de siempre y va a `/desk`; el panel de antes sigue en `/?clasico=1`.
+- Usuario de mantenimiento de Kaizen (oculto): `/api/interno/desk-mantenimiento` (o desde Oficina).
+- Variable opcional: `PANEL_CLIENTE_MODELO_IMAGEN` (modelo de OpenRouter para crear fotos de productos).
+- Pruebas: `node desk-falsos.prueba.js` (Chatwoot e IA falsos) + panel en 3120 con base vacía → `node desk.prueba.js` y `node desk-pantalla.prueba.js <carpeta>`.

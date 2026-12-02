@@ -134,6 +134,11 @@ ruta('POST', '/api/login', async (req, res) => {
   if (Date.now() - cuenta_intentos.desde > 15 * 60 * 1000) { cuenta_intentos.n = 0; cuenta_intentos.desde = Date.now(); }
   if (cuenta_intentos.n >= 10) return json(res, 429, { error: 'Demasiados intentos. Espera 15 minutos.' });
   const c = await cuentaPorUsuario(usuario);
+  if (!c) {   // ¿Es un trabajador de Zentralia Desk?
+    const t = await desk.entrarTrabajador(usuario, clave, res);
+    if (t.ok) { intentos.delete(usuario); return json(res, 200, { ok: true, desk: true }); }
+    if (t.error) return json(res, 403, { error: t.error, suspendida: !!t.suspendida });
+  }
   if (!c || !claveCorrecta(clave, c.clave_hash)) { cuenta_intentos.n++; intentos.set(usuario, cuenta_intentos); return json(res, 401, { error: 'Usuario o contraseña incorrectos.' }); }
   if (!c.activa) return json(res, 403, { error: 'Esta cuenta está desactivada. Comunícate con Kaizen.' });
   intentos.delete(usuario);
@@ -142,12 +147,13 @@ ruta('POST', '/api/login', async (req, res) => {
   await pool.query('INSERT INTO sesiones (token, cuenta_id, expira) VALUES ($1, $2, $3)', [token, c.id, new Date(Date.now() + DURACION_SESION_MS)]);
   await pool.query('UPDATE cuentas SET visto = now() WHERE id = $1', [c.id]);
   res.setHeader('Set-Cookie', `pc_sesion=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${DURACION_SESION_MS / 1000}${SEGURO ? '; Secure' : ''}`);
-  json(res, 200, { ok: true });
+  json(res, 200, { ok: true, desk: await desk.alEntrarCuenta(c, res) });
 });
 ruta('POST', '/api/logout', async (req, res) => {
   const token = cookies(req).pc_sesion;
   if (token) await pool.query('DELETE FROM sesiones WHERE token = $1', [token]);
-  res.setHeader('Set-Cookie', `pc_sesion=; Path=/; HttpOnly; Max-Age=0${SEGURO ? '; Secure' : ''}`);
+  await desk.salir(req);
+  res.setHeader('Set-Cookie', [`pc_sesion=; Path=/; HttpOnly; Max-Age=0${SEGURO ? '; Secure' : ''}`, desk.borrarCookie]);
   json(res, 200, { ok: true });
 });
 
@@ -164,6 +170,7 @@ ruta('GET', '/api/yo', async (req, res) => {
   const anuncios = (await pool.query('SELECT id, titulo, texto, creado FROM anuncios WHERE cuenta_id = $1 AND cerrado IS NULL ORDER BY id DESC LIMIT 3', [c.id])).rows;
   json(res, 200, {
     cuenta: { usuario: c.usuario, nombre: c.nombre_empresa, estado: c.estado || 'activa', motivo: c.estado === 'pausada' ? c.motivo_suspension : '' },
+    desk: !!c.desk,
     modulos: modulosDe(c),
     redes: c.redes || {},
     ajustes: { logo: a.logo || '', banner: a.banner || '', ia_activa: a.ia_activa !== false, prueba_activa: !!a.prueba_activa, ia_conectada: !!descifrar(a.ia_clave) },
@@ -834,7 +841,8 @@ async function resumenCuenta(c) {
     en_linea: enLinea(c.visto), visto: c.visto, modulos: modulosDe(c), redes: c.redes || {},
     plantillas_por_aprobar: await n("SELECT count(*)::int AS n FROM plantillas_whatsapp WHERE cuenta_id = $1 AND estado = 'Por aprobar (Kaizen)'"),
     mensajes_sin_leer: await n("SELECT count(*)::int AS n FROM mensajes_kaizen WHERE cuenta_id = $1 AND de = 'cliente' AND leido = FALSE"),
-    recibos_por_pagar: await n("SELECT count(*)::int AS n FROM recibos WHERE cuenta_id = $1 AND estado <> 'Pagado'")
+    recibos_por_pagar: await n("SELECT count(*)::int AS n FROM recibos WHERE cuenta_id = $1 AND estado <> 'Pagado'"),
+    desk: await desk.estadoInterno(c)
   };
 }
 
@@ -903,6 +911,7 @@ ruta('POST', '/api/interno/configurar', async (req, res) => {
       await pool.query('UPDATE ajustes SET ia_clave = $2 WHERE cuenta_id = $1', [c.id, clave ? cifrar(clave) : '']);
     }
   }
+  if (f.desk && typeof f.desk === 'object') await desk.configurar(c, f.desk);
   const actual = await cuentaPorUsuario(c.usuario);
   json(res, 200, { ok: true, estado: await resumenCuenta(actual) });
 });
@@ -1037,12 +1046,30 @@ ruta('POST', '/api/interno/avisos/leidos', async (req, res) => {
   json(res, 200, { ok: true });
 });
 
+// ---------- Zentralia Desk ----------
+const desk = require('./desk')({ ruta, pool, json, leerCuerpo, texto, cookies, hashClave, claveCorrecta, cifrar, descifrar, SEGURO, llamarIA, ajustesDe, OPENROUTER });
+ruta('POST', '/api/interno/desk-mantenimiento', async (req, res) => {
+  const f = await leerCuerpo(req);
+  const c = await cuentaInterna(req, res, f.usuario); if (!c) return;
+  await desk.mantenimiento(c, texto(f.mant_usuario, 60).toLowerCase(), String(f.clave || ''));
+  json(res, 200, { ok: true });
+});
+
 // ---------- Servidor ----------
 const INDEX = path.join(__dirname, 'index.html');
+const DESK = path.join(__dirname, 'desk.html');
 function moduloDeRuta(ruta) { const m = RUTA_MODULO.find(([pre]) => ruta === pre || ruta.startsWith(pre + '/')); return m ? m[1] : null; }
 const servidor = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
+    if (req.method === 'GET' && (url.pathname === '/desk' || url.pathname === '/desk.html')) {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN' });
+      return res.end(fs.readFileSync(DESK));
+    }
+    if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html') && !url.searchParams.has('clasico')) {
+      const dz = await desk.sesion(req).catch(() => null);
+      if (dz && dz.desk) { res.writeHead(302, { Location: '/desk' }); return res.end(); }
+    }
     if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
       return res.end(fs.readFileSync(INDEX));
@@ -1066,6 +1093,7 @@ const servidor = http.createServer(async (req, res) => {
   } catch (e) {
     if (e.message === 'cuerpo_grande') return json(res, 413, { error: 'El envío es muy grande.' });
     if (e.message === 'json_invalido') return json(res, 400, { error: 'Envío no válido.' });
+    if (e.codigo) return json(res, e.codigo, { error: e.message });
     console.error('[panel-cliente]', e);
     json(res, 500, { error: 'Algo salió mal. Intenta de nuevo.' });
   }

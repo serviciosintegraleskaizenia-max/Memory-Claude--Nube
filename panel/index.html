@@ -5713,6 +5713,7 @@ function pintarPanelCliente(d) {
       <a href="https://${esc(d.dominio)}" target="_blank" rel="noopener">https://${esc(d.dominio)}</a>
     </div>
     <div style="font-size:13px;color:#64748b;margin:2px 0 8px">Usuario: <strong>${esc(d.usuario)}</strong> · Último ingreso: ${esc(e.visto ? pcHora(e.visto) : 'nunca')}${e.motivo ? ' · Motivo: ' + esc(e.motivo) : ''}</div>
+    ${pintarDesk(d)}
 
     <div class="titulo-seccion">Programas que ve en su panel</div>
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;margin:6px 0 10px">${PC_MODULOS.map(([k, n, ayuda]) => `<label style="display:flex;flex-direction:row;gap:10px;align-items:flex-start;border:1px solid #cbd5e1;border-radius:10px;padding:9px 11px;cursor:pointer;text-align:left;margin:0"><input type="checkbox" id="pcMod-${k}" style="width:auto;margin:3px 0 0;flex:0 0 auto" ${e.modulos[k] !== false ? 'checked' : ''}><span style="display:block;font-size:13.5px"><strong>${n}</strong><br><span style="font-size:12px;color:#64748b">${ayuda}</span></span></label>`).join('')}</div>
@@ -5762,6 +5763,30 @@ function pintarPanelCliente(d) {
     <div class="form-fila"><label>Contraseña nueva (mínimo 8)<input id="pcClave" type="password" autocomplete="new-password"></label></div>
     <div class="pie-acciones"><button class="btn-sec" data-accion="pc-cuenta">Cambiar contraseña</button></div>`;
 }
+// Zentralia Desk (2 dic): el panel de la empresa por trabajador, sobre el mismo panel del cliente.
+function pintarDesk(d) {
+  const k = d.estado.desk;
+  if (!k) return '';
+  const cws = d.chatwoot_empresas || [];
+  return `<div class="titulo-seccion">Zentralia Desk · panel de la empresa por trabajador</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 8px">
+      <span class="chip ${k.activo ? 'chip-verde' : 'chip-gris'}">${k.activo ? 'Encendido' : 'Apagado'}</span>
+      <span class="chip ${k.chatwoot.conectado ? 'chip-verde' : 'chip-amarillo'}">Bandeja: ${k.chatwoot.conectado ? 'conectada (cuenta ' + esc(k.chatwoot.cuenta) + ')' : 'sin conectar'}</span>
+      ${k.activo ? `<span class="chip chip-gris">${k.usuarios} usuario(s)</span><span class="chip chip-gris">IA usada ${k.ia_usos_mes} vez/veces este mes</span>` : ''}
+    </div>
+    <p class="etiqueta-sec">Al encenderlo, el dueño entra con el mismo usuario y contraseña del panel y ve Zentralia Desk (Inicio, Bandeja, Clientes, Calendario, Negocio, Ventas, Inventario, Compras, Gastos y nómina, Fiscal, Gerente, Reportes, Equipo e IA). Él crea a sus trabajadores. La primera vez se carga el catálogo base del modelo, sin precios.</p>
+    <div class="form-fila">
+      <label>Modelo de negocio<select id="pcDeskModelo">${Object.entries(k.modelos).map(([c, n]) => `<option value="${esc(c)}" ${c === k.modelo ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+      <label>Bandeja (Chatwoot)<select id="pcDeskCw"><option value="">${k.chatwoot.conectado ? 'Dejar como está / escribir a mano' : 'Escribir los datos a mano'}</option>${cws.map(x => `<option value="${x.id}">Copiar de ${esc(x.nombre)} (cuenta ${esc(x.cuenta)})</option>`).join('')}</select></label>
+    </div>
+    <details style="margin:4px 0 8px"><summary class="etiqueta-sec">Escribir los datos de Chatwoot a mano</summary>
+      <div class="form-fila"><label>Dirección interna de Chatwoot<input id="pcCwUrl" value="${esc(k.chatwoot.url || 'http://localhost:3000')}"></label><label>N.º de cuenta<input id="pcCwCuenta" inputmode="numeric" value="${k.chatwoot.cuenta || ''}"></label>
+      <label>Token de acceso (se guarda cifrado; vacío = no cambiar)<input id="pcCwToken" type="password" autocomplete="off"></label></div></details>
+    <div class="pie-acciones"><button class="btn" data-accion="pc-desk" data-activo="1">${k.activo ? 'Guardar cambios del Desk' : 'Encender Zentralia Desk'}</button>${k.activo ? '<button class="btn-sec" data-accion="pc-desk" data-activo="0" style="color:#dc2626">Apagar Zentralia Desk</button>' : ''}</div>
+    ${k.activo ? `<details style="margin:4px 0 10px"><summary class="etiqueta-sec">Usuario de mantenimiento de Kaizen (oculto, ve todo)</summary>
+      <div class="form-fila"><label>Usuario<input id="pcMantUsuario" value="soporte.${esc(d.usuario)}" autocomplete="off"></label><label>Contraseña (mínimo 10)<input id="pcMantClave" type="password" autocomplete="new-password"></label></div>
+      <div class="pie-acciones"><button class="btn-sec" data-accion="pc-desk-mant">Crear o cambiar</button></div></details>` : ''}`;
+}
 async function cargarChatPanelCliente() {
   const caja = document.getElementById('pcChat');
   if (!caja || !AUTO_EDIT) return;
@@ -5796,12 +5821,19 @@ async function accionPanelCliente(a, b) {
   else if (a === 'pc-pagado') { if (!confirm('¿Marcar este recibo como pagado? El cliente recibe un aviso.')) return; r = await api('/api/central/panel-cliente/recibo-pagado', { slug, id: Number(b.dataset.id) }); }
   else if (a === 'pc-anuncio') r = await api('/api/central/panel-cliente/anuncio', { slug, titulo: v('pcAnTitulo'), texto: v('pcAnTexto') });
   else if (a === 'pc-chat') { if (!v('pcChatTexto').trim()) return; r = await api('/api/central/panel-cliente/chat', { slug, texto: v('pcChatTexto') }); }
+  else if (a === 'pc-desk') {
+    const activo = b.dataset.activo === '1';
+    if (!activo && !confirm('¿Apagar Zentralia Desk? Sus trabajadores no podrán entrar; los datos quedan guardados.')) return;
+    r = await api('/api/central/panel-cliente/desk', { slug, activo, modelo: v('pcDeskModelo'), chatwoot_empresa: v('pcDeskCw'), cw_url: v('pcCwUrl'), cw_cuenta: v('pcCwCuenta'), cw_token: v('pcCwToken') });
+  }
+  else if (a === 'pc-desk-mant') r = await api('/api/central/panel-cliente/desk-mantenimiento', { slug, mant_usuario: v('pcMantUsuario'), clave: v('pcMantClave') });
   else return;
   if (!r.ok) return avisoEmpresas(r.data.error || 'No se pudo completar la acción.', false);
   const mensajes = { 'pc-cuenta': r.data.creada ? 'Cuenta del panel creada. Ahora marca sus programas y envía.' : 'Contraseña del cliente cambiada. Se cerró su sesión.',
     'pc-enviar': 'Enviado a su panel.' + (r.data.ia_con_clave ? '' : ' Ojo: no hay clave de OpenRouter, la IA no responde todavía.'),
     'pc-servicio': 'Estado del servicio actualizado.', 'pc-pl-aprobar': 'Plantilla aprobada. El cliente recibe el aviso.', 'pc-pl-rechazar': 'Plantilla rechazada. El cliente ve el motivo.',
-    'pc-recibo': 'Recibo enviado. El cliente ve la franja de pago y el aviso.', 'pc-pagado': 'Recibo marcado como pagado.', 'pc-anuncio': 'Anuncio enviado.' };
+    'pc-recibo': 'Recibo enviado. El cliente ve la franja de pago y el aviso.', 'pc-pagado': 'Recibo marcado como pagado.', 'pc-anuncio': 'Anuncio enviado.',
+    'pc-desk': 'Zentralia Desk actualizado.', 'pc-desk-mant': 'Usuario de mantenimiento listo.' };
   if (mensajes[a]) mostrarAviso(mensajes[a], true);
   if (a === 'pc-chat') { document.getElementById('pcChatTexto').value = ''; return cargarChatPanelCliente(); }
   await cargarPanelCliente();

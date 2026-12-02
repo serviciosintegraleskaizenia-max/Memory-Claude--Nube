@@ -12,7 +12,7 @@ falla() { echo; echo "    FALLA: $1"; echo "    No sigas: mandame este mensaje."
 id zentralia >/dev/null 2>&1 || falla "no existe el usuario zentralia"
 
 echo "== 1/4 Revisando el código"
-for f in servidor.js crear-cliente.js crear-base.js lector-xlsx.js; do node --check "$D/$f" || falla "$f tiene errores"; done
+for f in servidor.js desk.js crear-cliente.js crear-base.js lector-xlsx.js; do node --check "$D/$f" || falla "$f tiene errores"; done
 echo "    OK  sin errores"
 
 echo "== 2/4 Base de datos"
@@ -27,7 +27,7 @@ echo "    OK  base panel_cliente lista"
 
 echo "== 3/4 Copiando el panel"
 mkdir -p "$APP" /srv/zentralia/datos
-cp "$D/servidor.js" "$D/crear-cliente.js" "$D/index.html" "$D/esquema.sql" "$D/package.json" "$D/LEEME.md" "$D/crear-cuenta.sh" "$D/crear-base.js" "$D/plantillas-pex.json" "$D/lector-xlsx.js" "$APP/"
+cp "$D/servidor.js" "$D/crear-cliente.js" "$D/index.html" "$D/esquema.sql" "$D/package.json" "$D/LEEME.md" "$D/crear-cuenta.sh" "$D/crear-base.js" "$D/plantillas-pex.json" "$D/lector-xlsx.js" "$D/desk.js" "$D/desk.html" "$D/modelos-negocio.json" "$APP/"
 if [ ! -d "$APP/node_modules/pg" ]; then
   if [ -d /srv/zentralia/apps/panel-correos/node_modules/pg ]; then
     cp -r /srv/zentralia/apps/panel-correos/node_modules "$APP/"
@@ -85,5 +85,5 @@ c=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 http://127.0.0.1:3110/ 
 echo
 echo "================ RESUMEN ================"
 echo "Servicio panel del cliente: $(systemctl is-active $UNIDAD)"
-echo "Solo responde dentro del servidor (127.0.0.1:3110). Sin subdominio todavía."
+echo "Responde en 127.0.0.1:3110. Zentralia Desk: misma dirección + /desk (se enciende por empresa en Oficina)."
 echo "=========================================="

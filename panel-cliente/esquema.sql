@@ -220,3 +220,93 @@ CREATE TABLE IF NOT EXISTS fragmentos_entrenamiento (
 );
 CREATE INDEX IF NOT EXISTS fragmentos_tsv ON fragmentos_entrenamiento USING GIN (tsv);
 CREATE INDEX IF NOT EXISTS fragmentos_cuenta ON fragmentos_entrenamiento (cuenta_id, archivo_id, orden);
+
+-- ===== Zentralia Desk (2 dic): el panel de la empresa por trabajador. Se enciende por cuenta desde Oficina. =====
+ALTER TABLE cuentas ADD COLUMN IF NOT EXISTS desk BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE cuentas ADD COLUMN IF NOT EXISTS desk_config JSONB NOT NULL DEFAULT '{}'::jsonb;
+
+-- Cada trabajador entra con su usuario. El dueño de la cuenta entra con el usuario de la cuenta (es_dueno).
+-- El usuario de mantenimiento de Kaizen (oculto) no aparece en Equipo.
+CREATE TABLE IF NOT EXISTS desk_usuarios (
+  id SERIAL PRIMARY KEY,
+  cuenta_id INTEGER NOT NULL REFERENCES cuentas(id) ON DELETE CASCADE,
+  usuario TEXT UNIQUE NOT NULL,
+  nombre TEXT NOT NULL DEFAULT '',
+  cargo TEXT NOT NULL DEFAULT '',
+  color TEXT NOT NULL DEFAULT '#1f5fbf',
+  foto TEXT NOT NULL DEFAULT '',
+  rol TEXT NOT NULL DEFAULT 'personal',
+  mods JSONB NOT NULL DEFAULT '["inicio"]'::jsonb,
+  ia BOOLEAN NOT NULL DEFAULT TRUE,
+  clave_hash TEXT NOT NULL DEFAULT '',
+  es_dueno BOOLEAN NOT NULL DEFAULT FALSE,
+  oculto BOOLEAN NOT NULL DEFAULT FALSE,
+  activo BOOLEAN NOT NULL DEFAULT TRUE,
+  chatwoot_agente INTEGER,
+  prefs JSONB NOT NULL DEFAULT '{}'::jsonb,
+  visto TIMESTAMPTZ,
+  creado TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS desk_sesiones (
+  token TEXT PRIMARY KEY,
+  usuario_id INTEGER NOT NULL REFERENCES desk_usuarios(id) ON DELETE CASCADE,
+  creada TIMESTAMPTZ NOT NULL DEFAULT now(),
+  expira TIMESTAMPTZ NOT NULL
+);
+-- Todo lo del negocio (clientes, citas, productos, ventas, compras, gastos, nómina, tareas, ajustes…), un documento por registro.
+CREATE TABLE IF NOT EXISTS desk_datos (
+  cuenta_id INTEGER NOT NULL REFERENCES cuentas(id) ON DELETE CASCADE,
+  coleccion TEXT NOT NULL,
+  id TEXT NOT NULL,
+  datos JSONB NOT NULL DEFAULT '{}'::jsonb,
+  actualizado TIMESTAMPTZ NOT NULL DEFAULT now(),
+  actualizado_por INTEGER,
+  PRIMARY KEY (cuenta_id, coleccion, id)
+);
+-- Archivos (fotos de productos, comprobantes, documentos de la ficha, notas de voz del chat). El ámbito decide quién los ve.
+CREATE TABLE IF NOT EXISTS desk_archivos (
+  id TEXT PRIMARY KEY,
+  cuenta_id INTEGER NOT NULL REFERENCES cuentas(id) ON DELETE CASCADE,
+  ambito TEXT NOT NULL DEFAULT 'general',
+  nombre TEXT NOT NULL DEFAULT '',
+  tipo TEXT NOT NULL DEFAULT '',
+  tamano INTEGER NOT NULL DEFAULT 0,
+  datos BYTEA NOT NULL,
+  subido_por INTEGER,
+  creado TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+-- Chat del equipo: sala «grupo» o «dm:<id>:<id>».
+CREATE TABLE IF NOT EXISTS desk_chat (
+  id SERIAL PRIMARY KEY,
+  cuenta_id INTEGER NOT NULL REFERENCES cuentas(id) ON DELETE CASCADE,
+  sala TEXT NOT NULL,
+  de INTEGER NOT NULL REFERENCES desk_usuarios(id) ON DELETE CASCADE,
+  tipo TEXT NOT NULL DEFAULT 'texto',
+  texto TEXT NOT NULL DEFAULT '',
+  archivo_id TEXT NOT NULL DEFAULT '',
+  archivo_nombre TEXT NOT NULL DEFAULT '',
+  creado TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS desk_chat_sala ON desk_chat (cuenta_id, sala, id);
+CREATE TABLE IF NOT EXISTS desk_chat_leido (
+  usuario_id INTEGER NOT NULL REFERENCES desk_usuarios(id) ON DELETE CASCADE,
+  sala TEXT NOT NULL,
+  ultimo INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (usuario_id, sala)
+);
+-- Lo que hace cada trabajador (para el gerente y para Kaizen).
+CREATE TABLE IF NOT EXISTS desk_auditoria (
+  id SERIAL PRIMARY KEY,
+  cuenta_id INTEGER NOT NULL REFERENCES cuentas(id) ON DELETE CASCADE,
+  usuario_id INTEGER,
+  accion TEXT NOT NULL,
+  detalle TEXT NOT NULL DEFAULT '',
+  creado TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS desk_ia_uso (
+  id SERIAL PRIMARY KEY,
+  cuenta_id INTEGER NOT NULL REFERENCES cuentas(id) ON DELETE CASCADE,
+  usuario_id INTEGER,
+  parte TEXT NOT NULL DEFAULT '',
+  creado TIMESTAMPTZ NOT NULL DEFAULT now()
+);

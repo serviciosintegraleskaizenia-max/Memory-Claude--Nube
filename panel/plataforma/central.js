@@ -1231,6 +1231,12 @@ module.exports = function crearCentral({ client, config, registrar, CARPETA }) {
       publicidad: { cuenta: m.cuenta_publicitaria || '', estado: estado(m.cuenta_publicitaria, false) }
     };
   }
+  // Empresas de Oficina que ya tienen Chatwoot (para conectar la Bandeja del Desk sin volver a escribir el token).
+  async function empresasConChatwoot() {
+    try {
+      return (await client.query("SELECT id, nombre, chatwoot->>'cuenta' AS cuenta FROM empresas WHERE COALESCE(chatwoot->>'token', '') <> '' AND COALESCE(chatwoot->>'cuenta', '') <> '' ORDER BY nombre")).rows;
+    } catch (e) { return []; }
+  }
   async function manejarPanelCliente(req, res, url, u, { json, leerCuerpo }) {
     const q = new URL(req.url, 'http://x').searchParams;
     const accion = url.slice('/api/central/panel-cliente/'.length);
@@ -1250,7 +1256,7 @@ module.exports = function crearCentral({ client, config, registrar, CARPETA }) {
       try { estado = await puente.estado(c.slug); } catch (e) { if (e.codigo !== 404) throw e; }
       if (!estado) return json(res, 200, { existe: false, usuario: c.slug, dominio: dominioDe(c.slug) });
       const [pl, rc] = await Promise.all([puente.plantillas(c.slug), puente.recibos(c.slug)]);
-      return json(res, 200, { existe: true, usuario: c.slug, dominio: dominioDe(c.slug), estado, plantillas: pl.plantillas, recibos: rc.recibos });
+      return json(res, 200, { existe: true, usuario: c.slug, dominio: dominioDe(c.slug), estado, plantillas: pl.plantillas, recibos: rc.recibos, chatwoot_empresas: await empresasConChatwoot() });
     }
     if (req.method === 'GET' && accion === 'chat') {
       const c = await clienteAuto(q.get('slug'));
@@ -1314,6 +1320,30 @@ module.exports = function crearCentral({ client, config, registrar, CARPETA }) {
     }
     if (accion === 'chat') {
       await puente.responder(c.slug, texto(f.texto, 1000));
+      return json(res, 200, { ok: true });
+    }
+    // Zentralia Desk: encender o apagar, modelo de negocio y la Bandeja (Chatwoot). El token viaja por dentro del servidor y el panel lo guarda cifrado.
+    if (accion === 'desk') {
+      const desk = { activo: f.activo === true, modelo: texto(f.modelo, 30) || 'otro' };
+      if (f.chatwoot_empresa) {
+        const e = (await client.query('SELECT chatwoot FROM empresas WHERE id = $1', [Number(f.chatwoot_empresa)]).catch(() => ({ rows: [] }))).rows[0];
+        const cw = (e && e.chatwoot) || {};
+        if (!cw.token || !cw.cuenta) return json(res, 400, { error: 'Esa empresa no tiene Chatwoot configurado.' });
+        desk.chatwoot = { url: cw.url || 'http://localhost:3000', cuenta: Number(cw.cuenta), token: cw.token };
+      } else if (f.cw_cuenta || f.cw_token) {
+        desk.chatwoot = { url: texto(f.cw_url, 200) || 'http://localhost:3000', cuenta: Number(f.cw_cuenta) || 0, ...(f.cw_token ? { token: String(f.cw_token).trim() } : {}) };
+      }
+      const perfil = c.perfil || {}, ia = perfil.ia || {};
+      const clave = descifrarAuto(ia.clave_openrouter_enc) || await claveIAGeneral();
+      const r = await puente.configurar({ usuario: c.slug, nombre: c.nombre, desk, ...(desk.activo && clave ? { ia: { clave } } : {}) });
+      await registrar(u, 'panel_cliente_desk', 'automatizacion', c.slug, '', desk.activo ? 'encendido · ' + desk.modelo : 'apagado', desk.chatwoot ? 'con Bandeja' : '');
+      return json(res, 200, { ok: true, estado: r.estado });
+    }
+    if (accion === 'desk-mantenimiento') {
+      const mant = texto(f.mant_usuario, 60).toLowerCase(), claveMant = String(f.clave || '');
+      if (claveMant.length < 10) return json(res, 400, { error: 'La contraseña de mantenimiento debe tener al menos 10 caracteres.' });
+      await puente.deskMantenimiento(c.slug, mant, claveMant);
+      await registrar(u, 'panel_cliente_desk_mant', 'automatizacion', c.slug, '', mant, '');
       return json(res, 200, { ok: true });
     }
     return json(res, 404, { error: 'No encontrado' });

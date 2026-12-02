@@ -1,0 +1,148 @@
+{
+  "_nota": "Modelos de negocio de Zentralia Desk. Kaizen elige uno en Oficina al encender el Desk. 'mods' = partes del negocio que se encienden. 'categorias' y 'productos' = catálogo base SIN precio ni cantidad: la empresa solo pone precio y existencia. Se carga una sola vez, si el catálogo está vacío.",
+  "software": {
+    "n": "Venta de software", "d": "Licencias, soporte, suscripciones",
+    "mods": ["catalogo", "ventas", "inventario", "compras", "gastos", "impuestos"],
+    "categorias": [
+      { "n": "Servicios", "p": "S", "ico": "🛠️", "c1": "#38bdf8", "c2": "#0e7490", "subs": "Instalación, Soporte, Capacitación" },
+      { "n": "Licencias", "p": "L", "ico": "💻", "c1": "#818cf8", "c2": "#4338ca", "subs": "Mensual, Anual" },
+      { "n": "Equipos", "p": "E", "ico": "🔌", "c1": "#94a3b8", "c2": "#334155", "subs": "" }
+    ],
+    "productos": [
+      { "n": "Licencia mensual", "cat": "Licencias", "tipoVenta": "Servicio" },
+      { "n": "Licencia anual", "cat": "Licencias", "tipoVenta": "Servicio" },
+      { "n": "Instalación y configuración", "cat": "Servicios", "tipoVenta": "Servicio" },
+      { "n": "Soporte por hora", "cat": "Servicios", "tipoVenta": "Servicio" },
+      { "n": "Capacitación del equipo", "cat": "Servicios", "tipoVenta": "Servicio" }
+    ]
+  },
+  "agencia": {
+    "n": "Agencia de viajes", "d": "Traslados, tours, vouchers",
+    "mods": ["catalogo", "ventas", "compras", "gastos", "impuestos"],
+    "categorias": [
+      { "n": "Traslados", "p": "T", "ico": "🚐", "c1": "#38bdf8", "c2": "#0e7490", "subs": "Aeropuerto, Hotel a hotel, Privado, Compartido" },
+      { "n": "Tours", "p": "R", "ico": "🏝️", "c1": "#34d399", "c2": "#065f46", "subs": "Playa, Ciudad, Aventura" },
+      { "n": "Paquetes", "p": "Q", "ico": "🧳", "c1": "#fbbf24", "c2": "#c2410c", "subs": "" }
+    ],
+    "productos": [
+      { "n": "Traslado aeropuerto → hotel", "cat": "Traslados", "tipoVenta": "Servicio" },
+      { "n": "Traslado hotel → aeropuerto", "cat": "Traslados", "tipoVenta": "Servicio" },
+      { "n": "Traslado privado ida y vuelta", "cat": "Traslados", "tipoVenta": "Servicio" },
+      { "n": "Tour de día completo", "cat": "Tours", "tipoVenta": "Servicio" },
+      { "n": "Tour de medio día", "cat": "Tours", "tipoVenta": "Servicio" }
+    ]
+  },
+  "farmacia": {
+    "n": "Farmacia", "d": "Lotes, vencimientos, recetas",
+    "mods": ["catalogo", "ventas", "inventario", "compras", "gastos", "impuestos"],
+    "categorias": [
+      { "n": "Medicamentos", "p": "F", "ico": "💊", "c1": "#f472b6", "c2": "#be185d", "subs": "Analgésicos, Antibióticos, Antigripales, Vitaminas" },
+      { "n": "Bebé", "p": "B", "ico": "🍼", "c1": "#93c5fd", "c2": "#1d4ed8", "subs": "Leche infantil, Pañales, Cuidado" },
+      { "n": "Cuidado personal", "p": "C", "ico": "🧴", "c1": "#a78bfa", "c2": "#5b21b6", "subs": "Higiene, Piel, Cabello" }
+    ],
+    "productos": [
+      { "n": "Paracetamol 500 mg (caja)", "cat": "Medicamentos", "tipoVenta": "Por unidad" },
+      { "n": "Ibuprofeno 400 mg (caja)", "cat": "Medicamentos", "tipoVenta": "Por unidad" },
+      { "n": "Amoxicilina 500 mg (caja)", "cat": "Medicamentos", "tipoVenta": "Por unidad" },
+      { "n": "Vitamina C (frasco)", "cat": "Medicamentos", "tipoVenta": "Por unidad" },
+      { "n": "Leche infantil etapa 1 (lata)", "cat": "Bebé", "tipoVenta": "Por unidad" },
+      { "n": "Pañales talla M (paquete)", "cat": "Bebé", "tipoVenta": "Por unidad" },
+      { "n": "Alcohol 70° (frasco)", "cat": "Cuidado personal", "tipoVenta": "Por unidad" }
+    ]
+  },
+  "ferreteria": {
+    "n": "Ferretería", "d": "Inventario grande, compras",
+    "mods": ["catalogo", "ventas", "inventario", "compras", "gastos", "impuestos"],
+    "categorias": [
+      { "n": "Herramientas", "p": "H", "ico": "🔨", "c1": "#fb923c", "c2": "#c2410c", "subs": "Manuales, Eléctricas" },
+      { "n": "Construcción", "p": "K", "ico": "🧱", "c1": "#d97706", "c2": "#78350f", "subs": "Cemento, Fierro, Arena" },
+      { "n": "Electricidad", "p": "E", "ico": "💡", "c1": "#facc15", "c2": "#a16207", "subs": "Cables, Focos, Tomacorrientes" },
+      { "n": "Gasfitería", "p": "G", "ico": "🚰", "c1": "#38bdf8", "c2": "#0e7490", "subs": "Tubos, Llaves, Pegamento" }
+    ],
+    "productos": [
+      { "n": "Martillo", "cat": "Herramientas", "tipoVenta": "Por unidad" },
+      { "n": "Destornillador plano", "cat": "Herramientas", "tipoVenta": "Por unidad" },
+      { "n": "Cemento (bolsa 42.5 kg)", "cat": "Construcción", "tipoVenta": "Por unidad" },
+      { "n": "Cable eléctrico (metro)", "cat": "Electricidad", "tipoVenta": "Por menor" },
+      { "n": "Foco LED", "cat": "Electricidad", "tipoVenta": "Por unidad" },
+      { "n": "Tubo PVC 1/2\"", "cat": "Gasfitería", "tipoVenta": "Por unidad" }
+    ]
+  },
+  "hotel": {
+    "n": "Hotel", "d": "Habitaciones, check-in",
+    "mods": ["catalogo", "ventas", "compras", "gastos", "impuestos"],
+    "categorias": [
+      { "n": "Habitaciones", "p": "H", "ico": "🛏️", "c1": "#818cf8", "c2": "#4338ca", "subs": "Simple, Doble, Suite" },
+      { "n": "Servicios", "p": "S", "ico": "🛎️", "c1": "#34d399", "c2": "#065f46", "subs": "Desayuno, Lavandería, Traslado" }
+    ],
+    "productos": [
+      { "n": "Habitación simple (noche)", "cat": "Habitaciones", "tipoVenta": "Servicio" },
+      { "n": "Habitación doble (noche)", "cat": "Habitaciones", "tipoVenta": "Servicio" },
+      { "n": "Suite (noche)", "cat": "Habitaciones", "tipoVenta": "Servicio" },
+      { "n": "Desayuno", "cat": "Servicios", "tipoVenta": "Servicio" },
+      { "n": "Lavandería", "cat": "Servicios", "tipoVenta": "Servicio" }
+    ]
+  },
+  "supermercado": {
+    "n": "Supermercado / market", "d": "Vencimientos, caja, compras",
+    "mods": ["catalogo", "ventas", "inventario", "compras", "gastos", "impuestos"],
+    "categorias": [
+      { "n": "Vegetales", "p": "V", "ico": "🥕", "c1": "#4ade80", "c2": "#15803d", "subs": "Verduras, Frutas" },
+      { "n": "Abarrotes", "p": "A", "ico": "🛒", "c1": "#fbbf24", "c2": "#b45309", "subs": "Arroz, Azúcar, Aceite, Fideos" },
+      { "n": "Lácteos", "p": "L", "ico": "🥛", "c1": "#93c5fd", "c2": "#1d4ed8", "subs": "Leche, Yogur, Queso" },
+      { "n": "Bebidas", "p": "B", "ico": "🧃", "c1": "#f472b6", "c2": "#be185d", "subs": "Agua, Gaseosas, Jugos" },
+      { "n": "Limpieza", "p": "M", "ico": "🧼", "c1": "#a78bfa", "c2": "#5b21b6", "subs": "" }
+    ],
+    "productos": [
+      { "n": "Tomate (kg)", "cat": "Vegetales", "tipoVenta": "Por kilo" },
+      { "n": "Papa (kg)", "cat": "Vegetales", "tipoVenta": "Por kilo" },
+      { "n": "Cebolla (kg)", "cat": "Vegetales", "tipoVenta": "Por kilo" },
+      { "n": "Arroz (kg)", "cat": "Abarrotes", "tipoVenta": "Por kilo" },
+      { "n": "Azúcar (kg)", "cat": "Abarrotes", "tipoVenta": "Por kilo" },
+      { "n": "Aceite (botella 1 L)", "cat": "Abarrotes", "tipoVenta": "Por unidad" },
+      { "n": "Leche (lata)", "cat": "Lácteos", "tipoVenta": "Por unidad" },
+      { "n": "Agua mineral (botella)", "cat": "Bebidas", "tipoVenta": "Por unidad" },
+      { "n": "Detergente (bolsa)", "cat": "Limpieza", "tipoVenta": "Por unidad" }
+    ]
+  },
+  "restaurante": {
+    "n": "Restaurante", "d": "Mesas, pedidos, delivery",
+    "mods": ["catalogo", "ventas", "inventario", "compras", "gastos", "impuestos"],
+    "categorias": [
+      { "n": "Platos", "p": "P", "ico": "🍽️", "c1": "#fb923c", "c2": "#c2410c", "subs": "Entradas, Fondos, Postres" },
+      { "n": "Bebidas", "p": "B", "ico": "🥤", "c1": "#38bdf8", "c2": "#0e7490", "subs": "" },
+      { "n": "Insumos", "p": "I", "ico": "🧺", "c1": "#4ade80", "c2": "#15803d", "subs": "Carnes, Verduras, Abarrotes" }
+    ],
+    "productos": [
+      { "n": "Menú del día", "cat": "Platos", "tipoVenta": "Por unidad" },
+      { "n": "Plato a la carta", "cat": "Platos", "tipoVenta": "Por unidad" },
+      { "n": "Postre", "cat": "Platos", "tipoVenta": "Por unidad" },
+      { "n": "Gaseosa", "cat": "Bebidas", "tipoVenta": "Por unidad" },
+      { "n": "Jugo natural", "cat": "Bebidas", "tipoVenta": "Por unidad" }
+    ]
+  },
+  "clinica": {
+    "n": "Clínica / consultorio", "d": "Citas, historial, pagos",
+    "mods": ["catalogo", "ventas", "gastos", "impuestos"],
+    "categorias": [
+      { "n": "Consultas", "p": "C", "ico": "🩺", "c1": "#38bdf8", "c2": "#0e7490", "subs": "General, Especialidad" },
+      { "n": "Procedimientos", "p": "P", "ico": "💉", "c1": "#f472b6", "c2": "#be185d", "subs": "" },
+      { "n": "Exámenes", "p": "E", "ico": "🧪", "c1": "#a78bfa", "c2": "#5b21b6", "subs": "" }
+    ],
+    "productos": [
+      { "n": "Consulta general", "cat": "Consultas", "tipoVenta": "Servicio" },
+      { "n": "Consulta de especialidad", "cat": "Consultas", "tipoVenta": "Servicio" },
+      { "n": "Control", "cat": "Consultas", "tipoVenta": "Servicio" },
+      { "n": "Análisis de sangre", "cat": "Exámenes", "tipoVenta": "Servicio" }
+    ]
+  },
+  "otro": {
+    "n": "Otro negocio", "d": "Partes básicas, sin catálogo base",
+    "mods": ["catalogo", "ventas", "inventario", "compras", "gastos", "impuestos"],
+    "categorias": [
+      { "n": "Productos", "p": "P", "ico": "📦", "c1": "#fbbf24", "c2": "#c2410c", "subs": "" },
+      { "n": "Servicios", "p": "S", "ico": "🛠️", "c1": "#38bdf8", "c2": "#0e7490", "subs": "" }
+    ],
+    "productos": []
+  }
+}

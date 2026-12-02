@@ -55,6 +55,7 @@ function crearPuente(config = {}) {
     estado: usuario => pedir('GET', '/api/interno/estado' + q(usuario)),
     crearCuenta: (usuario, claveCliente, nombre) => pedir('POST', '/api/interno/cuenta', { usuario, clave: claveCliente, nombre }),
     configurar: datos => pedir('POST', '/api/interno/configurar', datos),
+    deskMantenimiento: (usuario, mantUsuario, claveMant) => pedir('POST', '/api/interno/desk-mantenimiento', { usuario, mant_usuario: mantUsuario, clave: claveMant }),
     plantillas: usuario => pedir('GET', '/api/interno/plantillas' + q(usuario)),
     decidirPlantilla: (usuario, id, aprobar, motivo) => pedir('POST', '/api/interno/plantillas/decidir', { usuario, id, aprobar, motivo }),
     recibos: usuario => pedir('GET', '/api/interno/recibos' + q(usuario)),
