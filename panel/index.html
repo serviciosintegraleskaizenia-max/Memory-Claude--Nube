@@ -922,6 +922,10 @@ body.oscuro .k-card{background:linear-gradient(155deg,#16284a,#0f1c33)}
   #fondoModal .estado-seg button[data-estado="registrada"] { background: #ecfdf3; border-color: #16a34a; color: #15803d; font-weight: 700; }
   #fondoModal .estado-seg button[data-estado="registrada"]:hover:not(:disabled) { background: #dcfce7; }
   #fondoModal .estado-seg button[data-estado="registrada"].on { background: #16a34a; border-color: #16a34a; color: #fff; }
+  .emp-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; padding-bottom: 10px; border-bottom: 1px solid var(--borde); position: sticky; top: 0; background: var(--tarjeta, #fff); z-index: 2; }
+  .emp-tabs button { border: 1px solid #cbd5e1; background: #fff; color: #0f1f38; border-radius: 999px; padding: 6px 14px; font: 600 13.5px inherit; cursor: pointer; }
+  .emp-tabs button.on { background: #1e40af; border-color: #1e40af; color: #fff; }
+  [data-emp-sec][hidden] { display: none !important; }
   /* Opción A (decisión del dueño, 2 dic): la barra de estados y acciones va ARRIBA, debajo del título; abajo queda libre.
      Al responder, la columna izquierda tiene dos pestañas fijas (📋 Datos / ✉️ Responder) y el correo queda fijo a la derecha. */
   #fondoModal .modal > .modal-cabecera { order: 0; padding-bottom: 8px; }
@@ -4297,6 +4301,7 @@ function verPestana(cual) {
   document.querySelectorAll('#mPestanas [data-pestana]').forEach(b => b.classList.toggle('on', b.dataset.pestana === cual));
   if (cual === 'responder') { acomodarRespuesta(); document.getElementById('mTexto').focus(); }
 }
+document.addEventListener('click', e => { const t = e.target.closest('[data-emp-tab]'); if (t) { e.preventDefault(); verEmpTab(t.dataset.empTab); } });
 document.addEventListener('click', e => { const b = e.target.closest('#mPestanas [data-pestana]'); if (b) { e.preventDefault(); verPestana(b.dataset.pestana); } });
 window.addEventListener('resize', () => acomodarRespuesta());
 if (window.ResizeObserver) { const ro = new ResizeObserver(() => acomodarRespuesta()); document.addEventListener('DOMContentLoaded', () => { const v = ventanaReserva && ventanaReserva(); if (v) ro.observe(v); }); }
@@ -4347,7 +4352,8 @@ function editarPlantillas() {
   document.getElementById('menuTextos').hidden = true;
   if (document.getElementById('mTexto').value.trim() && !confirm('Para editar las plantillas se cierra esta respuesta (lo escrito se pierde). ¿Seguir? Si quieres conservarlo, usa «Guardar lo que escribí como plantilla».')) return;
   try { ocultarRespuesta(); } catch (e) {} try { cerrarModal(); } catch (e) {}
-  abrirHerramientas('empresa').then(() => setTimeout(() => { const x = document.getElementById('panelTextosContactos'); if (x) x.scrollIntoView({ block: 'start' }); }, 900));
+  try { localStorage.setItem('empTab', 'plantillas'); } catch (e) {}
+  abrirHerramientas('empresa').then(() => verEmpTab('plantillas'));
 }
 function pegarTextoRapido(id) {
   const t = ((TEXTOS_RAP && TEXTOS_RAP.textos) || []).find(x => String(x.id) === String(id)); if (!t) return;
@@ -6514,10 +6520,24 @@ function vista(titulo, cuerpo, volver) {
 
 /* ---------- Datos de la empresa ---------- */
 
+// Herramientas → Empresa en pestañitas (pedido del dueño, 2 dic): antes era una sola página muy larga.
+const EMP_TABS = [['empresa', '🏢 Empresa'], ['redes', '🌐 Redes sociales'], ['horario', '🌙 Fuera de horario'], ['enviadas', '📨 Respuestas enviadas'], ['plantillas', '📄 Plantillas'], ['contactos', '📇 Contactos']];
+function empTabActual() { let t = ''; try { t = localStorage.getItem('empTab') || ''; } catch (e) {} return EMP_TABS.some(x => x[0] === t) ? t : 'empresa'; }
+function verEmpTab(t) {
+  try { localStorage.setItem('empTab', t); } catch (e) {}
+  document.querySelectorAll('[data-emp-tab]').forEach(b => b.classList.toggle('on', b.dataset.empTab === t));
+  document.querySelectorAll('[data-emp-sec]').forEach(x => { x.hidden = x.dataset.empSec !== t; });
+  if (t === 'enviadas') cargarFhEnviadas();
+}
 function formEmpresa() {
   const e = empresaActual;
   const v = encodeURIComponent(e.version || '');
+  const t = empTabActual();
+  const sec = (k) => `data-emp-sec="${k}" ${t === k ? '' : 'hidden'}`;
+  const guardar = '<div class="pie-acciones"><button class="btn" data-accion="guardar-empresa">Guardar datos de la empresa</button></div>';
   return `
+    <div class="emp-tabs">${EMP_TABS.map(([k, n]) => `<button type="button" data-emp-tab="${k}" class="${t === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+    <div ${sec('empresa')}>
     <div class="form-fila">
       <label>Nombre de la empresa<input id="eNombre" maxlength="120" value="${esc(e.nombre)}"></label>
       <label>Registro fiscal (RNC)<input id="eRnc" maxlength="30" value="${esc(e.rnc)}"></label>
@@ -6556,25 +6576,38 @@ function formEmpresa() {
       </label>
     </div>
 
+    ${guardar}
+    </div>
+    <div ${sec('redes')}>
     <div class="titulo-seccion">Redes sociales (salen en el inicio de sesión y arriba del panel)</div>
     <div id="eRedes">${(listaRedes(e.redes).length ? listaRedes(e.redes) : [{ red: 'instagram' }, { red: 'facebook' }, { red: 'whatsapp' }]).map(filaRedForm).join('')}</div>
     <button type="button" class="btn-sec" data-red-agregar style="margin-top:6px">+ Agregar red</button>
     <p class="etiqueta-sec">Puedes poner varias cuentas de la misma red (por ejemplo dos Instagram: Punta Cana y Orlando). El nombre sale al pasar el ratón por el ícono. Las filas vacías no se guardan.</p>
-    <div class="pie-acciones"><button class="btn" data-accion="guardar-empresa">Guardar datos de la empresa</button></div>
-    <div id="panelFueraHorario"></div>
-    <div id="panelTextosContactos"></div>`;
+    ${guardar.replace('Guardar datos de la empresa', 'Guardar redes sociales')}
+    </div>
+    <div ${sec('horario')}><div id="panelFueraHorario"></div></div>
+    <div ${sec('enviadas')}>
+      <div class="titulo-seccion">📨 Respuestas automáticas enviadas (fuera de horario)</div>
+      <p class="etiqueta-sec" style="white-space:normal">A quién se le respondió solo, cuándo (hora de Punta Cana) y qué pasó. Para ver quién cambió qué en el panel, usa la pestaña <b>Auditoría</b> de arriba.</p>
+      <div class="form-fila"><label>Desde<input type="date" id="fheDesde" value="${hoyISO().slice(0, 8)}01"></label><label>Hasta<input type="date" id="fheHasta" value="${hoyISO()}"></label>
+        <div style="align-self:end"><button type="button" class="btn" data-accion="fhe-ver">Ver</button></div></div>
+      <div id="panelFhEnviadas"></div>
+    </div>
+    <div ${sec('plantillas')}><div id="panelPlantillas"></div></div>
+    <div ${sec('contactos')}><div id="panelContactos"></div></div>
+    <span id="panelTextosContactos" hidden></span>`;
 }
 // Herramientas → Empresa: textos rápidos para responder y contactos de Outlook.
 async function cargarTextosContactos() {
-  const box = document.getElementById('panelTextosContactos'); if (!box) return;
+  const box1 = document.getElementById('panelPlantillas'), box2 = document.getElementById('panelContactos'); if (!box1 || !box2) return;
   const t = await cargarTextosRapidos(true), c = await api('/api/contactos');
   const filas = (t.textos || []).map(x => `<div class="tr-fila" style="border:1px solid var(--borde);border-radius:8px;padding:8px;margin:6px 0"><input class="trNombre input-ancho" maxlength="60" value="${esc(x.nombre)}" placeholder="Nombre del botón">
       <textarea class="trTexto input-ancho" rows="6" maxlength="5000" style="margin-top:6px">${esc(x.texto)}</textarea><button type="button" class="btn-sec" data-tr-quitar style="margin-top:4px">Quitar</button></div>`).join('');
-  box.innerHTML = `<div class="titulo-seccion" style="margin-top:22px">📄 Plantillas para responder</div>
+  const html = `<div class="titulo-seccion">📄 Plantillas para responder</div>
     <p class="etiqueta-sec" style="white-space:normal">Salen en el botón «📄 Plantillas» de la ventana de responder. Al pulsar una, el texto se pega en el mensaje. Agrega las que quieras (saludos, pedir datos de PAX, vuelos…). Se llenan solos: <b>{empresa}</b>, <b>{agencia}</b> y <b>{pasajero}</b> (de la reserva abierta). También puedes escribir un texto en Responder y usar «💾 Guardar lo que escribí como plantilla».</p>
     <div id="trLista">${filas}</div><button type="button" class="btn-sec" data-tr-agregar>+ Agregar plantilla</button>
     <div class="pie-acciones"><button class="btn" data-accion="tr-guardar">Guardar plantillas</button></div>
-    <div class="titulo-seccion" style="margin-top:22px">📇 Contactos de Outlook</div>
+    <!--contactos--><div class="titulo-seccion">📇 Contactos de Outlook</div>
     <p class="etiqueta-sec" style="white-space:normal">Al escribir en Para, CC o CCO salen sugeridos. En Outlook: <b>Archivo → Abrir y exportar → Importar o exportar → Exportar a un archivo → Valores separados por comas</b> → carpeta <b>Contactos</b>. En Outlook web: <b>Contactos → Administrar → Exportar contactos</b>. Después sube ese archivo aquí.</p>
     <p class="etiqueta-sec">Guardados: <b>${c.ok ? c.data.importados : '—'}</b> · además se sugieren quienes ya escribieron al buzón (${c.ok ? c.data.contactos.length - c.data.importados : '—'}).</p>
     <div style="border:1px solid var(--borde);border-radius:10px;padding:10px 12px;margin:8px 0 12px;max-width:900px"><b>🔄 Traer solos desde Microsoft 365</b>
@@ -6584,6 +6617,8 @@ async function cargarTextosContactos() {
       <button type="button" class="btn" style="width:auto;margin-top:8px" data-accion="ct-outlook">Traer ahora</button></div>
     <input type="file" id="ctArchivo" accept=".csv,text/csv"> <button type="button" class="btn" data-accion="ct-importar">Subir contactos</button> <button type="button" class="btn-sec" data-accion="ct-vaciar">Vaciar importados</button>
     <div class="aviso" id="ctAviso" style="white-space:normal"></div>`;
+  const corte = html.indexOf('<!--contactos-->');
+  box1.innerHTML = html.slice(0, corte); box2.innerHTML = html.slice(corte);
 }
 // Lee el CSV de Outlook (coma o punto y coma, con comillas; UTF-8, UTF-16 o el formato antiguo de Windows).
 function leerCsvOutlook(buf) {
@@ -6627,7 +6662,7 @@ async function cargarFueraHorario(r) {
   const horas = (sel) => Array.from({ length: 25 }, (_, h) => `<option value="${h}" ${Number(sel) === h ? 'selected' : ''}>${h === 0 ? '12:00 a. m.' : h < 12 ? h + ':00 a. m.' : h === 12 ? '12:00 p. m.' : h === 24 ? '12:00 a. m. (medianoche)' : (h - 12) + ':00 p. m.'}</option>`).join('');
   const estado = { enviada: '✅ enviada', omitida: '⏭️ no se respondió', error: '⚠️ error', enviando: '…' };
   box.innerHTML = `
-    <div class="titulo-seccion" style="margin-top:22px">🌙 Respuesta automática fuera de horario</div>
+    <div class="titulo-seccion">🌙 Respuesta automática fuera de horario</div>
     ${!a.buzones.length ? '<p class="etiqueta-sec" style="white-space:normal">Este panel no tiene un buzón de Microsoft 365 configurado para enviar (flujo «Enviar correo»). Sin eso no se puede responder.</p>' : `
     <div style="font-size:13px;color:#475569;line-height:1.5;margin:4px 0 12px;max-width:900px">A quien manda una <b>reserva o un cambio de reserva</b> a este buzón fuera del horario se le responde en la misma conversación: que la recibimos y cuándo la revisa un asesor (mañana, o el lunes si es fin de semana). En el idioma del correo (español o inglés). Una sola vez por persona cada 12 horas; nunca a correos automáticos (noreply, rebotes).</div>
     <label style="display:inline-flex;gap:8px;align-items:center;font-weight:600;margin-bottom:10px"><input type="checkbox" id="fhActivo" ${a.activo ? 'checked' : ''}> Encendida</label>
@@ -6650,8 +6685,17 @@ async function cargarFueraHorario(r) {
     <div class="pie-acciones"><button class="btn" data-accion="fh-guardar">Guardar respuesta automática</button></div>
     <div style="display:flex;gap:8px;align-items:center;margin:16px 0 8px;font-size:13px;color:#475569">Así le llega (ejemplo de una reserva que llega a las 8:30 p. m.):
       <button style="width:auto" class="${fhIdioma === 'es' ? 'btn' : 'btn-sec'}" data-accion="fh-es">Español</button><button style="width:auto" class="${fhIdioma === 'en' ? 'btn' : 'btn-sec'}" data-accion="fh-en">English</button></div>
-    <pre style="white-space:pre-wrap;font-family:inherit;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;max-width:720px">${esc(FH.muestra[fhIdioma])}</pre>
-    ${FH.ultimas.length ? `<p class="etiqueta-sec">Últimas (hora de Punta Cana)</p><div class="tabla-wrap"><table><thead><tr><th>Fecha</th><th>Para</th><th>Asunto</th><th>Idioma</th><th>Resultado</th></tr></thead><tbody>${FH.ultimas.map(x => `<tr><td>${esc(x.enviado)}</td><td>${esc(x.para)}</td><td>${esc(x.asunto)}</td><td>${x.idioma === 'en' ? 'Inglés' : 'Español'}</td><td>${esc(estado[x.estado] || x.estado)}${x.detalle ? ' · ' + esc(x.detalle) : ''}</td></tr>`).join('')}</tbody></table></div>` : ''}`}`;
+    <pre style="white-space:pre-wrap;font-family:inherit;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;max-width:720px">${esc(FH.muestra[fhIdioma])}</pre>`}`;
+}
+async function cargarFhEnviadas() {
+  const box = document.getElementById('panelFhEnviadas'); if (!box) return;
+  box.innerHTML = '<p class="etiqueta-sec">Cargando…</p>';
+  const r = await api(`/api/fuera-horario/enviadas?desde=${encodeURIComponent(val('fheDesde'))}&hasta=${encodeURIComponent(val('fheHasta'))}`);
+  if (!r.ok) { box.innerHTML = `<p class="etiqueta-sec">${esc(r.data.error || 'No se pudo cargar.')}</p>`; return; }
+  const estado = { enviada: '✅ enviada', omitida: '⏭️ no se respondió', error: '⚠️ error', enviando: '…' };
+  const l = r.data.enviadas;
+  box.innerHTML = l.length ? `<p class="etiqueta-sec">${l.length} en esas fechas${l.length >= 500 ? ' (se muestran las 500 más recientes)' : ''}.</p><div class="tabla-wrap"><table><thead><tr><th>Fecha</th><th>Para</th><th>Asunto</th><th>Idioma</th><th>Resultado</th></tr></thead><tbody>${l.map(x => `<tr><td>${esc(x.enviado)}</td><td>${esc(x.para)}</td><td>${esc(x.asunto)}</td><td>${x.idioma === 'en' ? 'Inglés' : 'Español'}</td><td>${esc(estado[x.estado] || x.estado)}${x.detalle ? ' · ' + esc(x.detalle) : ''}</td></tr>`).join('')}</tbody></table></div>`
+    : '<p class="etiqueta-sec">No hubo respuestas automáticas en esas fechas.</p>';
 }
 async function guardarFueraHorario() {
   const r = await api('/api/fuera-horario', {
@@ -7106,6 +7150,7 @@ document.getElementById('caja').addEventListener('click', async e => {
   if (a === 'cache-borrar-todo') return borrarCache(true);
   if (a === 'guardar-empresa') return guardarEmpresa();
   if (a === 'fh-guardar') return guardarFueraHorario();
+  if (a === 'fhe-ver') return cargarFhEnviadas();
   if (a === 'fh-original-es' || a === 'fh-original-en') { const k = a.slice(-2), t = document.getElementById('fhTexto_' + k); if (t && FH && FH.ajustes.plantilla && confirm('¿Poner otra vez el texto original? Lo que cambiaste se pierde al guardar.')) t.value = FH.ajustes.plantilla[k]; return; }
   if (a === 'tr-guardar') {
     const textos = [...document.querySelectorAll('#trLista .tr-fila')].map(f => ({ nombre: f.querySelector('.trNombre').value, texto: f.querySelector('.trTexto').value }));

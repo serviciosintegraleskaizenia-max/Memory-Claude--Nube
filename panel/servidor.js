@@ -2146,6 +2146,11 @@ http.createServer(async (req, res) => {
 
     if (url === '/api/textos-rapidos' || url === '/api/textos-rapidos/agregar' || url === '/api/contactos' || url.startsWith('/api/contactos/')) return correoExtras.manejar(req, res, url, u, { json, leerCuerpo, puede, outlook: outlookContactos });
     // Herramientas → Empresa: respuesta automática fuera de horario (operaciones@).
+    if (url === '/api/fuera-horario/enviadas' && req.method === 'GET') {
+      if (!puede('configurar_empresa') && !puede('administrar_usuarios')) return json(res, 403, { error: 'No tienes permiso para configurar la empresa.' });
+      const q = new URL(req.url, 'http://localhost').searchParams;
+      return json(res, 200, { enviadas: await fueraHorario.enviadas(q.get('desde'), q.get('hasta')) });
+    }
     if (url === '/api/fuera-horario') {
       if (!puede('configurar_empresa') && !puede('administrar_usuarios')) return json(res, 403, { error: 'No tienes permiso para configurar la empresa.' });
       try {

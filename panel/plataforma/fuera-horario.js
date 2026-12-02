@@ -196,6 +196,16 @@ function crearFueraHorario({ client, enviar, buzonesEnvio, emailDeRemitente, reg
     return (await client.query("SELECT message_id, para, asunto, idioma, estado, detalle, TO_CHAR(enviado AT TIME ZONE 'America/Santo_Domingo', 'YYYY-MM-DD HH24:MI') AS enviado FROM respuestas_automaticas ORDER BY enviado DESC LIMIT 30")).rows;
   }
 
+  // Las enviadas entre dos fechas (hora de Punta Cana), para la pestaña «📨 Respuestas enviadas».
+  async function enviadas(desde, hasta) {
+    await preparar();
+    const f = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? v : null;
+    return (await client.query(`SELECT message_id, para, asunto, idioma, estado, detalle, TO_CHAR(enviado AT TIME ZONE 'America/Santo_Domingo', 'YYYY-MM-DD HH24:MI') AS enviado
+      FROM respuestas_automaticas WHERE ($1::date IS NULL OR (enviado AT TIME ZONE 'America/Santo_Domingo')::date >= $1::date)
+        AND ($2::date IS NULL OR (enviado AT TIME ZONE 'America/Santo_Domingo')::date <= $2::date)
+      ORDER BY enviado DESC LIMIT 500`, [f(desde), f(hasta)])).rows;
+  }
+
   let corriendo = false;
   async function revisar(ahora = new Date()) {
     if (corriendo) return;
@@ -234,7 +244,7 @@ function crearFueraHorario({ client, enviar, buzonesEnvio, emailDeRemitente, reg
       }
     } finally { corriendo = false; }
   }
-  return { ajustes, guardar, revisar, muestra, ultimas };
+  return { ajustes, guardar, revisar, muestra, ultimas, enviadas };
 }
 
 module.exports = { PLANTILLA, crearFueraHorario, abierto, proximaApertura, cuandoTexto, idiomaDe, motivoNoResponder, armarTexto, diasTexto, POR_DEFECTO };
