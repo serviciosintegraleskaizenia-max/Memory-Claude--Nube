@@ -8,6 +8,53 @@ El detalle de Meta (historial, capturas, hallazgos) sigue en `CHECKLIST-META.md`
 
 ---
 
+## ✅ CHECKLIST AL DÍA (2 dic, pedido del dueño) — lo primero que se mira
+Lo tachado ya está hecho. El detalle de cada punto sigue más abajo (bloques A, B, C).
+
+**Hecho**
+- ~~Paquete unificado instalado (todo el bloque A: revisión de Meta, anuncios, catálogo, CRM, reportes, bandeja, WhatsApp automático)~~
+- ~~3 nodos de n8n pegados; n8n llega al panel (`{"lecciones":[]}`)~~
+- ~~Reconectar «Continuar con Facebook · anuncios» (permiso del catálogo)~~
+- ~~Capturas de Revisión → Tests (WhatsApp, Messenger y Página completados; anuncios esperan las 500 llamadas)~~
+- ~~Decisiones: acceso de socio, sin `instagram_business_…`, Instagram por inicio unificado~~
+- ~~Chatwoot actualizado a 4.20.2 (con respaldo) y llaves de cifrado creadas~~
+- ~~Instagram unificado configurado en Chatwoot; Human Agent encendido en Instagram y Messenger~~
+- ~~Meta: dirección de vuelta de Chatwoot + webhook de Instagram suscrito~~
+- ~~Bandeja «Instagram kaizenconsultor.ia» creada en Chatwoot~~
+
+**Ahora, juntos (no dependen de Meta)**
+- [ ] 1. Pasar Messenger de Chatwoot a la app Zentralia WB (hoy usa la app 1414050488462968) y subir la versión a v22.0
+- [ ] 2. Crear el usuario revisor en Oficina (solo «Demo de ventas»)
+- [ ] 3. Revisar los accesos de socio de los clientes (Oficina → Continuar con Facebook, mirar la lista, no guardar)
+- [ ] 4. Anuncios: crear un anuncio en pausa con «publicación existente» para resolver el error de «creatividad»
+- [ ] 5. Catálogo: crear el catálogo de Kaizen y un producto de prueba
+
+**El dueño solo**
+- [ ] Mirar cada 2–3 días en Meta (Casos de uso → anuncios) el número de «Marketing API Access Tier» (113 de 500 el 2 dic)
+- [ ] Completar los [COMPLETAR] de `documentos/Servicios-Kaizen-para-el-asistente.docx` (precios y plazos reales)
+- [ ] Mandar la guía de acceso de socio (`documentos/guia-clientes-acceso-socio.md`) a los clientes que falten
+- [ ] Pruebas: reenviar un correo a tu propio Gmail desde el panel de correo; comentar una publicación de Instagram desde otra cuenta
+
+**Esperar a Meta**
+- [ ] Respuesta de la 1.ª solicitud (WhatsApp + `business_management`), ~16 dic
+- [ ] Que se active el botón «Publicar» (probablemente con esa respuesta)
+- [ ] Llegar a 500 llamadas de la API de marketing (cuenta de Meta)
+
+**Después de publicar / cuando aprueben**
+- [ ] Publicar la app
+- [ ] Probar un mensaje real de Instagram y de Messenger (llega a Chatwoot y a la Bandeja de Oficina)
+- [ ] Dejar mensajes de más de 24 h sin contestar (Facebook y @kaizenconsultor.ia) para el video de Human Agent
+- [ ] Grabar los 9 videos con el modo guía en inglés
+- [ ] Enviar la 2.ª solicitud (mensajes, comentarios, Human Agent, Instagram) — Claude dicta cada campo
+- [ ] Enviar la 3.ª solicitud (anuncios, clientes potenciales, catálogo) al llegar a 500 llamadas
+- [ ] WhatsApp aprobado: números con coexistencia, método de pago, plantillas a revisión, encender WhatsApp automático
+- [ ] Activar la Bandeja con ficha con el Chatwoot real de cada empresa
+
+**Más adelante**
+- [ ] Dar de alta clientes desde Oficina: cuenta de Chatwoot + subdominio (ver «E2»)
+- [ ] Chat de las páginas web y TikTok (recordatorio)
+- [ ] Ideas guardadas (ver «F» y CHECKLIST-META → «Ideas pendientes de Redes sociales»)
+
 ## 0. Decisiones del dueño (1 dic)
 - **Los clientes no inician sesión ni pulsan nada.** Dan **acceso de socio** a Kaizen Consulting (página, Instagram,
   cuenta publicitaria, catálogo) y **Christian conecta todo** desde Oficina y Chatwoot.
