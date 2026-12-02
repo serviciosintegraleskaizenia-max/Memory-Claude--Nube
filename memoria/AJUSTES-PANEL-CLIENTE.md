@@ -59,3 +59,25 @@ Aquí se anota TODO lo que pida el dueño sobre este panel, en orden, antes de p
 - **F21. Panel del gerente con más funciones**: incluye el **Control** copiado de Operaciones (top 3/5, mejores del mes, tiempos),
   y desde ahí **asignar trabajo y permisos por trabajador** con **roles listos**: redes sociales (bandeja), CRM, citas
   (secretaria), administrativo (ventas, inventario, compras, gastos, impuestos), vendedor (solo ventas). El **gerente ve todo**.
+- **F22. Reportes por categoría con checklist**: elegir qué ver (redes sociales, embudo del CRM, negocio, ventas, inventario,
+  compras, gastos, impuestos, equipo…) y descargar en **Excel y PDF**.
+- **F23. Ficha de cada trabajador**: dirección, teléfono, **foto**, **documento de identidad por ambas caras** (DNI, cédula,
+  carnet de extranjería o pasaporte), **recibo de luz u otro servicio** (comprobante de domicilio) y sus **redes sociales**.
+  Todo **opcional** (el jefe decide qué pide). Cada uno pone **su foto** y personaliza su panel; en el chat interno se ve la cara de cada quien.
+  Ojo (Claude): son datos personales sensibles → solo los ve el gerente/dueño, guardados aparte y se borran cuando el trabajador sale
+  (leyes de datos personales de cada país, p. ej. Ley 29733 en Perú, Ley 172-13 en RD).
+- **F24. Vencimientos en el Inventario** (para todos: comida, farmacia, market, supermercado): producto, **fecha de ingreso y de
+  vencimiento**, avisar **X días antes** (eligen 3, 7… días) con un **aviso aparte en notificaciones**.
+- **F25. Modelos de negocio en LISTA** (no tarjetas: van a ser 30–40): poder **crear modelos nuevos** y **ampliar** cada uno con
+  más módulos/opciones.
+- **F26. Permisos sin bloqueos**: cualquier combinación por usuario (1 o 10 funciones, la que sea), nada fijo ni obligatorio.
+  El dueño (programador) y el gerente tienen acceso al 100 %.
+- **F27. IA del negocio rediseñada**: una IA en **cada parte** (bandeja/chatbot, CRM, calendario, ventas, inventario, compras,
+  gastos, impuestos, reportes), **entrenable por parte**, que ayuda y hace **tareas programadas**. **Solo el gerente** decide qué
+  usuarios pueden usar la IA. **El consumo NO lo ve el cliente** (solo Oficina) y **se quita «Kaizen permite…»**. Se queda:
+  encender la IA, responder sola fuera de horario, sugerir respuestas en la bandeja, ayuda en inventario/ventas, y un lugar para
+  **cargar documentos para entrenar cada parte** (impuestos, etc.).
+
+## Pendiente de elegir
+- Nombre del panel (propuestas: Zentralia Hub · Zentralia Uno · Zentralia Mando · Zentralia Desk).
+- F1: cada trabajador acomoda su propio Inicio (recomendado) o el gerente lo arma para todos.
