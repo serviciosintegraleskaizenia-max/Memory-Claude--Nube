@@ -104,7 +104,9 @@ y WhatsApp **simulados**: falta probar con los reales (bloque B).
 4. [ ] **En Meta:** quitar de la app lo que no se pide (`instagram_business_…`, `instagram_content_publish`); agregar
        `https://redes.kaizenia.app/instagram/callback` a las direcciones de vuelta; webhook de Instagram hacia Chatwoot;
        asignar los activos de los clientes al usuario del sistema de Kaizen.
-5. [ ] **En Chatwoot Super Admin:** Instagram → «Unified Login», ID y clave de la app, ID de la configuración, token de
+5. [x] (2 dic: Instagram → Unified Login, App ID 3276465299213121, secreto, Configuration ID 2210314946263534, verify token del dueño, Human Agent True; Messenger → Human Agent True; dirección de vuelta `https://redes.kaizenia.app/instagram/callback` agregada en Meta.)
+   - **Hallazgo 2 dic:** en Chatwoot → Messenger el **Facebook App ID es 1414050488462968**, OTRA app de Meta (no Zentralia WB 3276465299213121), con **API v18.0** (vieja; Meta mantiene cada versión ~2 años). Para la revisión, el video de `pages_messaging`/Human Agent tiene que mostrar la app Zentralia WB → decidir con el dueño si se pasa Messenger de Chatwoot a Zentralia WB (App ID, secreto, verify token y webhook `https://redes.kaizenia.app/bot` en el producto Messenger de Zentralia WB) y subir la versión a v22.0.
+   **En Chatwoot Super Admin:** Instagram → «Unified Login», ID y clave de la app, ID de la configuración, token de
        verificación, Human Agent encendido. (Las claves las pones tú, nunca en el chat.)
 6. [ ] **Conectar el Instagram de Kaizen en Chatwoot** con el inicio unificado y probar un mensaje.
 7. [ ] **Mensajes de más de 24 horas** para el video de Human Agent: escribirle a la página de Kaizen y a @kaizenconsultor.ia
