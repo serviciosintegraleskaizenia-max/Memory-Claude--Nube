@@ -78,6 +78,12 @@ Aquí se anota TODO lo que pida el dueño sobre este panel, en orden, antes de p
   encender la IA, responder sola fuera de horario, sugerir respuestas en la bandeja, ayuda en inventario/ventas, y un lugar para
   **cargar documentos para entrenar cada parte** (impuestos, etc.).
 
-## Pendiente de elegir
-- Nombre del panel (propuestas: Zentralia Hub · Zentralia Uno · Zentralia Mando · Zentralia Desk).
-- F1: cada trabajador acomoda su propio Inicio (recomendado) o el gerente lo arma para todos.
+## Maqueta v2 (2 dic) — hecha con F1–F27
+Publicada en el mismo enlace (versión 2). 26 fotos enviadas al dueño (todas las pantallas, ventanas y celular).
+
+## Decisiones del dueño (2 dic, después de ver la v2)
+- **Nombre: Zentralia Desk.**
+- **F1: cada trabajador acomoda su propio Inicio** (solo ve las tarjetas de lo que tiene permitido).
+- **Entrega: todo de una vez (F1–F27) en un solo paquete**, en el mismo repositorio (Claude advirtió que por bloques
+  se prueba antes y es más fácil encontrar fallas; el dueño eligió todo junto).
+- **Tiene más ajustes** antes de programar: esperar su nota de voz, anotarlos aquí y recién programar.
