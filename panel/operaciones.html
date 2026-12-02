@@ -1164,6 +1164,7 @@ async function documentosDe(id) {
 // Proforma de liquidación: UNA por reserva, con todos los pasajeros y servicios; las cortesías con costo se suman.
 async function imprimirProforma(id) {
   const d = await documentosDe(id); if (!d) return;
+  if (esSomosViaje()) return svImprimirProforma(d);
   const pl = I.plantillas.proforma || { titulo: 'Proforma de liquidación', texto: '', pie: 'Documento de pre-facturación. No es una factura fiscal.' };
   const L = d.servicios, a = L[0];
   let total = 0, falta = false;
@@ -1182,6 +1183,7 @@ async function imprimirProforma(id) {
 // Vouchers: UNO por pasajero (cada uno con su nombre para el cartel y sus vuelos). Si comparten nombre (grupo), van en un solo voucher.
 async function imprimirVouchers(id) {
   const d = await documentosDe(id); if (!d) return;
+  if (esSomosViaje()) return svImprimirVouchers(d);
   const pl = I.plantillas.voucher, cartel = pl.cartel || 'Le esperamos con un cartel a nombre de {nombre}.';
   const grupos = new Map();
   for (const x of d.servicios.filter(x => x.clase !== 'entrada')) { const k = String(x.cliente || 'Pasajero').trim().toLowerCase(); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(x); }
@@ -1200,6 +1202,149 @@ async function imprimirVouchers(id) {
       <p><b>${esc(cartel.replace('{nombre}', x.cliente || ''))}</b></p><p class="sub">${esc(pl.texto || '')}</p>${pl.pie ? `<p class="sub">${esc(pl.pie)}</p>` : ''}</div>`;
   });
   ventanaDoc((pl.titulo || 'Voucher') + (grupos.size > 1 ? ` (${grupos.size})` : ''), `<style>.pagina{page-break-after:always;margin-bottom:28px}.pagina:last-child{page-break-after:auto}</style>${paginas.join('<hr style="border:0;border-top:1px dashed #cbd5e1;margin:18px 0">')}`);
+}
+/* ---------- Somos Viaje: voucher y proforma con el mismo diseño de sus PDF (pedido del dueño, 2 dic) ---------- */
+const esSomosViaje = () => /somos\s*viaj/i.test(((I.empresa || {}).marca_nombre || '') + ' ' + ((I.empresa || {}).nombre || ''));
+const SV = {
+  rnc: '131-51595-9', direccion: 'Av. Barceló , Plaza Coral Garden Local L-1 Veron Punta Cana.', telefono: '+1 (849) 631-3404',
+  valor: ['Recepción personalizada en el aeropuerto con personal uniformado', '1 Sim card Con conexión a internet por 5 días Ilimitados', 'Conductores profesionales con amplia experiencia',
+    'Asistencia completa durante la llegada y salida de los pasajeros', 'Servicio disponible 24/7', 'Foto de bienvenida con marco temático digital (logo y fondo tropical), enviada por WhatsApp o correo',
+    'Una Bebida refrescante al recibirlos en el respectivo Aeropuerto', 'Una Botella de Mama Juana (Por reserva)', 'Tour de compras: visita a tiendas de artesanía local con degustación de habanos, café, cacao y chocolate']
+};
+const svCodigo = n => 'SVPC-' + String(n || 0).padStart(5, '0');
+const svFecha = f => { const m = String(f || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : ''; };
+const svNum = n => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const svMayus = s => String(s || '').trim().toUpperCase();
+function svVentana(titulo, paginas) {
+  const o = location.origin, w = window.open('', '_blank');
+  if (!w) return aviso('El navegador bloqueó la ventana: permite ventanas emergentes.');
+  w.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${esc(titulo)}</title><style>
+    @page{size:letter;margin:0}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    body{margin:0;background:#9aa3ad;font-family:'Liberation Serif','Times New Roman',serif;color:#111}
+    .hoja{width:8.5in;height:11in;margin:18px auto;background:#fff;position:relative;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.35);padding:.42in .5in 0}
+    .hoja.img{padding:0}.hoja.img img{width:100%;height:100%;display:block}
+    .pie{position:absolute;left:.95in;right:.95in;bottom:.28in}.pie img{width:100%;display:block}
+    .linea{border:0;border-top:2px solid #8a8f96;margin:10px 0}
+    .tt{font-family:'Liberation Sans',Arial,sans-serif;font-weight:700;text-align:center;font-size:17px;color:#222;margin:14px 0 8px}
+    table{border-collapse:separate;border-spacing:2px;width:100%}
+    @media print{body{background:#fff}.hoja{margin:0;box-shadow:none;page-break-after:always}.hoja:last-child{page-break-after:auto}.boton{display:none}}
+    .boton{position:fixed;top:12px;right:12px;padding:9px 15px;font:600 14px Arial;z-index:9;cursor:pointer}
+  </style></head><body><button class="boton" onclick="print()">Imprimir / Guardar PDF</button>${paginas.join('').replace(/src="\/docs\//g, `src="${o}/docs/`)}</body></html>`);
+  w.document.close();
+}
+const svPie = () => '<div class="pie"><img src="/docs/sv-pie.png" alt="Gracias por confiar en nosotros"></div>';
+const svCondiciones = () => [1, 2, 3, 4].map(n => `<div class="hoja img"><img src="/docs/sv-condiciones-${n}.png" alt="Condiciones del servicio, página ${n}"></div>`).join('');
+function svCabecera(titulo, letra) {
+  const e = I.empresa || {}, rnc = e.rnc || SV.rnc, dir = e.direccion || SV.direccion;
+  return letra === 'proforma'
+    ? `<div style="display:flex;align-items:center;padding:0 .35in;margin-top:.25in"><img src="/docs/sv-sol.png" style="width:1.05in"><div style="flex:1;text-align:center;font-family:'Liberation Sans',Arial,sans-serif;margin-right:.6in">
+        <div style="font-size:40px;font-weight:800;color:#0e5a8a;letter-spacing:.3px">${esc(titulo)}</div><div style="font-size:9.5px;font-weight:700;margin-top:4px">RNC ${esc(rnc)}</div><div style="font-size:9px">${esc(dir)}</div></div></div>`
+    : `<div style="display:flex;align-items:center"><img src="/docs/sv-sol.png" style="width:1.02in"><div style="flex:1;text-align:center">
+        <div style="font-family:'Liberation Sans',Arial,sans-serif;font-size:43px;color:#0e5a8a;line-height:1.05">${esc(titulo)}</div><div style="font-size:11px;font-weight:700">RNC: ${esc(rnc)}</div><div style="font-size:10.5px">${esc(dir)}</div></div></div>`;
+}
+// Ruta como en el voucher: «AEROPUERTO => HOTEL»; en tours, el nombre de la actividad.
+const svRuta = s => s.tipo === 'IN' || s.tipo === 'OUT' || s.tipo === 'INTERHOTEL' ? `${svMayus(s.desde)} =>\n${svMayus(s.hasta)}` : svMayus(s.actividad || s.hasta);
+function svVoucher(d, L, n) {
+  const x = L[0], celda = 'background:#ececec;padding:4px 6px;font-size:10.5px;height:24px;vertical-align:middle';
+  const paxMax = k => Math.max(...L.map(s => Number((s.pax || {})[k]) || 0));
+  const total = Math.max(...L.map(s => Number(s.pax_total) || 0));
+  const hotel = (L.find(s => s.hotel) || {}).hotel || '';
+  const filas = L.map(s => {
+    const p = s.pax || {}, v0 = k => Number(p[k]) ? p[k] : '';
+    const salida = s.tipo === 'IN' ? '' : (s.recogida || (s.tipo === 'OUT' ? '' : s.hora) || '');
+    const llegada = s.tipo === 'IN' ? (s.hora || '') : '';
+    return `<tr style="font-family:'Liberation Mono','Courier New',monospace"><td style="${celda};text-align:center;font-size:11.5px">${esc(svFecha(s.fecha))}</td><td style="${celda};font-size:9.5px;line-height:1.15;white-space:pre-line">${esc(svRuta(s))}</td>
+      <td style="${celda};text-align:center;font-size:11.5px">${esc(s.vuelo || '')}</td><td style="${celda};text-align:center;font-size:11.5px">${esc(salida)}</td><td style="${celda};text-align:center;font-size:11.5px">${esc(llegada)}</td>
+      <td style="${celda};text-align:center;font-size:11.5px">${v0('adultos')}</td><td style="${celda};text-align:center;font-size:11.5px">${v0('ninos')}</td><td style="${celda};text-align:center;font-size:11.5px">${v0('infantes')}</td></tr>`;
+  });
+  while (filas.length < 7) filas.push(`<tr>${`<td style="${celda}"></td>`.repeat(8)}</tr>`);
+  const cab = (t, fondo, w) => `<th style="background:${fondo};color:#fff;font:400 10.5px 'Liberation Sans',Arial,sans-serif;padding:3px 4px${w ? ';width:' + w : ''}">${t}</th>`;
+  const az = '#0e5a8a', am = '#e8b33a';
+  return `<div class="hoja">${svCabecera('Voucher de Servicio')}<hr class="linea">
+    <div class="tt">Información de la Reserva</div>
+    <table style="width:5.3in;margin:0 auto"><tr>${cab('Pasajeros', az, '40%')}${cab('Hoteles', az, '30%')}${cab('Cant', az, '12%')}${cab('Confirmación', az)}</tr>
+      <tr style="font-size:10.5px;font-weight:700"><td style="background:#ececec;padding:3px 4px;height:28px;vertical-align:top">${esc(x.cliente)}</td><td style="background:#ececec;padding:3px 4px;vertical-align:top">${esc(svMayus(hotel))}</td><td style="background:#ececec;padding:3px 4px;text-align:center;vertical-align:top">${total || ''}</td><td style="background:#ececec;padding:3px 4px;vertical-align:top">${esc(svCodigo(d.numero))}${n > 1 ? '-' + n : ''}</td></tr></table>
+    <hr class="linea" style="margin-top:14px"><div class="tt">Detalle Servicios</div>
+    <table><tr>${cab('Fecha', am, '14%')}${cab('Ruta', am, '23%')}${cab('Vuelo', am, '21%')}${cab('Salida', am, '10%')}${cab('Llegada', am, '10%')}${cab('ADT', am, '4%')}${cab('CHD', am, '4%')}${cab('INF', am, '5%')}</tr>${filas.join('')}</table>
+    <div style="text-align:center;font-weight:700;font-size:11.5px;margin:10px 0 4px">VALOR A NUESTROS SERVICIOS</div>
+    <ul style="margin:0 0 0 .55in;padding:0;font-size:11px;line-height:1.32">${SV.valor.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+    <div style="text-align:center;margin-top:18px"><div style="font-weight:700;font-size:15px">IMPORTANTE</div>
+      <div style="font-weight:700;font-size:9.5px;margin-top:2px">El equipo de Somos Viaje Punta Cana le esperara en el Counter #19 con un cartel que tendrá el nombre de</div>
+      <div style="font-size:24px;font-weight:700;color:#3f8fd8;margin:9px 0 6px;font-family:'Liberation Serif','Times New Roman',serif">${esc(svMayus(x.cliente))}</div>
+      <div style="font-size:11px;line-height:1.35">El tiempo de espera en el Aeropuerto es de 45 min luego del arribo de su respectivo vuelo<br>
+      Pasajeros confirmados pera el OUT que no estén en su respectivo lobby, serán considerados <b>NO SHOW y deberán tomar un taxi sin derecho a reembolso.</b><br>
+      El tiempo máximo de espera para el transfer del OUT sera de 10 min<br>Encaso de un desencuentro por favor llamar al numero móvil <b>${esc(SV.telefono)}</b></div></div>
+    ${svPie()}</div>${svCondiciones()}`;
+}
+async function svImprimirVouchers(d) {
+  const grupos = new Map();
+  for (const x of d.servicios.filter(x => x.clase !== 'entrada')) { const k = String(x.cliente || 'Pasajero').trim().toLowerCase(); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(x); }
+  if (!grupos.size) return aviso('No hay traslados ni tours para el voucher.');
+  let n = 0;
+  svVentana(`VOUCHER ${svCodigo(d.numero)} ${[...grupos.values()].map(l => l[0].cliente).join(', ')}`, [...grupos.values()].map(L => svVoucher(d, L, grupos.size > 1 ? ++n : 0)));
+}
+// Unidades por persona que trae la tarifa («ad 25 / niño 15»); null si la tarifa es por vehículo o el precio se ajustó a mano.
+function svUnidades(s) {
+  const m = String(s.tarifa_venta || '').match(/ad ([\d.]+) \/ niño ([\d.]+)/);
+  if (!m || s.precio_manual || /base doble/.test(s.tarifa_venta || '')) return null;
+  return { ad: Number(m[1]) || 0, ni: Number(m[2]) || Number(m[1]) || 0 };
+}
+// Líneas de la proforma: la llegada y la salida del mismo pasajero y hotel van en una sola línea (IN y OUT), como en el PDF.
+function svLineas(L) {
+  const lineas = [], usados = new Set();
+  for (const s of L) {
+    if (usados.has(s.id)) continue;
+    usados.add(s.id);
+    let par = null;
+    if (s.tipo === 'IN') par = L.find(o => !usados.has(o.id) && o.tipo === 'OUT' && String(o.cliente).trim().toLowerCase() === String(s.cliente).trim().toLowerCase() && svMayus(o.desde) === svMayus(s.hasta));
+    if (par) usados.add(par.id);
+    const tramos = par ? [s, par] : [s];
+    const tr = s.tipo === 'IN' || s.tipo === 'OUT' || s.tipo === 'INTERHOTEL';
+    lineas.push({
+      desc: tr ? `${svMayus(s.desde)} / ${svMayus(s.hasta)}` : `${s.clase === 'entrada' ? 'Entrada' : 'Tour'}\n${svMayus(s.actividad || s.hasta)}`,
+      in: s.tipo === 'IN' ? s.fecha : (tr && s.tipo !== 'OUT' ? s.fecha : ''), out: par ? par.fecha : (s.tipo === 'IN' || s.tipo === 'INTERHOTEL' ? '' : s.fecha),
+      ad: Math.max(...tramos.map(t => Number(t.pax.adultos) || 0)), ni: Math.max(...tramos.map(t => Number(t.pax.ninos) || 0)),
+      importe: tramos.some(t => t.precio === null || t.precio === undefined) ? null : tramos.reduce((a, t) => a + Number(t.precio), 0),
+      unidades: tramos.every(svUnidades) ? tramos.map(svUnidades).reduce((a, u) => ({ ad: a.ad + u.ad, ni: a.ni + u.ni }), { ad: 0, ni: 0 }) : null,
+      extras: tramos.reduce((a, t) => a + (Number(t.extras) || 0), 0), cortesias: tramos.flatMap(t => (t.cortesias || []).filter(c => c.cobra))
+    });
+  }
+  return lineas;
+}
+function svImprimirProforma(d) {
+  const L = d.servicios, a = L[0], e = I.empresa || {};
+  const ag = (I.agencias || []).find(g => [g.nombre, g.alias].some(v => v && String(v).trim().toLowerCase() === String(a.agencia || '').trim().toLowerCase())) || {};
+  const pax = k => Math.max(...L.map(s => Number((s.pax || {})[k]) || 0));
+  let total = 0, falta = false;
+  const c = 'padding:4px 5px;font-size:9.5px;vertical-align:middle;background:#ececec', n = 'text-align:right;' + c, ce = 'text-align:center;' + c;
+  const filas = [];
+  for (const l of svLineas(L)) {
+    if (l.importe === null) falta = true; else total += l.importe;
+    const u = l.unidades && l.importe !== null && Math.abs(l.ad * l.unidades.ad + l.ni * l.unidades.ni - l.importe) < 0.02 ? l.unidades : null;
+    const guion = '<span style="color:#9aa">—</span>';
+    filas.push(`<tr><td style="${c};font-weight:700;white-space:pre-line">${esc(l.desc)}</td><td style="${ce}">${esc(svFecha(l.in))}</td><td style="${ce}">${esc(svFecha(l.out))}</td>
+      <td style="${ce};font-weight:700">${l.ad}</td><td style="${n}">${u && l.ad ? svNum(u.ad) : guion}</td><td style="${n}">${u && l.ad ? svNum(l.ad * u.ad) : guion}</td>
+      <td style="${ce};font-weight:700">${l.ni}</td><td style="${n}">${u && l.ni ? svNum(u.ni) : guion}</td><td style="${n}">${u && l.ni ? svNum(l.ni * u.ni) : guion}</td>
+      <td style="${n};font-weight:700;font-size:10.5px">${l.importe === null ? 'por confirmar' : svNum(l.importe)}</td></tr>`);
+    if (l.extras) { total += l.extras; filas.push(`<tr><td style="${c}" colspan="9">Cargos adicionales</td><td style="${n};font-weight:700">${svNum(l.extras)}</td></tr>`); }
+    for (const k of l.cortesias) { total += Number(k.total) || 0; filas.push(`<tr><td style="${c}" colspan="3">${esc(k.nombre)}</td><td style="${ce};font-weight:700">${k.cantidad}</td><td style="${n}">${svNum(k.precio)}</td><td style="${n}">${svNum(k.total)}</td><td style="${c}" colspan="3"></td><td style="${n};font-weight:700">${svNum(k.total)}</td></tr>`); }
+  }
+  const caja = (titulo, datos) => `<div style="flex:1"><div style="background:#0e5a8a;color:#fff;text-align:center;font:700 9.5px 'Liberation Sans',Arial,sans-serif;padding:4px">${titulo}</div>
+    <table style="border-spacing:0 2px;font:9.5px 'Liberation Sans',Arial,sans-serif">${datos.map(([k, v]) => `<tr><td style="font-weight:700;width:50%;padding:1px 2px">${k}</td><td style="background:#ececec;padding:1px 4px;max-width:1px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(v)}</td></tr>`).join('')}</table></div>`;
+  const th = (t, x = '') => `<th style="background:#e8b33a;color:#fff;font:700 8.5px 'Liberation Sans',Arial,sans-serif;padding:4px 3px;${x}">${t}</th>`;
+  const pagina = `<div class="hoja" style="font-family:'Liberation Sans',Arial,sans-serif">${svCabecera('Proforma', 'proforma')}<hr class="linea" style="margin:14px 0 22px">
+    <div style="display:flex;gap:.2in">${caja('DATOS VENDEDOR', [['Codigo', svCodigo(d.numero)], ['Fecha Emisión', svFecha(I.hoy)], ['Vendedor', (I.usuario && (I.usuario.nombre || I.usuario.usuario)) || ''], ['Condicion de Pago', 'CREDITO']])}
+      ${caja('DATOS CLIENTE', [['Nombre', a.agencia || 'Directo'], ['Dirección', ''], ['Email', ag.email || ''], ['Teléfono', ag.telefono || '']])}
+      ${caja('DETALLES PASAJERO', [['Nombre', a.cliente || ''], ['Adultos', pax('adultos')], ['Niños', pax('ninos')], ['Bebés', pax('infantes')]])}</div>
+    <hr class="linea" style="margin:22px 0 10px"><div style="text-align:center;font-weight:700;font-size:16px;margin-bottom:8px">Detalle de Servicios</div>
+    <table style="border-spacing:1px"><tr>${[th('DESCRIPCIÓN', 'text-align:left;width:29%'), th('IN', 'width:8%'), th('OUT', 'width:8%')].map(h => h.replace('<th', '<th rowspan="2"')).join('')}${th('ADULTOS').replace('<th', '<th colspan="3"')}${th('NIÑOS').replace('<th', '<th colspan="3"')}${th('IMPORTE', 'width:9%').replace('<th', '<th rowspan="2"')}</tr>
+      <tr>${['CANT', 'PRECIO', 'SUBTOTAL', 'CANT', 'PRECIO', 'SUBTOTAL'].map(t => th(t)).join('')}</tr>${filas.join('')}</table>
+    <div style="position:absolute;left:.5in;right:.5in;bottom:2.25in;display:flex;justify-content:space-between;align-items:flex-end">
+      <div style="font-weight:700;font-size:11px">Documento expresado en DOLARES (US$)${falta ? '<div style="font-weight:400;color:#b45309;margin-top:4px">Hay servicios sin precio: por confirmar.</div>' : ''}</div>
+      <table style="width:2.5in;border-spacing:0 3px;font-size:9px">${[['Subtotal', total], ['Abonos/Descuentos', 0], ['ITBIS', 0]].map(([k, v]) => `<tr><td style="text-align:right;padding-right:6px">${k}</td><td style="background:#ececec;text-align:right;font-weight:700;padding:2px 5px;width:1.3in">${svNum(v)}</td></tr>`).join('')}
+        <tr><td style="text-align:right;padding-right:6px;font-size:12.5px;font-weight:700">Total A Pagar</td><td style="background:#0e5a8a;color:#fff;text-align:right;font-weight:700;font-size:12.5px;padding:2px 5px">${svNum(total)}</td></tr></table></div>
+    ${svPie()}</div>`;
+  svVentana(`Proforma ${svCodigo(d.numero)} ${a.cliente || ''}`, [pagina]);
 }
 function imprimirVoucher(lista) {
   const pl = I.plantillas.voucher, x = lista[0];

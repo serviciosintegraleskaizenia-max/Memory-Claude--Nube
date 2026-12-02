@@ -1879,6 +1879,8 @@ http.createServer(async (req, res) => {
     if (req.method === 'GET' && url === '/chofer-sw.js') return archivo(res, path.join(CARPETA, 'chofer-sw.js'), 'text/javascript; charset=utf-8');
     if (req.method === 'GET' && url === '/panel-sw.js') return archivo(res, path.join(CARPETA, 'panel-sw.js'), 'text/javascript; charset=utf-8');
     if (req.method === 'GET' && url === '/iconos-op.js') return archivo(res, path.join(CARPETA, 'iconos-op.js'), 'text/javascript; charset=utf-8');
+    // Imágenes de los documentos (voucher y proforma): solo nombres simples de la carpeta recursos/docs.
+    if (req.method === 'GET' && /^\/docs\/[a-z0-9-]+\.png$/.test(url)) return archivo(res, path.join(CARPETA, 'recursos', 'docs', url.slice(6)), 'image/png');
     if (url.startsWith('/api/chofer/')) return operaciones.manejarChofer(req, res, url, { json, leerCuerpo, esLocal });
     if (req.method === 'GET' && url === '/asistente') {
       return archivo(res, path.join(CARPETA, 'asistente.html'), 'text/html; charset=utf-8');
