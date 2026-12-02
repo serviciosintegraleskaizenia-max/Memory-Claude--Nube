@@ -37,3 +37,14 @@ Aquí se anota TODO lo que pida el dueño sobre este panel, en orden, antes de p
   Ahí también se agregan clientes nuevos.
 - **F11. Saludo en Inicio** según quien entra y la hora: «Buenos días / Buenas tardes / Buenas noches, Nombre Apellido»
   (ej.: Christian Mundaray, Zaida, Araceli). **Muy importante.**
+- **F12. Calendario y citas, todo editable**: agregar citas directo en cada día, elegir **hora, motivo y color** de cada cita
+  (y cambiarlo). Las listas (próximas citas, etc.) **plegables con flechita** para no ocupar espacio.
+- **F13. Ventas separadas de Cotizaciones**: dentro de Ventas una parte aparte de **Cotizaciones** (= presupuesto, proforma,
+  propuesta) que **no suma** a lo vendido ni a lo por cobrar; la cotización **se cierra al convertirla en venta**.
+  **Venta pagada** genera **boleta/recibo** con forma de pago y banco donde se pagó (como la administración de Oficina).
+  **Abonos** también: lo abonado suma al **capital**.
+- **F14. Todo exportable**: inventario, ventas, compras, gastos y pagos con salida a **Excel y PDF imprimible**, con **logo y pie
+  de página de la empresa** (igual que el recibo), y editable antes de sacarlo.
+- **F15. Buscador en Inventario** (y en ventas/compras): por **número de factura, código, recibo, categoría, producto o cliente**;
+  elegir qué columnas ver cuando crezca el inventario.
+- **F16. Inventario y Compras plegables** (flechita) y **por mes**, como un **libro** que entienda cualquier administrador o contador.
