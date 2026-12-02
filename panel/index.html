@@ -1983,9 +1983,12 @@ function campoSrv(s, valor, campo) {
 }
 // Modalidad del traslado (pedido del dueño, 2 dic): se ve siempre, sin pulsar «Editar». La IA la escribe en «actividad»
 // (privado, compartido, VIP) también en llegadas y salidas. En las actividades no aplica: N/A.
+// Traslado privado / compartido / VIP. Actividades (decisión del dueño, 2 dic): si la actividad lleva transporte
+// (traslado, transfer, pick up, recogida en el hotel, ida y vuelta) se muestra si es privado o compartido; si no lleva, N/A.
 function modalidadDe(s, t) {
-  if ((t || tipoServicio(s)) === 'ACTIVIDAD') return 'N/A';
   const x = (String(s.actividad || '') + ' ' + String(s.tipo_servicio || '') + ' ' + String(s.nota || '')).toLowerCase();
+  if ((t || tipoServicio(s)) === 'ACTIVIDAD' && (!/traslad|transfer|transport|shuttle|pick ?-?up|recogida|ida y vuelta|round ?trip/.test(x)
+    || /\bsin (traslad|transfer|transport|recogida)|no (incluye|lleva|necesita) (el )?(traslad|transfer|transport|recogida)|without (transfer|transport|pick)|no (transfer|pick ?-?up)/.test(x))) return 'N/A';
   if (/compart|shared|regular|colectiv|grupal/.test(x)) return 'Compartido';
   if (/\bvip\b|luxury|lujo/.test(x)) return 'VIP';
   if (/priv/.test(x)) return 'Privado';
@@ -4250,7 +4253,7 @@ function mostrarRespuesta(modo) {
   document.getElementById('mRespuesta').style.display = 'block';
   ventanaReserva().classList.add('respondiendo');
   acomodarRespuesta();
-  cargarContactos(); cargarTextosRapidos();
+  cargarContactosCorreo(); cargarTextosRapidos();
   const caja = document.getElementById('mTexto');
   caja.scrollIntoView({ block: 'nearest' });
   caja.focus();
@@ -4311,7 +4314,7 @@ document.addEventListener('click', e => {
   const m = document.getElementById('menuTextos'); if (m && !m.hidden && !e.target.closest('.textos-rap')) m.hidden = true;
 });
 // Sugerencias al escribir en Para, CC y CCO: contactos importados de Outlook y quienes ya escribieron al buzón.
-async function cargarContactos(forzar) {
+async function cargarContactosCorreo(forzar) {
   if (CONTACTOS && !forzar) return CONTACTOS;
   const r = await api('/api/contactos');
   CONTACTOS = r.ok ? r.data.contactos : [];
@@ -4323,7 +4326,7 @@ function tokenActual(inp) { const v = inp.value.slice(0, inp.selectionStart ?? i
 async function mostrarSug(inp) {
   const tk = tokenActual(inp);
   if (tk.texto.length < 2) return cerrarSug();
-  const lista = await cargarContactos();
+  const lista = await cargarContactosCorreo();
   const ya = new Set(inp.value.toLowerCase().split(/[,;]/).map(x => x.trim()));
   const q = normalizarBusqueda ? normalizarBusqueda(tk.texto) : tk.texto;
   const hits = lista.filter(c => !ya.has(c.c) && ((normalizarBusqueda ? normalizarBusqueda((c.n || '') + ' ' + c.c + ' ' + (c.e || '')) : (c.n + ' ' + c.c)).includes(q))).slice(0, 8);
@@ -6580,6 +6583,11 @@ async function cargarFueraHorario(r) {
     </div>
     <label class="etiqueta-sec">Firma (vacía = «Equipo de Operaciones», el nombre de la empresa y el buzón)
       <textarea id="fhFirma" class="input-ancho" rows="3" maxlength="600">${esc(a.firma || '')}</textarea></label>
+    <div class="titulo-seccion" style="margin-top:16px;font-size:15px">✏️ Texto del correo (lo puedes cambiar cuando quieras)</div>
+    <div style="font-size:13px;color:#475569;line-height:1.5;margin:2px 0 8px;max-width:900px">Lo que va entre llaves se llena solo: <b>{abre}</b> y <b>{cierra}</b> (el horario de arriba), <b>{emergencia}</b> (el WhatsApp de urgencias o +1 (809) 696-6951), <b>{empresa}</b> y <b>{firma}</b>. Si borras todo el texto, vuelve el original.</div>
+    ${['es', 'en'].map(k => `<label class="etiqueta-sec" style="display:block;margin-top:8px">${k === 'es' ? 'Texto en español' : 'Texto en inglés (para correos en inglés)'}
+      <textarea id="fhTexto_${k}" class="input-ancho" rows="${k === 'es' ? 14 : 8}" maxlength="5000" style="font-family:inherit;line-height:1.45">${esc(a['texto_' + k] || (a.plantilla || {})[k] || '')}</textarea></label>
+      <button type="button" class="btn-sec" style="width:auto;margin:4px 0 6px" data-accion="fh-original-${k}">↺ Volver al texto original (${k === 'es' ? 'español' : 'inglés'})</button>`).join('')}
     <div class="pie-acciones"><button class="btn" data-accion="fh-guardar">Guardar respuesta automática</button></div>
     <div style="display:flex;gap:8px;align-items:center;margin:16px 0 8px;font-size:13px;color:#475569">Así le llega (ejemplo de una reserva que llega a las 8:30 p. m.):
       <button style="width:auto" class="${fhIdioma === 'es' ? 'btn' : 'btn-sec'}" data-accion="fh-es">Español</button><button style="width:auto" class="${fhIdioma === 'en' ? 'btn' : 'btn-sec'}" data-accion="fh-en">English</button></div>
@@ -6591,7 +6599,7 @@ async function guardarFueraHorario() {
     activo: document.getElementById('fhActivo').checked, buzon: val('fhBuzon'),
     desde: Number(val('fhDesde')), hasta: Number(val('fhHasta')),
     dias: [...document.querySelectorAll('.fhDia:checked')].map(x => Number(x.value)),
-    whatsapp: val('fhWa').trim(), firma: val('fhFirma')
+    whatsapp: val('fhWa').trim(), firma: val('fhFirma'), texto_es: val('fhTexto_es'), texto_en: val('fhTexto_en')
   });
   if (!r.ok) return mostrarAviso(r.data.error || 'No se pudo guardar.', false);
   await cargarFueraHorario(r);
@@ -7039,6 +7047,7 @@ document.getElementById('caja').addEventListener('click', async e => {
   if (a === 'cache-borrar-todo') return borrarCache(true);
   if (a === 'guardar-empresa') return guardarEmpresa();
   if (a === 'fh-guardar') return guardarFueraHorario();
+  if (a === 'fh-original-es' || a === 'fh-original-en') { const k = a.slice(-2), t = document.getElementById('fhTexto_' + k); if (t && FH && FH.ajustes.plantilla && confirm('¿Poner otra vez el texto original? Lo que cambiaste se pierde al guardar.')) t.value = FH.ajustes.plantilla[k]; return; }
   if (a === 'tr-guardar') {
     const textos = [...document.querySelectorAll('#trLista .tr-fila')].map(f => ({ nombre: f.querySelector('.trNombre').value, texto: f.querySelector('.trTexto').value }));
     const r = await api('/api/textos-rapidos', { textos });

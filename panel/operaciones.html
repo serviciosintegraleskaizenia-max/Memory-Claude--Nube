@@ -1204,7 +1204,7 @@ async function imprimirVouchers(id) {
   ventanaDoc((pl.titulo || 'Voucher') + (grupos.size > 1 ? ` (${grupos.size})` : ''), `<style>.pagina{page-break-after:always;margin-bottom:28px}.pagina:last-child{page-break-after:auto}</style>${paginas.join('<hr style="border:0;border-top:1px dashed #cbd5e1;margin:18px 0">')}`);
 }
 /* ---------- Somos Viaje: voucher y proforma con el mismo diseño de sus PDF (pedido del dueño, 2 dic) ---------- */
-const esSomosViaje = () => /somos\s*viaj/i.test(((I.empresa || {}).marca_nombre || '') + ' ' + ((I.empresa || {}).nombre || ''));
+const esSomosViaje = () => /somos\s*viaj/i.test(((I.empresa || {}).marca_nombre || '') + ' ' + ((I.empresa || {}).nombre || '') + ' ' + location.hostname);
 const SV = {
   rnc: '131-51595-9', direccion: 'Av. Barceló , Plaza Coral Garden Local L-1 Veron Punta Cana.', telefono: '+1 (849) 631-3404',
   valor: ['Recepción personalizada en el aeropuerto con personal uniformado', '1 Sim card Con conexión a internet por 5 días Ilimitados', 'Conductores profesionales con amplia experiencia',

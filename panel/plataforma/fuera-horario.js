@@ -83,44 +83,52 @@ function motivoNoResponder(email, buzon, asunto) {
 // Texto del dueño (2 dic): «Estimado aliado comercial…». El horario sale de los ajustes (Abre / Cierra) para que siempre cuadre.
 // El número de emergencia operativa lo dio el dueño; si en los ajustes hay un WhatsApp, se usa ese.
 const EMERGENCIA = '+1 (809) 696-6951';
-function armarTexto(cfg, { idioma, asunto, recibido, empresa }) {
-  const firma = String(cfg.firma || '').trim() || (idioma === 'en'
-    ? `Operations Team\n${empresa || ''}\n${cfg.buzon}`.replace(/\n\n/g, '\n')
-    : `Equipo de Operaciones\n${empresa || ''}\n${cfg.buzon}`.replace(/\n\n/g, '\n'));
-  const tel = String(cfg.whatsapp || '').trim() || EMERGENCIA;
-  const nombre = String(empresa || '').trim() || 'Somos Viaje Punta Cana';
-  if (idioma === 'en') {
-    return [
-      'Dear business partner:',
-      '',
-      'Thank you very much for sending us your request. We confirm that we have correctly received the booking.',
-      '',
-      `Due to our reception hours (${horaTexto(cfg.desde, 'en')} to ${horaTexto(cfg.hasta, 'en')}) and/or pending operational coordination, we have not been able to complete its processing today. Your request has been registered and will be handled with priority first thing on the next business day, when we will send you the confirmation and the corresponding proforma.`,
-      '',
-      `Important: if this is a last-minute booking with a service scheduled for the next day, please contact our Operational Emergency number directly: ${tel}. Our team will give the request priority attention and will check the possibility of confirming it, always subject to availability and operational feasibility.`,
-      '',
-      `We appreciate your understanding and, above all, your trust in ${nombre}.`,
-      '',
-      'Kind regards,',
-      '',
-      firma
-    ].join('\n').replace(/\n{3,}/g, '\n\n');
-  }
-  return [
+// Textos por idioma. La empresa los puede cambiar en Herramientas → Empresa (pedido del dueño, 2 dic); los datos que cambian
+// van entre llaves: {abre}, {cierra}, {emergencia}, {empresa} y {firma}. Si el texto guardado está vacío, se usa este.
+const PLANTILLA = {
+  es: [
     'Estimado aliado comercial:',
     '',
     'Muchas gracias por enviarnos su solicitud. Confirmamos que hemos recibido correctamente la reserva.',
     '',
-    `Debido al horario de recepción de ${horaTexto(cfg.desde, 'es')} a ${horaTexto(cfg.hasta, 'es')} y/o a coordinaciones operativas pendientes, no nos ha sido posible completar su procesamiento durante la jornada de hoy. Su solicitud queda registrada y será atendida con prioridad a primera hora del próximo día hábil, momento en el cual estaremos enviando la confirmación y la proforma correspondiente.`,
+    'Debido al horario de recepción de {abre} a {cierra} y/o a coordinaciones operativas pendientes, no nos ha sido posible completar su procesamiento durante la jornada de hoy. Su solicitud queda registrada y será atendida con prioridad a primera hora del próximo día hábil, momento en el cual estaremos enviando la confirmación y la proforma correspondiente.',
     '',
-    `Importante: Si se trata de una reserva de último minuto con servicio previsto para el día siguiente, por favor comuníquese directamente con nuestro número de Emergencia Operativa: ${tel}. Nuestro equipo dará atención prioritaria a la solicitud y verificará la posibilidad de confirmarla, siempre sujeta a disponibilidad y viabilidad operativa.`,
+    'Importante: Si se trata de una reserva de último minuto con servicio previsto para el día siguiente, por favor comuníquese directamente con nuestro número de Emergencia Operativa: {emergencia}. Nuestro equipo dará atención prioritaria a la solicitud y verificará la posibilidad de confirmarla, siempre sujeta a disponibilidad y viabilidad operativa.',
     '',
-    `Agradecemos su comprensión y, sobre todo, su confianza en ${nombre}.`,
+    'Agradecemos su comprensión y, sobre todo, su confianza en {empresa}.',
     '',
     'Saludos cordiales,',
     '',
-    firma
-  ].join('\n').replace(/\n{3,}/g, '\n\n');
+    '{firma}'
+  ].join('\n'),
+  en: [
+    'Dear business partner:',
+    '',
+    'Thank you very much for sending us your request. We confirm that we have correctly received the booking.',
+    '',
+    'Due to our reception hours ({abre} to {cierra}) and/or pending operational coordination, we have not been able to complete its processing today. Your request has been registered and will be handled with priority first thing on the next business day, when we will send you the confirmation and the corresponding proforma.',
+    '',
+    'Important: if this is a last-minute booking with a service scheduled for the next day, please contact our Operational Emergency number directly: {emergencia}. Our team will give the request priority attention and will check the possibility of confirming it, always subject to availability and operational feasibility.',
+    '',
+    'We appreciate your understanding and, above all, your trust in {empresa}.',
+    '',
+    'Kind regards,',
+    '',
+    '{firma}'
+  ].join('\n')
+};
+function armarTexto(cfg, { idioma, asunto, recibido, empresa }) {
+  const en = idioma === 'en';
+  const firma = String(cfg.firma || '').trim() || (en
+    ? `Operations Team\n${empresa || ''}\n${cfg.buzon}`.replace(/\n\n/g, '\n')
+    : `Equipo de Operaciones\n${empresa || ''}\n${cfg.buzon}`.replace(/\n\n/g, '\n'));
+  const datos = {
+    abre: horaTexto(cfg.desde, en ? 'en' : 'es'), cierra: horaTexto(cfg.hasta, en ? 'en' : 'es'),
+    emergencia: String(cfg.whatsapp || '').trim() || EMERGENCIA, empresa: String(empresa || '').trim() || 'Somos Viaje Punta Cana', firma
+  };
+  const propio = String((en ? cfg.texto_en : cfg.texto_es) || '').trim();
+  return (propio || PLANTILLA[en ? 'en' : 'es']).replace(/\{(abre|cierra|emergencia|empresa|firma)\}/gi, (_, k) => datos[k.toLowerCase()])
+    .replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
 }
 
 function crearFueraHorario({ client, enviar, buzonesEnvio, emailDeRemitente, registrar }) {
@@ -135,6 +143,7 @@ function crearFueraHorario({ client, enviar, buzonesEnvio, emailDeRemitente, reg
       message_id TEXT PRIMARY KEY, para TEXT NOT NULL DEFAULT '', asunto TEXT NOT NULL DEFAULT '', idioma TEXT NOT NULL DEFAULT '',
       enviado TIMESTAMPTZ NOT NULL DEFAULT NOW(), estado TEXT NOT NULL DEFAULT 'enviada', detalle TEXT NOT NULL DEFAULT '')`);
     await client.query('CREATE INDEX IF NOT EXISTS respuestas_automaticas_para ON respuestas_automaticas (para, enviado)');
+    await client.query("ALTER TABLE respuesta_fuera_horario ADD COLUMN IF NOT EXISTS texto_es TEXT NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS texto_en TEXT NOT NULL DEFAULT ''");
     listo = true;
   }
   // El buzón de operaciones: el configurado, o el primero de envío por Microsoft que empiece con «operaciones@».
@@ -143,10 +152,10 @@ function crearFueraHorario({ client, enviar, buzonesEnvio, emailDeRemitente, reg
     const fila = (await client.query('SELECT * FROM respuesta_fuera_horario WHERE id = 1')).rows[0];
     const buzones = buzonesEnvio();
     const deOperaciones = buzones.find(b => /^operaciones@/i.test(b)) || '';
-    const cfg = fila ? { activo: fila.activo, buzon: fila.buzon, dias: (fila.dias || []).map(Number), desde: Number(fila.desde), hasta: Number(fila.hasta), whatsapp: fila.whatsapp, firma: fila.firma }
+    const cfg = fila ? { activo: fila.activo, buzon: fila.buzon, dias: (fila.dias || []).map(Number), desde: Number(fila.desde), hasta: Number(fila.hasta), whatsapp: fila.whatsapp, firma: fila.firma, texto_es: fila.texto_es || '', texto_en: fila.texto_en || '' }
       : { ...POR_DEFECTO, activo: Boolean(deOperaciones) };
     if (!cfg.buzon || !buzones.includes(cfg.buzon)) cfg.buzon = deOperaciones;
-    return { ...cfg, buzones, guardado: Boolean(fila) };
+    return { texto_es: '', texto_en: '', ...cfg, buzones, guardado: Boolean(fila), plantilla: PLANTILLA };
   }
   async function guardar(f, u) {
     await preparar();
@@ -158,9 +167,13 @@ function crearFueraHorario({ client, enviar, buzonesEnvio, emailDeRemitente, reg
     if (f.buzon && !buzones.includes(f.buzon)) throw Object.assign(new Error('Ese buzón no está configurado para enviar correos.'), { codigo: 400 });
     const whatsapp = String(f.whatsapp || '').trim().slice(0, 40);
     if (whatsapp && !/^[+\d][\d ()-]{6,}$/.test(whatsapp)) throw Object.assign(new Error('El WhatsApp solo lleva números, espacios, +, ( ) y -.'), { codigo: 400 });
-    await client.query(`INSERT INTO respuesta_fuera_horario (id, activo, buzon, dias, desde, hasta, whatsapp, firma, actualizado) VALUES (1, $1, $2, $3, $4, $5, $6, $7, NOW())
-      ON CONFLICT (id) DO UPDATE SET activo = $1, buzon = $2, dias = $3, desde = $4, hasta = $5, whatsapp = $6, firma = $7, actualizado = NOW()`,
-      [Boolean(f.activo), String(f.buzon || ''), JSON.stringify(dias), desde, hasta, whatsapp, String(f.firma || '').slice(0, 600)]);
+    // Texto propio por idioma: si es igual al original (o está vacío) se guarda vacío, así sigue al texto original.
+    const texto = k => { const t = String(f['texto_' + k] == null ? '' : f['texto_' + k]).replace(/\r/g, '').trim().slice(0, 5000); return t === PLANTILLA[k] ? '' : t; };
+    const textoEs = texto('es'), textoEn = texto('en');
+    if ((textoEs && !/\S{3}/.test(textoEs)) || (textoEn && !/\S{3}/.test(textoEn))) throw Object.assign(new Error('El texto está muy corto.'), { codigo: 400 });
+    await client.query(`INSERT INTO respuesta_fuera_horario (id, activo, buzon, dias, desde, hasta, whatsapp, firma, texto_es, texto_en, actualizado) VALUES (1, $1, $2, $3, $4, $5, $6, $7, $8, $9, NOW())
+      ON CONFLICT (id) DO UPDATE SET activo = $1, buzon = $2, dias = $3, desde = $4, hasta = $5, whatsapp = $6, firma = $7, texto_es = $8, texto_en = $9, actualizado = NOW()`,
+      [Boolean(f.activo), String(f.buzon || ''), JSON.stringify(dias), desde, hasta, whatsapp, String(f.firma || '').slice(0, 600), textoEs, textoEn]);
     if (registrar && u) await registrar(u, 'respuesta_fuera_horario', 'empresa', 1, '', '', `${f.activo ? 'Activa' : 'Apagada'} · ${diasTexto(dias, 'es')} ${horaTexto(desde, 'es')}–${horaTexto(hasta, 'es')}`);
     return ajustes();
   }
@@ -224,4 +237,4 @@ function crearFueraHorario({ client, enviar, buzonesEnvio, emailDeRemitente, reg
   return { ajustes, guardar, revisar, muestra, ultimas };
 }
 
-module.exports = { crearFueraHorario, abierto, proximaApertura, cuandoTexto, idiomaDe, motivoNoResponder, armarTexto, diasTexto, POR_DEFECTO };
+module.exports = { PLANTILLA, crearFueraHorario, abierto, proximaApertura, cuandoTexto, idiomaDe, motivoNoResponder, armarTexto, diasTexto, POR_DEFECTO };

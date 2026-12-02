@@ -3608,6 +3608,8 @@ http.createServer(async (req, res) => {
           const remitente = (emailDeRemitente(fila.remitente) || '').toLowerCase();
           const extra = cc.length || cco.length || para.some(x => x !== remitente);
           await registrar(u, 'responder_correo', 'reserva', fila.id, '', para.join(', '), accionAud + ' desde ' + fila.buzon + ' · ' + (viejo ? 'solo al remitente (n8n sin actualizar)' : resumen) + detalleAdjuntos);
+          // Las direcciones nuevas que escribieron quedan en Contactos para sugerirlas la próxima vez.
+          await correoExtras.recordar(viejo ? para : [...para, ...cc, ...cco], [fila.buzon]).catch(() => {});
           if (viejo && extra) return json(res, 200, { ok: true, aviso: 'Se envió SOLO al remitente: el flujo «Enviar correo» de n8n todavía no está actualizado, así que CC, CCO y los demás destinatarios no se aplicaron.' });
           return json(res, 200, { ok: true });
         }
@@ -3634,6 +3636,7 @@ http.createServer(async (req, res) => {
           return json(res, e.codigo || 502, { error: e.message });
         }
         await registrar(u, 'responder_correo', 'reserva', fila.id, '', para.join(', '), accionAud + ' desde ' + fila.buzon + ' · ' + resumen + detalleAdjuntos);
+        await correoExtras.recordar([...para, ...cc, ...cco], [fila.buzon]).catch(() => {});
         return json(res, 200, { ok: true });
       }
 
@@ -3655,6 +3658,7 @@ http.createServer(async (req, res) => {
             return json(res, e.codigo || 502, { error: e.message });
           }
           await registrar(u, 'enviar_correo', 'correo', destino, '', tema, 'Enviado desde ' + buzon + detalleAdjuntos);
+          await correoExtras.recordar([destino], [buzon]).catch(() => {});
           return json(res, 200, { ok: true });
         }
         const salida = transporteDe(buzon);
@@ -3665,6 +3669,7 @@ http.createServer(async (req, res) => {
           return json(res, e.codigo || 502, { error: e.message });
         }
         await registrar(u, 'enviar_correo', 'correo', destino, '', tema, 'Enviado desde ' + buzon + detalleAdjuntos);
+        await correoExtras.recordar([destino], [buzon]).catch(() => {});
         return json(res, 200, { ok: true });
       }
 

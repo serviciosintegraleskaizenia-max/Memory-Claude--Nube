@@ -100,6 +100,16 @@ function crearCorreoExtras({ client, registrar }) {
     await registrar(u, 'contactos_importar', 'empresa', '', '', '', `${nuevos} nuevos, ${actualizados} actualizados`).catch(() => {});
     return { ok: true, nuevos, actualizados, sin_correo: malos };
   }
+  // Direcciones nuevas que alguien escribe al enviar (Para, CC, CCO) quedan guardadas para sugerirlas después.
+  // No pisa nombres ni datos de los contactos que ya existen. Nunca guarda los buzones propios.
+  async function recordar(lista, propios = []) {
+    await preparar();
+    const fuera = new Set(propios.map(x => String(x || '').toLowerCase()));
+    const correos = [...new Set((lista || []).map(x => partir(x).correo))].filter(c => correoValido(c) && !fuera.has(c) && !/no-?reply|mailer-daemon|postmaster/i.test(c)).slice(0, 60);
+    let nuevos = 0;
+    for (const c of correos) nuevos += (await client.query("INSERT INTO contactos_correo (correo, origen) VALUES ($1, 'escrito') ON CONFLICT (correo) DO NOTHING", [c])).rowCount;
+    return nuevos;
+  }
   async function vaciar(u) {
     await preparar();
     const r = await client.query('DELETE FROM contactos_correo');
@@ -127,7 +137,7 @@ function crearCorreoExtras({ client, registrar }) {
       return json(res, 404, { error: 'No existe esa ruta.' });
     } catch (e) { return json(res, e.codigo || 500, { error: e.codigo ? e.message : 'No se pudo completar: ' + e.message }); }
   }
-  return { manejar, textos, contactos, importar, guardarTextos, _probar: { partir, correoValido } };
+  return { manejar, textos, contactos, importar, guardarTextos, recordar, _probar: { partir, correoValido } };
 }
 
 module.exports = { crearCorreoExtras, TEXTO_ENTREGA };
