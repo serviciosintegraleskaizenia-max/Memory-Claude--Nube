@@ -953,6 +953,10 @@ body.oscuro .k-card{background:linear-gradient(155deg,#16284a,#0f1c33)}
   #fondoModal .modal.resp-lado #mRespuesta { bottom: 0; border-radius: 0 0 0 14px; }
   #fondoModal .modal.resp-lado #mRespuesta .pie-acciones { display: none; }
   #fondoModal .modal.resp-lado.ver-datos #mRespuesta { display: none !important; }
+  /* «Editar datos» (pedido del dueño, 2 dic): la tabla de edición también tiene su barra para bajar y no se corta abajo.
+     Una tabla no respeta el alto ni la barra; como bloque sí, y sus filas siguen viéndose igual. */
+  #fondoModal #mDatos:not([hidden]) { display: block; min-height: 0; max-height: 100%; overflow-y: auto; scrollbar-gutter: stable; padding-right: 4px; }
+  #fondoModal #mDatos:not([hidden]) > tbody { display: table; width: 100%; }
 </style>
 </head>
 <body>
