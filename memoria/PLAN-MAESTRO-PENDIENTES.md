@@ -108,7 +108,7 @@ y WhatsApp **simulados**: falta probar con los reales (bloque B).
    - **Hallazgo 2 dic:** en Chatwoot → Messenger el **Facebook App ID es 1414050488462968**, OTRA app de Meta (no Zentralia WB 3276465299213121), con **API v18.0** (vieja; Meta mantiene cada versión ~2 años). Para la revisión, el video de `pages_messaging`/Human Agent tiene que mostrar la app Zentralia WB → decidir con el dueño si se pasa Messenger de Chatwoot a Zentralia WB (App ID, secreto, verify token y webhook `https://redes.kaizenia.app/bot` en el producto Messenger de Zentralia WB) y subir la versión a v22.0.
    **En Chatwoot Super Admin:** Instagram → «Unified Login», ID y clave de la app, ID de la configuración, token de
        verificación, Human Agent encendido. (Las claves las pones tú, nunca en el chat.)
-6. [ ] **Conectar el Instagram de Kaizen en Chatwoot** con el inicio unificado y probar un mensaje.
+6. [x] (2 dic: faltaban las llaves de cifrado de Chatwoot — `ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY`, `..._DETERMINISTIC_KEY`, `..._KEY_DERIVATION_SALT` — que exige el inicio unificado; se crearon con openssl dentro del servidor en `/srv/zentralia/apps/chatwoot/.env` (copia `.env.antes-cifrado`). **No borrarlas ni cambiarlas nunca.** Luego la bandeja «Instagram kaizenconsultor.ia» quedó creada en la cuenta Kaizen de Chatwoot, junto a Messenger y WhatsApp.) Falta probar un mensaje real: necesita la app publicada. **Conectar el Instagram de Kaizen en Chatwoot** con el inicio unificado y probar un mensaje.
 7. [ ] **Mensajes de más de 24 horas** para el video de Human Agent: escribirle a la página de Kaizen y a @kaizenconsultor.ia
        desde cuentas personales, y no contestarlos hasta grabar.
 8. [ ] **Crear el usuario revisor** en Oficina (solo «Demo de ventas»).
