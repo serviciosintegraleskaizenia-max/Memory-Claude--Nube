@@ -48,3 +48,14 @@ Aquí se anota TODO lo que pida el dueño sobre este panel, en orden, antes de p
 - **F15. Buscador en Inventario** (y en ventas/compras): por **número de factura, código, recibo, categoría, producto o cliente**;
   elegir qué columnas ver cuando crezca el inventario.
 - **F16. Inventario y Compras plegables** (flechita) y **por mes**, como un **libro** que entienda cualquier administrador o contador.
+- **F17. Compras**: la orden de compra está bien («por recibir» → «recibida»); al recibirla **suma a las compras** del resumen.
+- **F18. Pantalla principal «Negocio»** (como el Inicio, pero del negocio): resumen y acceso a **ventas, inventario, compras,
+  gastos, pagos y capital** en una sola pantalla.
+- **F19. Gastos separados por tipo**: **fijos/mensuales** (alquiler, servicios), **pago a proveedores**, **pago a trabajadores
+  (nómina)** y otros gastos de la empresa; todo en un solo botón/pantalla, con la nómina incluida.
+- **F20. Impuestos por país** (separado por cada país, con el valor total) y una **base de conocimiento de impuestos por país**
+  (aduana, compras, e-commerce, exportación, importación) con una **IA especial de impuestos** según el tipo de negocio.
+  Ojo (Claude): la información se carga de fuentes oficiales y se marca como **orientativa**; el contador confirma antes de declarar.
+- **F21. Panel del gerente con más funciones**: incluye el **Control** copiado de Operaciones (top 3/5, mejores del mes, tiempos),
+  y desde ahí **asignar trabajo y permisos por trabajador** con **roles listos**: redes sociales (bandeja), CRM, citas
+  (secretaria), administrativo (ventas, inventario, compras, gastos, impuestos), vendedor (solo ventas). El **gerente ve todo**.
