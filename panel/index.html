@@ -922,6 +922,21 @@ body.oscuro .k-card{background:linear-gradient(155deg,#16284a,#0f1c33)}
   #fondoModal .estado-seg button[data-estado="registrada"] { background: #ecfdf3; border-color: #16a34a; color: #15803d; font-weight: 700; }
   #fondoModal .estado-seg button[data-estado="registrada"]:hover:not(:disabled) { background: #dcfce7; }
   #fondoModal .estado-seg button[data-estado="registrada"].on { background: #16a34a; border-color: #16a34a; color: #fff; }
+  /* Opción A (decisión del dueño, 2 dic): la barra de estados y acciones va ARRIBA, debajo del título; abajo queda libre.
+     Al responder, la columna izquierda tiene dos pestañas fijas (📋 Datos / ✉️ Responder) y el correo queda fijo a la derecha. */
+  #fondoModal .modal > .modal-cabecera { order: 0; padding-bottom: 8px; }
+  #fondoModal .modal > .modal-pie { order: 1; border-top: 0; border-bottom: 1px solid var(--borde); background: #f8fafc; padding: 6px 16px; gap: 6px; }
+  #fondoModal .modal > .modal-cuerpo { order: 2; }
+  #fondoModal .modal > #mRespuesta { order: 3; }
+  #fondoModal .modal-pie .mensaje:empty { display: none; }
+  #fondoModal .pestanas-resp { display: none; gap: 4px; margin-right: auto; }
+  #fondoModal .modal.respondiendo .pestanas-resp { display: inline-flex; }
+  #fondoModal .modal.respondiendo #mTituloDatos { display: none; }
+  #fondoModal .pestanas-resp button { border: 1px solid #cbd5e1; background: #fff; color: #0f1f38; border-radius: 8px; padding: 5px 12px; font: 600 13px inherit; cursor: pointer; }
+  #fondoModal .pestanas-resp button.on { background: #1e40af; border-color: #1e40af; color: #fff; }
+  #fondoModal .modal.resp-lado #mRespuesta { bottom: 0; border-radius: 0 0 0 14px; }
+  #fondoModal .modal.resp-lado #mRespuesta .pie-acciones { display: none; }
+  #fondoModal .modal.resp-lado.ver-datos #mRespuesta { display: none !important; }
 </style>
 </head>
 <body>
@@ -1085,7 +1100,7 @@ body.oscuro .k-card{background:linear-gradient(155deg,#16284a,#0f1c33)}
       </div>
     </div>
     <div class="modal-cuerpo">
-      <div class="titulo-seccion seccion-datos"><span id="mTituloDatos">Datos registrados de la reserva</span><span id="mBotonesEdicion"></span></div>
+      <div class="titulo-seccion seccion-datos"><span class="pestanas-resp" id="mPestanas"><button type="button" data-pestana="datos">📋 Datos</button><button type="button" data-pestana="responder" class="on">✉️ Responder</button></span><span id="mTituloDatos">Datos registrados de la reserva</span><span id="mBotonesEdicion"></span></div>
       <div class="mtiles" id="mTiles"></div>
       <table class="datos" id="mDatos" hidden></table>
       <div class="titulo-seccion" style="margin-top:18px">Correo</div>
@@ -4255,7 +4270,7 @@ function mostrarRespuesta(modo) {
   if (typeof modo === 'string' || document.getElementById('mRespuesta').style.display !== 'block') ponerModoResp(typeof modo === 'string' ? modo : 'responder');
   document.getElementById('mRespuesta').style.display = 'block';
   ventanaReserva().classList.add('respondiendo');
-  acomodarRespuesta();
+  verPestana('responder');
   cargarContactosCorreo(); cargarTextosRapidos();
   const caja = document.getElementById('mTexto');
   caja.scrollIntoView({ block: 'nearest' });
@@ -4263,22 +4278,31 @@ function mostrarRespuesta(modo) {
 }
 
 // En pantallas bajas (laptops) el panel de respuesta va a la izquierda, de arriba abajo, y el correo queda a la derecha.
+// Opción A (2 dic): en cualquier pantalla ancha la respuesta ocupa la columna izquierda, debajo de las pestañas
+// 📋 Datos / ✉️ Responder, y el correo queda fijo a la derecha. En pantallas angostas (celular) va debajo, como antes.
 function acomodarRespuesta() {
   const v = ventanaReserva(), resp = document.getElementById('mRespuesta');
-  if (!v || !resp || resp.style.display !== 'block') { if (v) v.classList.remove('resp-lado'); return; }
-  const bajo = window.innerHeight <= 920 || v.getBoundingClientRect().height < 820;
-  v.classList.toggle('resp-lado', bajo);
-  if (!bajo) return;
-  const cab = v.querySelector('.modal-cabecera'), pie = v.querySelector('.modal-pie'), col = document.getElementById('mColCorreo');
-  v.style.setProperty('--resp-top', (cab ? cab.offsetHeight : 60) + 'px');
-  v.style.setProperty('--resp-bot', (pie ? pie.offsetHeight : 70) + 'px');
+  if (!v || !resp || resp.style.display !== 'block') { if (v) v.classList.remove('resp-lado', 'ver-datos'); return; }
+  const col = document.getElementById('mColCorreo'), tit = v.querySelector('.seccion-datos');
   const vr = v.getBoundingClientRect(), cr = col && col.offsetParent ? col.getBoundingClientRect() : null;
-  v.style.setProperty('--resp-ancho', cr && cr.left > vr.left + 200 ? Math.round(cr.left - vr.left - 6) + 'px' : '50%');
+  const lado = !!cr && cr.left > vr.left + 260;
+  v.classList.toggle('resp-lado', lado);
+  if (!lado) return;
+  v.style.setProperty('--resp-top', Math.round((tit ? tit.getBoundingClientRect().bottom : vr.top + 120) - vr.top + 4) + 'px');
+  v.style.setProperty('--resp-ancho', Math.round(cr.left - vr.left - 6) + 'px');
 }
+function verPestana(cual) {
+  const v = ventanaReserva(); if (!v) return;
+  v.classList.toggle('ver-datos', cual === 'datos');
+  document.querySelectorAll('#mPestanas [data-pestana]').forEach(b => b.classList.toggle('on', b.dataset.pestana === cual));
+  if (cual === 'responder') { acomodarRespuesta(); document.getElementById('mTexto').focus(); }
+}
+document.addEventListener('click', e => { const b = e.target.closest('#mPestanas [data-pestana]'); if (b) { e.preventDefault(); verPestana(b.dataset.pestana); } });
 window.addEventListener('resize', () => acomodarRespuesta());
+if (window.ResizeObserver) { const ro = new ResizeObserver(() => acomodarRespuesta()); document.addEventListener('DOMContentLoaded', () => { const v = ventanaReserva && ventanaReserva(); if (v) ro.observe(v); }); }
 
 function ocultarRespuesta() {
-  ventanaReserva().classList.remove('resp-lado');
+  ventanaReserva().classList.remove('resp-lado', 'ver-datos');
   document.getElementById('mRespuesta').style.display = 'none';
   document.getElementById('mTexto').value = '';
   limpiarAdjuntos('respuesta');
@@ -4395,7 +4419,7 @@ function ventanaReserva() {
 // Al abrir otra reserva la ventana vuelve al centro y a su tamaño normal.
 function restaurarVentana() {
   const v = ventanaReserva();
-  v.classList.remove('maximizada', 'respondiendo', 'arrastrando', 'resp-lado');
+  v.classList.remove('maximizada', 'respondiendo', 'arrastrando', 'resp-lado', 'ver-datos');
   ['position', 'left', 'top', 'width', 'height', 'margin'].forEach(k => v.style.removeProperty(k));
   document.getElementById('fondoModal').classList.remove('minimizado');
   document.getElementById('btnMinimizar').title = 'Minimizar';

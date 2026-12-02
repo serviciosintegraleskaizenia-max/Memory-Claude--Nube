@@ -73,9 +73,13 @@ const correoValido = c => /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(c);
 const texto = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
 
 function crearCorreoExtras({ client, registrar }) {
-  let listo = false;
-  async function preparar() {
-    if (listo) return;
+  // Se prepara una sola vez aunque lleguen varios pedidos juntos (antes dos pedidos a la vez cargaban las plantillas dos veces).
+  let listo = null;
+  function preparar() {
+    if (!listo) listo = prepararUnaVez().catch(e => { listo = null; throw e; });
+    return listo;
+  }
+  async function prepararUnaVez() {
     await client.query(`CREATE TABLE IF NOT EXISTS textos_rapidos (id SERIAL PRIMARY KEY, nombre TEXT NOT NULL, texto TEXT NOT NULL, orden INTEGER NOT NULL DEFAULT 0)`);
     await client.query(`CREATE TABLE IF NOT EXISTS contactos_correo (correo TEXT PRIMARY KEY, nombre TEXT NOT NULL DEFAULT '', empresa TEXT NOT NULL DEFAULT '',
       origen TEXT NOT NULL DEFAULT 'outlook', creado TIMESTAMPTZ NOT NULL DEFAULT NOW())`);
@@ -94,7 +98,8 @@ function crearCorreoExtras({ client, registrar }) {
       for (const t of MAS_PLANTILLAS) if (!ya.has(t.nombre)) await client.query('INSERT INTO textos_rapidos (nombre, texto, orden) VALUES ($1, $2, $3)', [t.nombre, t.texto, ++orden]);
       await client.query("INSERT INTO correo_extras_config (clave, valor) VALUES ('plantillas_2', '1') ON CONFLICT (clave) DO NOTHING");
     }
-    listo = true;
+    // Limpieza: plantillas repetidas exactas (mismo nombre y texto) que pudo dejar esa carrera.
+    await client.query('DELETE FROM textos_rapidos a USING textos_rapidos b WHERE a.nombre = b.nombre AND a.texto = b.texto AND a.id > b.id');
   }
 
   async function textos() {

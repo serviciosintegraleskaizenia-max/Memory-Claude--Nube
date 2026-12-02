@@ -27,12 +27,15 @@ function n8n(graph) {
   const aud = []; const x = crearCorreoExtras({ client, registrar: async (...a) => aud.push(a) });
   const u = { usuario: 'prueba' };
 
-  // Plantillas
-  let t = await x.textos();
+  // Plantillas (varios pedidos a la vez al abrir Responder: no deben cargarse dos veces)
+  let t = (await Promise.all([x.textos(), x.contactos(), x.textos()]))[0];
   ok('plantillas por defecto: entrega de documentos + 4 nuevas', t.length === 5 && t[0].nombre === '📎 Entrega de documentos' && t.some(p => p.nombre === '🧾 Pedir datos de pasajeros (PAX)'), t.map(p => p.nombre));
   await x.guardarTextos(t.filter(p => p.nombre !== '👋 Saludo'), u);
   const y = crearCorreoExtras({ client, registrar: async () => {} });
   ok('si la empresa borra una plantilla, no vuelve sola', !(await y.textos()).some(p => p.nombre === '👋 Saludo'));
+  await client.query("INSERT INTO textos_rapidos (nombre, texto, orden) SELECT nombre, texto, orden FROM textos_rapidos WHERE nombre = '✅ Reserva recibida'");
+  const z = crearCorreoExtras({ client, registrar: async () => {} });
+  ok('limpia plantillas repetidas exactas que hayan quedado', (await z.textos()).filter(p => p.nombre === '✅ Reserva recibida').length === 1);
   const r1 = await x.agregarTexto({ nombre: 'Cambio de hora', texto: 'Le informamos el cambio de hora.' }, u);
   ok('guardar lo escrito como plantilla nueva', r1.textos.some(p => p.nombre === 'Cambio de hora'));
   let e = null; try { await x.agregarTexto({ nombre: 'cambio de hora', texto: 'otro' }, u); } catch (er) { e = er; }
