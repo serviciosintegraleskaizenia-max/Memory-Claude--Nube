@@ -32,7 +32,24 @@ Lo tachado ya está hecho. El detalle de cada punto sigue más abajo (bloques A,
   chat de la web) y con Messenger/Instagram de Kaizen; cuando Meta apruebe, los canales reales aparecen solos.
 - Estimado (aproximado, se ajusta con las maquetas): fase 1 (bandeja usable) 3–4 días de trabajo; fase 2 (ficha, IA,
   plantillas de WhatsApp, avisos, celular) 2–3 días más; con pruebas e instalaciones, 1–2 semanas de calendario.
-- Antes de empezar: preguntas al dueño y maquetas para aprobar.
+- **Respuestas del dueño (2 dic):**
+  - Vive en el **panel del cliente por subdominio**; usuario y contraseña por trabajador; marca, políticas y condiciones de Zentralia.
+  - Piloto: lo elige Claude → **Kaizen** (ya tiene Messenger e Instagram en Chatwoot).
+  - Cada trabajador ve **sus conversaciones (y las sin asignar)**; el **gerente ve todas**.
+  - **Maquetas primero**, después de terminar el anuncio de prueba.
+  - Funciona **sin IA ni automatización** (chat normal de todas las redes) y con **CRM**. Toda pantalla nueva va dentro de este panel.
+  - **IA de cada empresa** = su propio cerebro: su clave de OpenRouter (consumo por cuenta) y su entrenamiento. **Apagada por defecto**;
+    la empresa la enciende, **y además el dueño puede decidir desde Oficina** (si Oficina la bloquea, la empresa no puede encenderla).
+  - **Usuario de mantenimiento del dueño** (el de Oficina, ya se crea solo en cada empresa nueva): que **si cambia su clave cambie en todas**,
+    **entrar con un clic desde Oficina** y que **los clientes no lo vean** en su lista de trabajadores.
+- **Fase 1 (pedido del dueño):** chat normal de todas las redes · ficha del cliente (CRM) al lado · respuestas rápidas · avisos de mensaje
+  nuevo **con notificación de Windows y visor de la conversación** · **búsqueda rápida por cliente** · **base de datos por cliente** que guarda
+  las conversaciones de todas las redes y los datos del cliente · **panel de control del gerente** (rendimiento de cada trabajador).
+- **Fase 2:** **calendario** para todas las cuentas (recordatorios, agendar citas, con datos del cliente) · **permisos por usuario o por panel**
+  para cada función · IA opcional (sugerencias con la clave y el entrenamiento de la empresa).
+- **Fase 3 (visión del dueño, proyecto grande, por etapas):** **panel administrativo multifunción para cualquier tipo de empresa**
+  (farmacia, ferretería, hotel, agencia de viajes, venta de software…): ventas, compras, **inventario**, capital, **gastos**, pagos mensuales,
+  **impuestos por país**, con IA que ayuda en ventas y compras. Se diseña aparte (módulos que cada empresa enciende) y se hace después de la bandeja.
 
 **Ahora, juntos (no dependen de Meta)**
 - [x] ~~1. Pasar Messenger de Chatwoot a la app Zentralia WB y subir la versión a v22.0~~ (2 dic, 3 a. m.: webhook «Page» → `https://redes.kaizenia.app/bot` con 5 campos; SDK de JavaScript con `https://redes.kaizenia.app/`; Chatwoot con App ID 3276465299213121 y v22.0; bandeja «Facebook Messenger Kaizen Consulting» borrada y creada de nuevo con la app nueva. **Prueba real de mensaje: cuando se publique la app.** Falta saber si Somos Viajes tiene bandeja de Messenger: si tiene, hay que reconectarla igual.)
