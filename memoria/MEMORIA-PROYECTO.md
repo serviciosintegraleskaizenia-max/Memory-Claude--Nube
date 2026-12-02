@@ -404,3 +404,10 @@ Cuando termine todo lo de Meta y WhatsApp, recordarle al dueño: **chat de las p
 - **Auditoría:** abre con los últimos 7 días; botones Hoy / Ayer / 7 días / 30 días; filtro «Qué se hizo»; agrupada por día con su flechita y su propia barra para bajar; textos largos cortados (se leen completos pasando el ratón). Hasta 2000 registros por búsqueda. 6/6.
 - Cuidado: ya existía una clase CSS `.emp-tabs` (lista de Empresas); la nueva de las pestañitas se llama `.emp-subtabs`.
 
+## 2 dic (madrugada) · Messenger pasó a la app Zentralia WB
+- Antes: Chatwoot (Super Admin → Settings → Messenger) usaba la app 1414050488462968 con v18.0. El dueño guardó los datos viejos en su computadora para poder volver atrás.
+- Meta (Zentralia WB): Webhooks → producto **Page** → `https://redes.kaizenia.app/bot` con el mismo Verify Token de Chatwoot; suscritos messages, messaging_postbacks, message_echoes, message_deliveries, message_reads. Inicio de sesión con Facebook → Configuración: **SDK de JavaScript = Sí**, dominio `https://redes.kaizenia.app/` (los URI de redirección de Oficina e Instagram siguen). Dominios de la app: `kaizenia.app` (cubre redes.). La URL del sitio sigue `https://kaizenia.app/` (el dueño la cambió por error y la devolvió).
+- Chatwoot: App ID 3276465299213121, App Secret de Zentralia WB, **v22.0**; Verify Token igual; Human agent en False hasta que Meta lo apruebe.
+- La bandeja de Messenger de Kaizen (sin bot, agente Christian, «Create new conversations», sin bienvenida) se borró y se creó de nuevo con la app nueva (no había botón «Reautorizar»).
+- Con la app sin publicar, Meta no entrega mensajes reales (ni de administradores): la prueba de un mensaje real queda para cuando se publique.
+

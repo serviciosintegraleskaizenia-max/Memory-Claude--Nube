@@ -23,7 +23,7 @@ Lo tachado ya está hecho. El detalle de cada punto sigue más abajo (bloques A,
 - ~~Bandeja «Instagram kaizenconsultor.ia» creada en Chatwoot~~
 
 **Ahora, juntos (no dependen de Meta)**
-- [ ] 1. Pasar Messenger de Chatwoot a la app Zentralia WB (hoy usa la app 1414050488462968) y subir la versión a v22.0
+- [x] ~~1. Pasar Messenger de Chatwoot a la app Zentralia WB y subir la versión a v22.0~~ (2 dic, 3 a. m.: webhook «Page» → `https://redes.kaizenia.app/bot` con 5 campos; SDK de JavaScript con `https://redes.kaizenia.app/`; Chatwoot con App ID 3276465299213121 y v22.0; bandeja «Facebook Messenger Kaizen Consulting» borrada y creada de nuevo con la app nueva. **Prueba real de mensaje: cuando se publique la app.** Falta saber si Somos Viajes tiene bandeja de Messenger: si tiene, hay que reconectarla igual.)
 - [ ] 2. Crear el usuario revisor en Oficina (solo «Demo de ventas»)
 - [ ] 3. Revisar los accesos de socio de los clientes (Oficina → Continuar con Facebook, mirar la lista, no guardar)
 - [ ] 4. Anuncios: crear un anuncio en pausa con «publicación existente» para resolver el error de «creatividad»
