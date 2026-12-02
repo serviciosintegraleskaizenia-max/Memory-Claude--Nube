@@ -33,6 +33,14 @@ const RESERVADOS = new Set(['admin', 'www', 'api', 'app', 'mail', 'correo', 'cen
   'consola', 'oficina', 'hq', 'soporte', 'ayuda', 'pagos', 'pago', 'cotizar', 'tienda', 'blog', 'status', 'estado', 'docs', 'login', 'cuenta', 'clientes', 'ventas']);
 const SLUG = /^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/;
 
+// Lo que el socio puede elegir para cada acceso de la demo, y cuánto dura (pedido del dueño, 2 dic).
+const MODULOS_DEMO = [
+  { clave: 'correo', nombre: 'Panel de correo (reservas)' },
+  { clave: 'operaciones', nombre: 'Operaciones' },
+  { clave: 'crm', nombre: 'CRM' },
+  { clave: 'redes', nombre: 'Redes sociales' }
+];
+const DIAS_DEMO = [1, 2, 7, 14];
 function claveAleatoria(n = 10) {
   // Sin letras que se confunden (0/O, 1/l/I).
   const letras = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -1313,10 +1321,34 @@ module.exports = function crearCentral({ client, config, registrar, CARPETA }) {
 
   // ---------- Rutas ----------
 
+  // ---------- Accesos de la demo (2 dic): el socio los crea para sus clientes y elige qué ven ----------
+  // Las claves de permisos de cada parte del panel demo. Lo que no se elige queda apagado para ese acceso.
+  const PERMISOS_CORREO = ['ver_reservas', 'cambiar_estado', 'responder_correo', 'enviar_correo', 'editar_reservas', 'recibir_reservas', 'editar_ia', 'usar_chat',
+    'ver_correo_completo', 'mostrar_imagenes', 'descargar_adjuntos', 'guardar_copia', 'supervisar', 'ver_control', 'ver_todas_empresas', 'exportar_datos'];
+  const PERMISOS_OPERACIONES = ['ver_operaciones', 'ver_reservas_op', 'ver_vuelos', 'asignar_servicios', 'imprimir_operativo', 'ver_choferes_vivo', 'crear_reservas', 'ver_precios', 'ver_reportes_op'];
+  const PERMISOS_CRM = ['ver_crm'];
+  function permisosAccesoDemo(enPanel) {
+    const p = {};
+    for (const k of PERMISOS_CORREO) p[k] = enPanel.includes('correo');
+    for (const k of PERMISOS_OPERACIONES) p[k] = enPanel.includes('operaciones');
+    for (const k of PERMISOS_CRM) p[k] = enPanel.includes('crm');
+    p.administrar_usuarios = false; p.ver_auditoria = false;
+    return p;
+  }
+  async function columnasAccesoDemo(db) {
+    await db.query("ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS creado_por TEXT NOT NULL DEFAULT '', ADD COLUMN IF NOT EXISTS modulos JSONB");
+  }
+  // Grupo para la entrada a la Oficina de un acceso con Redes sociales: uno sin permisos (lo que vale es lo del usuario).
+  async function grupoMinimo() {
+    await client.query("INSERT INTO grupos (nombre, permisos, protegido) VALUES ('Visitante demo', '{}', TRUE) ON CONFLICT (nombre) DO NOTHING");
+    return 'Visitante demo';
+  }
+
   async function manejar(req, res, url, u, { json, leerCuerpo, permisos = {} }) {
     if (!activo) return json(res, 404, { error: 'Este panel no es el central.' });
     // Solo la empresa demo: quien tenga el permiso "oficina_demo" puede crearla y verla. Lo demás es del programador.
-    const demoPermitida = Boolean(permisos.oficina_demo) && ((url === '/api/central/demo' && req.method === 'GET') || (url === '/api/central/demo/crear' && req.method === 'POST'));
+    const demoPermitida = Boolean(permisos.oficina_demo) && ((url === '/api/central/demo' && req.method === 'GET') || (url === '/api/central/demo/crear' && req.method === 'POST')
+      || (url === '/api/central/demo/acceso' && req.method === 'POST'));
     if (u.grupo !== 'Programador' && !demoPermitida) return json(res, 403, { error: 'Solo el programador puede usar Empresas.' });
     // Acciones delicadas: se vuelve a pedir la contraseña del programador.
     const confirmar = async clave => {
@@ -1647,9 +1679,13 @@ module.exports = function crearCentral({ client, config, registrar, CARPETA }) {
       if (url === '/api/central/demo' && req.method === 'GET') {
         const e = await demo();
         if (!e) return json(res, 200, { existe: false });
-        const accesos = await conEmpresa(e, async db => (await db.query(
-          "SELECT id, usuario, nombre, grupo, vence, nota, activo FROM usuarios WHERE vence IS NOT NULL ORDER BY vence DESC LIMIT 50")).rows).catch(() => []);
-        return json(res, 200, { existe: true, url: urlDe(e), vivo: await responde(e), accesos });
+        const esProg = u.grupo === 'Programador';
+        const accesos = await conEmpresa(e, async db => {
+          await columnasAccesoDemo(db);
+          return (await db.query(`SELECT id, usuario, nombre, grupo, vence, nota, activo, creado_por, modulos FROM usuarios WHERE vence IS NOT NULL
+            ${esProg ? '' : 'AND creado_por = $1'} ORDER BY vence DESC LIMIT 100`, esProg ? [] : [u.usuario])).rows;
+        }).catch(() => []);
+        return json(res, 200, { existe: true, url: urlDe(e), vivo: await responde(e), accesos, modulos: MODULOS_DEMO, dias: DIAS_DEMO });
       }
       if (url === '/api/central/demo/crear' && req.method === 'POST') {
         if (await demo()) return json(res, 400, { error: 'La demo ya existe.' });
@@ -1667,28 +1703,73 @@ module.exports = function crearCentral({ client, config, registrar, CARPETA }) {
         const e = await demo();
         if (!e) return json(res, 400, { error: 'Primero crea la demo.' });
         const f = await leerCuerpo(req);
+        const esProg = u.grupo === 'Programador';
+        // Quien no es programador (el socio) solo toca los accesos que él creó.
+        const suyo = async (db, id) => {
+          await columnasAccesoDemo(db);
+          const fila = (await db.query('SELECT usuario, creado_por FROM usuarios WHERE id = $1 AND vence IS NOT NULL', [Number(id)])).rows[0];
+          if (!fila) throw Object.assign(new Error('Ese acceso no existe.'), { codigo: 404 });
+          if (!esProg && fila.creado_por !== u.usuario) throw Object.assign(new Error('Ese acceso no lo creaste tú.'), { codigo: 403 });
+          return fila;
+        };
         if (f.borrar) {
-          await conEmpresa(e, db => db.query('DELETE FROM usuarios WHERE id = $1 AND vence IS NOT NULL', [Number(f.borrar)]));
-          await registrar(u, 'borrar_acceso_demo', 'usuario', String(f.borrar), '', '', '');
+          const fila = await conEmpresa(e, async db => { const x = await suyo(db, f.borrar); await db.query('DELETE FROM usuarios WHERE id = $1', [Number(f.borrar)]); return x; });
+          // Si tenía Redes sociales, también se borra su entrada a la Oficina (solo de la demo).
+          await client.query('DELETE FROM usuarios WHERE usuario = $1 AND vence IS NOT NULL AND oficina_empresas = $2::jsonb', [fila.usuario, JSON.stringify([e.id])]).catch(() => {});
+          await registrar(u, 'borrar_acceso_demo', 'usuario', fila.usuario, '', '', '');
+          return json(res, 200, { ok: true });
+        }
+        if (f.alargar) {
+          const dias = DIAS_DEMO.includes(Number(f.dias)) ? Number(f.dias) : 2;
+          const fila = await conEmpresa(e, async db => {
+            const x = await suyo(db, f.alargar);
+            await db.query('UPDATE usuarios SET vence = NOW() + make_interval(days => $2), activo = TRUE WHERE id = $1', [Number(f.alargar), dias]);
+            return x;
+          });
+          await client.query('UPDATE usuarios SET vence = NOW() + make_interval(days => $2), activo = TRUE WHERE usuario = $1 AND vence IS NOT NULL AND oficina_empresas = $3::jsonb',
+            [fila.usuario, dias, JSON.stringify([e.id])]).catch(() => {});
+          await registrar(u, 'alargar_acceso_demo', 'usuario', fila.usuario, '', dias + ' días', '');
           return json(res, 200, { ok: true });
         }
         const para = texto(f.nombre, 100);
         if (!para) return json(res, 400, { error: 'Escribe para quién es el acceso (ej.: Viajes del Mar - Pedro).' });
-        const horas = Math.min(24 * 14, Math.max(1, Number(f.horas) || 48));
+        // Días: 1, 2, 7 o 14 (el socio elige). El programador puede seguir mandando horas.
+        const horas = DIAS_DEMO.includes(Number(f.dias)) ? Number(f.dias) * 24 : esProg ? Math.min(24 * 14, Math.max(1, Number(f.horas) || 48)) : 48;
+        // Qué ve: correo, operaciones, CRM y/o redes sociales. Sin elegir nada = correo (como antes).
+        const mods = [...new Set((Array.isArray(f.modulos) ? f.modulos : []).map(String))].filter(k => MODULOS_DEMO.some(m => m.clave === k));
+        const elegidos = mods.length ? mods : ['correo'];
+        const enPanel = elegidos.filter(k => k !== 'redes');
         const grupo = f.rol === 'asesora' ? 'Visitante asesora' : 'Visitante gerencia';
         const clave = claveAleatoria(10);
         const acceso = await conEmpresa(e, async db => {
+          await columnasAccesoDemo(db);
+          // Lo elegido se enciende en la demo (es solo de ejemplo): Operaciones visible y servicio CRM.
+          if (elegidos.includes('operaciones')) await db.query("INSERT INTO op_config (clave, valor) VALUES ('publico', 'true') ON CONFLICT (clave) DO UPDATE SET valor = 'true'").catch(() => {});
+          if (elegidos.includes('crm')) await db.query(`UPDATE cuenta SET modulos = COALESCE(modulos, '{}'::jsonb) || '{"crm": true}'::jsonb WHERE id = 1`).catch(() => {});
+          const permisos = permisosAccesoDemo(enPanel);
           for (let i = 0; i < 5; i++) {
             const usuario = 'demo' + crypto.randomInt(1000, 9999);
-            const r = await db.query(`INSERT INTO usuarios (usuario, nombre, grupo, empresa, password_hash, activo, debe_cambiar, permisos, vence, nota)
-              VALUES ($1, $2, $3, 'todas', $4, TRUE, FALSE, '{}', NOW() + make_interval(hours => $5), $6)
-              ON CONFLICT (usuario) DO NOTHING RETURNING usuario, vence`, [usuario, para, grupo, bcrypt.hashSync(clave, 10), horas, texto(f.nota, 200)]);
+            // El mismo nombre de usuario tampoco puede existir en la Oficina (por si lleva Redes sociales).
+            if (elegidos.includes('redes') && (await client.query('SELECT 1 FROM usuarios WHERE usuario = $1', [usuario])).rowCount) continue;
+            const r = await db.query(`INSERT INTO usuarios (usuario, nombre, grupo, empresa, password_hash, activo, debe_cambiar, permisos, vence, nota, creado_por, modulos)
+              VALUES ($1, $2, $3, 'todas', $4, $8, FALSE, $7, NOW() + make_interval(hours => $5), $6, $9, $10)
+              ON CONFLICT (usuario) DO NOTHING RETURNING usuario, vence`,
+              [usuario, para, grupo, bcrypt.hashSync(clave, 10), horas, texto(f.nota, 200), JSON.stringify(permisos), enPanel.length > 0, u.usuario, JSON.stringify(elegidos)]);
             if (r.rows[0]) return r.rows[0];
           }
           throw new Error('No se pudo crear el usuario. Intenta otra vez.');
         });
-        await registrar(u, 'crear_acceso_demo', 'usuario', acceso.usuario, '', String(horas) + ' h', para);
-        return json(res, 200, { ok: true, url: urlDe(e), usuario: acceso.usuario, clave, vence: acceso.vence });
+        // Redes sociales de la demo: entrada a la Oficina con la misma clave, que solo ve la empresa demo y solo Redes sociales.
+        let oficina = null;
+        if (elegidos.includes('redes')) {
+          await client.query(`INSERT INTO usuarios (usuario, nombre, grupo, empresa, password_hash, activo, debe_cambiar, permisos, vence, oficina_empresas)
+            VALUES ($1, $2, $3, 'todas', $4, TRUE, FALSE, $5, $6, $7)`,
+            [acceso.usuario, para, await grupoMinimo(), bcrypt.hashSync(clave, 10), JSON.stringify({ ver_oficina: true, oficina_redes: true }), acceso.vence, JSON.stringify([e.id])]);
+          const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+          oficina = host ? (/^(localhost|127\.)/.test(host) ? 'http://' : 'https://') + host + '/oficina' : '';
+        }
+        await registrar(u, 'crear_acceso_demo', 'usuario', acceso.usuario, '', Math.round(horas / 24 * 10) / 10 + ' días · ' + elegidos.join(', '), para);
+        return json(res, 200, { ok: true, url: enPanel.length ? urlDe(e) : '', oficina, usuario: acceso.usuario, clave, vence: acceso.vence, modulos: elegidos });
       }
 
       return json(res, 404, { error: 'No encontrado' });

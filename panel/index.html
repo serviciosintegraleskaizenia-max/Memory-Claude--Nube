@@ -1575,6 +1575,11 @@ function mostrarApp(s) {
   btnOp.textContent = op.puedeVer ? '🚐 Operaciones' : '🚧 Operaciones';
   btnOp.dataset.abierto = op.puedeVer ? '1' : '';
   document.getElementById('btnCrm').style.display = (s.crm || {}).puedeVer ? 'inline-block' : 'none';
+  // Accesos de la demo sin el panel de correo (2 dic): entran directo a lo que sí tienen (Operaciones o CRM).
+  if (s.grupo !== 'Programador' && !puede('ver_reservas')) {
+    if (op.puedeVer && puede('ver_operaciones')) { location.replace('/operaciones'); return; }
+    if ((s.crm || {}).puedeVer) { location.replace('/crm'); return; }
+  }
   document.getElementById('btnAsistente').style.display = puede('probar_asistente') && s.asistente ? 'inline-block' : 'none';
   document.getElementById('filtroAsesor').style.display = puede('supervisar') ? 'inline-block' : 'none';
   document.getElementById('btnHerramientas').style.display =

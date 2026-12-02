@@ -3944,19 +3944,75 @@ document.addEventListener('keydown', e => {
 // Para el socio: la sección Empresas solo muestra crear y ver la empresa demo.
 let DEMO_S = null;
 async function cargarDemoSocio() { const r = await api('/api/central/demo'); DEMO_S = r.ok ? r.data : { existe: false }; }
+// Demo para el socio (2 dic): crea accesos para sus clientes, elige qué ven y cuántos días; ve, alarga y borra solo los suyos.
+let DEMO_NUEVO = null;
 function vDemoSocio() {
   if (!DEMO_S) { cargarDemoSocio().then(() => { if (vista === 'empresas') pintar(); }); return cabecera('🏗️ Empresas y demo', 'Solo la empresa demo') + '<div class="caja"><div class="vacio">Cargando…</div></div>'; }
-  const cuerpo = DEMO_S.existe
-    ? `<div class="caja"><h2>🧪 Tu demo</h2><p class="sub">Accesos de 48 horas. Puedes ver la demo y compartir su enlace.</p><p><a href="${esc(DEMO_S.url || '#')}" target="_blank">${esc(DEMO_S.url || '')}</a> ${DEMO_S.vivo ? '<span class="chip ok">● En línea</span>' : '<span class="chip">● Sin respuesta</span>'}</p></div>`
-    : '<div class="caja"><h2>🧪 Crear empresa demo</h2><p class="sub">Crea una demo de ventas con accesos de 48 horas. No puedes crear empresas nuevas.</p><button class="bt-ent p" id="btnCrearDemoS">Crear demo</button></div>';
-  return cabecera('🏗️ Empresas y demo', 'Solo la empresa demo') + cuerpo;
+  if (!DEMO_S.existe) return cabecera('🏗️ Empresas y demo', 'Solo la empresa demo') + '<div class="caja"><h2>🧪 Crear empresa demo</h2><p class="sub">Crea la demo de ventas. No puedes crear empresas nuevas.</p><button class="bt-ent p" id="btnCrearDemoS">Crear demo</button></div>';
+  const mods = DEMO_S.modulos || [], dias = DEMO_S.dias || [1, 2, 7, 14];
+  const nombreMod = k => (mods.find(m => m.clave === k) || {}).nombre || k;
+  const ahora = Date.now();
+  const filas = (DEMO_S.accesos || []).map(a => {
+    const vence = a.vence ? new Date(a.vence) : null, vivo = a.activo !== false && vence && vence.getTime() > ahora;
+    const ve = Array.isArray(a.modulos) && a.modulos.length ? a.modulos.map(nombreMod).join(', ') : 'Panel de correo';
+    return `<tr><td><b>${esc(a.nombre)}</b><br><small class="sub">${esc(a.usuario)}${YO && YO.grupo === 'Programador' && a.creado_por ? ' · creado por ' + esc(a.creado_por) : ''}</small></td><td>${esc(ve)}</td>
+      <td>${vivo ? '<span class="chip ok">Activo</span>' : '<span class="chip">Vencido</span>'}<br><small class="sub">${vence ? 'hasta ' + vence.toLocaleString('es-DO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}</small></td>
+      <td style="white-space:nowrap"><select data-dm-dias="${a.id}">${dias.map(d => `<option value="${d}">${d} día${d > 1 ? 's' : ''}</option>`).join('')}</select> <button class="btn-sec" data-dm-alargar="${a.id}">Alargar</button> <button class="btn-sec" data-dm-borrar="${a.id}" style="color:var(--rojo)">Borrar</button></td></tr>`;
+  }).join('');
+  const nuevo = DEMO_NUEVO ? `<div class="caja" style="border:2px solid var(--verde)"><h2>✅ Acceso creado para ${esc(DEMO_NUEVO.para)}</h2>
+      <p class="sub">Copia estos datos ahora: <b>la contraseña no se vuelve a mostrar</b>.</p><pre id="dmDatos" style="white-space:pre-wrap;background:var(--fondo2,#f1f5f9);padding:12px;border-radius:10px">${esc(DEMO_NUEVO.texto)}</pre>
+      <div class="acciones"><button class="btn" id="dmCopiar">📋 Copiar</button><a class="btn-sec" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(DEMO_NUEVO.texto)}">💬 Enviar por WhatsApp</a><button class="btn-sec" id="dmCerrarNuevo">Listo</button></div></div>` : '';
+  return cabecera('🏗️ Empresas y demo', 'Solo la empresa demo: accesos para tus clientes') + nuevo + `
+    <div class="caja"><h2>🧪 La demo</h2><p><a href="${esc(DEMO_S.url || '#')}" target="_blank">${esc(DEMO_S.url || '')}</a> ${DEMO_S.vivo ? '<span class="chip ok">● En línea</span>' : '<span class="chip">● Sin respuesta</span>'}</p>
+      <p class="sub">Los datos de la demo son de ejemplo y vuelven a empezar cada madrugada.</p></div>
+    <div class="caja"><h2>➕ Dar acceso a un cliente</h2>
+      <div class="fila2">${campo('dmPara', 'Para quién', '<input id="dmPara" maxlength="100" placeholder="Ej.: Viajes del Mar - Pedro">')}
+        ${campo('dmDias', 'Cuántos días', `<select id="dmDias">${dias.map(d => `<option value="${d}" ${d === 2 ? 'selected' : ''}>${d} día${d > 1 ? 's' : ''}</option>`).join('')}</select>`)}</div>
+      <p style="margin:10px 0 4px"><b>Qué puede ver</b></p>
+      <div style="display:flex;gap:16px;flex-wrap:wrap">${mods.map(m => `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" class="dmMod" value="${esc(m.clave)}" ${m.clave === 'correo' ? 'checked' : ''}> ${esc(m.nombre)}</label>`).join('')}</div>
+      <div style="margin-top:12px">${campo('dmNota', 'Nota (opcional, solo la ves tú)', '<input id="dmNota" maxlength="200" placeholder="Ej.: lo conocí en la feria">')}</div>
+      <div class="acciones"><button class="btn" id="dmCrear">Crear acceso</button></div>
+      <p class="sub">La contraseña la crea el sistema. Al vencer, el acceso se apaga solo. «Redes sociales» entra por la Oficina y solo ve la empresa demo.</p></div>
+    <div class="caja"><h2>👥 ${YO && YO.grupo === 'Programador' ? 'Todos los accesos' : 'Tus accesos'}</h2>
+      ${filas ? `<table class="tabla"><thead><tr><th>Cliente</th><th>Qué ve</th><th>Estado</th><th></th></tr></thead><tbody>${filas}</tbody></table>` : '<div class="vacio">Todavía no has creado accesos.</div>'}</div>`;
 }
 document.addEventListener('click', async e => {
-  if (!e.target || e.target.id !== 'btnCrearDemoS') return;
-  const r = await api('/api/central/demo/crear', {});
-  if (!r.ok) return aviso(r.data.error || 'No se pudo crear la demo.');
-  DEMO_S = null;
-  pintar();
+  const t = e.target; if (!t || !t.closest) return;
+  if (t.id === 'btnCrearDemoS') {
+    const r = await api('/api/central/demo/crear', {});
+    if (!r.ok) return aviso(r.data.error || 'No se pudo crear la demo.');
+    DEMO_S = null; return pintar();
+  }
+  if (t.id === 'dmCrear') {
+    const para = document.getElementById('dmPara').value.trim();
+    const modulos = [...document.querySelectorAll('.dmMod:checked')].map(x => x.value);
+    if (!para) return aviso('Escribe para quién es el acceso.');
+    if (!modulos.length) return aviso('Elige al menos una cosa que pueda ver.');
+    t.disabled = true;
+    const r = await api('/api/central/demo/acceso', { nombre: para, dias: Number(document.getElementById('dmDias').value), modulos, nota: document.getElementById('dmNota').value });
+    t.disabled = false;
+    if (!r.ok) return aviso(r.data.error || 'No se pudo crear el acceso.');
+    const d = r.data, hasta = new Date(d.vence).toLocaleString('es-DO', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+    DEMO_NUEVO = { para, texto: [`Hola ${para}, este es tu acceso a la demo de Zentralia:`, d.url ? `Panel: ${d.url}` : '', d.oficina ? `Redes sociales: ${d.oficina}` : '',
+      `Usuario: ${d.usuario}`, `Contraseña: ${d.clave}`, `Válido hasta: ${hasta}`].filter(Boolean).join('\n') };
+    DEMO_S = null; await cargarDemoSocio(); return pintar();
+  }
+  if (t.id === 'dmCopiar') { try { await navigator.clipboard.writeText(DEMO_NUEVO.texto); aviso('Copiado.'); } catch (er) { aviso('No se pudo copiar: selecciónalo y cópialo a mano.'); } return; }
+  if (t.id === 'dmCerrarNuevo') { DEMO_NUEVO = null; return pintar(); }
+  const al = t.closest('[data-dm-alargar]');
+  if (al) {
+    const id = al.dataset.dmAlargar, dias = Number((document.querySelector(`[data-dm-dias="${id}"]`) || {}).value || 2);
+    const r = await api('/api/central/demo/acceso', { alargar: Number(id), dias });
+    if (!r.ok) return aviso(r.data.error || 'No se pudo alargar.');
+    aviso(`Alargado: ${dias} día${dias > 1 ? 's' : ''} desde ahora.`); DEMO_S = null; await cargarDemoSocio(); return pintar();
+  }
+  const bo = t.closest('[data-dm-borrar]');
+  if (bo) {
+    if (!confirm('¿Borrar este acceso? La persona ya no podrá entrar.')) return;
+    const r = await api('/api/central/demo/acceso', { borrar: Number(bo.dataset.dmBorrar) });
+    if (!r.ok) return aviso(r.data.error || 'No se pudo borrar.');
+    DEMO_S = null; await cargarDemoSocio(); return pintar();
+  }
 });
 function vEmpresas() { if (YO && YO.grupo !== 'Programador') return vDemoSocio(); return cabecera('🏗️ Empresas y demo', 'Crear empresas, módulos, cobro y recordatorio, anuncios, pausa y demo de ventas') + `<iframe class="marco" src="/?incrustado=empresas" title="Empresas"></iframe>`; }
 function vHerramientas() { return cabecera('🛠️ Herramientas', 'Usuarios, grupos, auditoría, bloqueos y estado del sistema del central') + `<iframe class="marco" src="/?incrustado=herramientas" title="Herramientas"></iframe>`; }
