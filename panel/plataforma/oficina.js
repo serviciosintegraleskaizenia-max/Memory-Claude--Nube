@@ -819,23 +819,60 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
   async function siguienteNumero(clave, tipo = 'cliente') {
     return Number((await client.query('SELECT COALESCE(MAX(numero), 0) + 1 AS n FROM oficina_recibos WHERE administracion = $1 AND tipo = $2', [clave, tipo === 'socio' ? 'socio' : 'cliente'])).rows[0].n);
   }
+  // Totales del mes (por moneda) y serie de 6 meses, con los pagos, gastos y empresas que se le pasan.
+  // Se usa para todo el servidor (programador) y para lo que ve cada socio (solo sus administraciones).
+  function calcularTotales({ pagos, gastos, empresas }, mes, hoy) {
+    const t = { cobrado: {}, porCobrar: {}, vencido: {}, gastos: {}, gastosFijos: {}, ia: {}, ingresoFijo: {} };
+    for (const p of pagos) {
+      // Con abonos: cada abono cuenta como cobrado en su mes y por cobrar queda solo lo que resta.
+      if ((p.abonos || []).length) { for (const a of p.abonos) if (a.fecha.slice(0, 7) === mes) sumar(t.cobrado, p.moneda, a.monto); }
+      else if (p.pagado_el && p.pagado_el.slice(0, 7) === mes) sumar(t.cobrado, p.moneda, p.monto);
+      if (!p.pagado_el && p.vence.slice(0, 7) <= mes) sumar(t.porCobrar, p.moneda, p.resta);
+      if (!p.pagado_el && p.vence < hoy) sumar(t.vencido, p.moneda, p.resta);
+    }
+    for (const g of gastos) {
+      sumar(t.gastos, g.moneda, gastoDelMes(g, mes));
+      if (g.activo && g.frecuencia === 'mensual') sumar(t.gastosFijos, g.moneda, g.monto);
+      if (g.activo && g.frecuencia === 'anual') sumar(t.gastosFijos, g.moneda, Math.round(g.monto / 12 * 100) / 100);
+    }
+    for (const e of empresas) { const x = e.ia || {}; if (x.delMes && !x.repetida) { sumar(t.ia, 'US$', x.delMes); sumar(t.gastos, 'US$', x.delMes); } }
+    for (const e of empresas) {
+      const p = e.pago || {};
+      if (!e.es_demo && p.activo && e.estado !== 'apagada') sumar(t.ingresoFijo, moneda(p.moneda), monto(p.monto));
+    }
+    // Seis meses: lo cobrado y lo gastado (la IA solo se conoce desde que se mide).
+    const serie = [];
+    for (let i = 5; i >= 0; i--) {
+      const m = mesMas(mes, -i);
+      const s = { mes: m, cobrado: 0, gastos: 0 };
+      for (const p of pagos) if (p.pagado_el && p.pagado_el.slice(0, 7) === m && p.moneda === 'US$') s.cobrado += p.monto;
+      for (const g of gastos) if (g.moneda === 'US$') s.gastos += gastoDelMes(g, m);
+      if (m === mes) s.gastos += t.ia['US$'] || 0;
+      s.cobrado = Math.round(s.cobrado * 100) / 100; s.gastos = Math.round(s.gastos * 100) / 100;
+      serie.push(s);
+    }
+    return { totales: t, serie };
+  }
   // Quita de los datos todo lo que no es de las administraciones que puede ver el usuario.
+  // Los totales y el gráfico se calculan de nuevo SOLO con lo suyo (antes salían en cero para el socio).
   function recortar(d, permitidas) {
     const ok = new Set(permitidas);
     const empresasOk = new Set(d.empresas.filter(e => ok.has(e.administracion || 'kaizen')).map(e => e.id));
-    const vacio = { cobrado: {}, porCobrar: {}, vencido: {}, gastos: {}, gastosFijos: {}, ia: {}, ingresoFijo: {} };
+    const empresas = d.empresas.filter(e => empresasOk.has(e.id));
+    const pagos = d.pagos.filter(p => empresasOk.has(p.empresa_id));
+    const gastos = d.gastos.filter(g => ok.has(g.administracion || 'kaizen'));
     return {
       ...d, permitidas,
-      empresas: d.empresas.filter(e => empresasOk.has(e.id)),
+      empresas,
       administraciones: (d.administraciones || []).filter(a => ok.has(a.clave)),
-      pagos: d.pagos.filter(p => empresasOk.has(p.empresa_id)),
-      gastos: d.gastos.filter(g => ok.has(g.administracion || 'kaizen')),
+      pagos,
+      gastos,
       recibos: (d.recibos || []).filter(r => ok.has(r.administracion)),
       eventos: (d.eventos || []).filter(ev => ev.empresa_id ? empresasOk.has(ev.empresa_id) : ok.has(ev.administracion || 'kaizen')),
       enlaces: (d.enlaces || []).filter(x => ok.has(x.administracion || 'kaizen')),
       automatizaciones: (d.automatizaciones || []).filter(x => ok.has(x.administracion || 'kaizen')),
       resumen: Object.fromEntries(Object.entries(d.resumen || {}).filter(([c]) => ok.has(c))),
-      totales: vacio, serie: []
+      ...calcularTotales({ pagos, gastos, empresas }, d.mes, d.hoy)
     };
   }
 
@@ -889,37 +926,6 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
       FROM oficina_recibos r LEFT JOIN empresas e ON e.id = r.empresa_id ORDER BY r.creado DESC LIMIT 400`)).rows;
     const automatizaciones = (await client.query("SELECT * FROM oficina_automatizaciones ORDER BY (estado = 'pausado'), orden, lower(nombre)")).rows;
 
-    // Totales del mes elegido, por moneda.
-    const t = { cobrado: {}, porCobrar: {}, vencido: {}, gastos: {}, gastosFijos: {}, ia: {}, ingresoFijo: {} };
-    for (const p of pagos) {
-      // Con abonos: cada abono cuenta como cobrado en su mes y por cobrar queda solo lo que resta.
-      if (p.abonos.length) { for (const a of p.abonos) if (a.fecha.slice(0, 7) === mes) sumar(t.cobrado, p.moneda, a.monto); }
-      else if (p.pagado_el && p.pagado_el.slice(0, 7) === mes) sumar(t.cobrado, p.moneda, p.monto);
-      if (!p.pagado_el && p.vence.slice(0, 7) <= mes) sumar(t.porCobrar, p.moneda, p.resta);
-      if (!p.pagado_el && p.vence < hoy) sumar(t.vencido, p.moneda, p.resta);
-    }
-    for (const g of gastos) {
-      sumar(t.gastos, g.moneda, gastoDelMes(g, mes));
-      if (g.activo && g.frecuencia === 'mensual') sumar(t.gastosFijos, g.moneda, g.monto);
-      if (g.activo && g.frecuencia === 'anual') sumar(t.gastosFijos, g.moneda, Math.round(g.monto / 12 * 100) / 100);
-    }
-    for (const [, x] of ia) if (x.delMes && !x.repetida) { sumar(t.ia, 'US$', x.delMes); sumar(t.gastos, 'US$', x.delMes); }
-    for (const e of empresas) {
-      const p = e.pagoCentral || {};
-      if (!e.es_demo && p.activo && e.estado !== 'apagada') sumar(t.ingresoFijo, moneda(p.moneda), monto(p.monto));
-    }
-    // Seis meses: lo cobrado y lo gastado (la IA solo se conoce desde que se mide).
-    const serie = [];
-    for (let i = 5; i >= 0; i--) {
-      const m = mesMas(mes, -i);
-      const s = { mes: m, cobrado: 0, gastos: 0 };
-      for (const p of pagos) if (p.pagado_el && p.pagado_el.slice(0, 7) === m && p.moneda === 'US$') s.cobrado += p.monto;
-      for (const g of gastos) if (g.moneda === 'US$') s.gastos += gastoDelMes(g, m);
-      if (m === mes) s.gastos += t.ia['US$'] || 0;
-      s.cobrado = Math.round(s.cobrado * 100) / 100; s.gastos = Math.round(s.gastos * 100) / 100;
-      serie.push(s);
-    }
-
     return {
       hoy, mes, nombreMes: nombreMes(mes), categorias: CATEGORIAS, frecuencias: FRECUENCIAS, tiposEvento: TIPOS_EVENTO, personas,
       empresas: empresas.map(d => {
@@ -933,7 +939,7 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
           ia: ia.get(d.id) || { tiene: false }
         };
       }),
-      pagos, gastos, eventos, enlaces, automatizaciones, administraciones, recibos, resumen: await resumenDe(mes), totales: t, serie
+      pagos, gastos, eventos, enlaces, automatizaciones, administraciones, recibos, resumen: await resumenDe(mes)
     };
   }
 
@@ -1263,6 +1269,8 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
         if (Array.isArray(x.paneles)) x.paneles = x.paneles.filter(pn => visibles.has(Number(pn.empresa_id)));
         if (Array.isArray(x.documentos)) x.documentos = x.documentos.filter(d => deSuyas(d.empresa_id));
         if (Array.isArray(x.alarmas)) x.alarmas = x.alarmas.filter(a => deSuyas(a.empresa_id));
+        // Inicio: los totales y el gráfico, con los cobros de SUS empresas y los gastos de su administración.
+        if (x.totales && Array.isArray(x.pagos) && Array.isArray(x.gastos) && Array.isArray(x.empresas) && x.mes) Object.assign(x, calcularTotales({ pagos: x.pagos, gastos: x.gastos, empresas: x.empresas }, x.mes, x.hoy));
       }
       return x;
     };
@@ -1346,7 +1354,7 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
         // "Actualizar ahora": se vuelve a preguntar a OpenRouter sin esperar.
         if (p.get('fresco') === '1') cacheClaves.clear();
         let d = await datos(mes);
-        d = u.grupo === 'Programador' ? { ...d, permitidas: ADMINISTRACIONES.slice() } : recortar(d, adminsDe(permisos));
+        d = u.grupo === 'Programador' ? { ...d, permitidas: ADMINISTRACIONES.slice(), ...calcularTotales(d, d.mes, d.hoy) } : recortar(d, adminsDe(permisos));
         const alarmas = (await alarmasGastos()).filter(a => u.grupo === 'Programador' || d.permitidas.includes(a.administracion));
         // Avisos de pago listos para enviar (se preparan solos 5 días antes del cobro), por administración.
         const avisos = {};

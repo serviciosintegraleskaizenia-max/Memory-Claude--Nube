@@ -866,8 +866,13 @@ function vInicio() {
   const ganancia = (t.cobrado['US$'] || 0) - (t.gastos['US$'] || 0);
   const al = alertas();
   const prox = proximos(7).slice(0, 8);
-  const saludo = new Date().toLocaleTimeString('es-DO', { hour: 'numeric', hour12: false, timeZone: ZONA }) < 12 ? 'Buenos días' : 'Buenas tardes';
-  return cabecera(`${saludo} 👋`, `${fechaLarga(hoy())} · todo tu negocio en una pantalla`, selectorMes()) + `
+  // Saludo con el nombre de quien entró (pedido del dueño, 2 dic): «Buenos días, Christian Mundaray».
+  const hora = Number(new Date().toLocaleTimeString('es-DO', { hour: 'numeric', hour12: false, timeZone: ZONA }).replace(/\D/g, '')) % 24;
+  const saludo = hora < 12 ? 'Buenos días' : hora < 19 ? 'Buenas tardes' : 'Buenas noches';
+  // Nombre y primer apellido: «Christian Jose Mundaray Guerra» → «Christian Mundaray»; «José Bentancur» queda igual.
+  const partes = String((YO && (YO.nombre || YO.usuario)) || '').trim().split(/\s+/).filter(Boolean);
+  const quien = (partes.length >= 4 ? [partes[0], partes[2]] : partes.slice(0, 2)).join(' ');
+  return cabecera(`${saludo}${quien ? ', ' + esc(quien) : ''} 👋`, `${fechaLarga(hoy())} · todo tu negocio en una pantalla`, selectorMes()) + `
   <div class="kpis">
     <div class="kpi"><div class="e">Cobrado en ${esc(D.nombreMes)}</div><div class="n">${totalTexto(t.cobrado)}</div><div class="d">Ingreso fijo mensual: ${totalTexto(t.ingresoFijo)}</div></div>
     <div class="kpi" style="border-color:var(--ambar)"><div class="e">Por cobrar</div><div class="n">${totalTexto(t.porCobrar)}</div><div class="d">${Object.keys(t.vencido).length ? 'Vencido: ' + totalTexto(t.vencido) : 'Nada vencido'}</div></div>
