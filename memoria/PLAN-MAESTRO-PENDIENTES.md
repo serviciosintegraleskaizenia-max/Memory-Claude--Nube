@@ -163,6 +163,17 @@ page_events.
 | 8 | Cliente potencial del formulario → CRM | leads_retrieval | Oficina |
 | 9 | Crear catálogo y un producto | catalog_management | Oficina |
 
+## E2. Después de la aprobación: dar de alta clientes desde Oficina (pregunta del dueño, 2 dic)
+- Hoy solo se conecta Kaizen (app sin publicar: solo cuentas con rol en la app). Con la app aprobada y publicada, cualquier cliente
+  que dé acceso de socio se conecta igual.
+- Lo que ya se hace desde Oficina por empresa: páginas e Instagram (comentarios), anuncios, catálogo, CRM, reportes, Bandeja con ficha,
+  WhatsApp automático.
+- Lo que todavía se hace a mano fuera de Oficina (para programar después, si el dueño lo pide):
+  1. Crear la cuenta del cliente en Chatwoot y su bandeja de Instagram/Messenger/WhatsApp (hoy en redes.kaizenia.app). Se puede
+     automatizar con la API de plataforma de Chatwoot: Oficina crea la cuenta y deja el botón «Conectar Instagram».
+  2. Subdominio del panel de cada cliente (ruta en el túnel de Cloudflare + DNS). Necesita una credencial de Cloudflare guardada en el
+     servidor (nunca en el chat ni en el repositorio). Decisión del 27 nov: subdominio solo cuando el cliente tiene panel propio.
+
 ## F. Ideas guardadas para después
 La lista completa está en `CHECKLIST-META.md` → «Ideas pendientes de Redes sociales». Las que no entran en este plan:
 - Objetivo de campaña **Ventas** (necesita el píxel de Meta en la web de cada empresa).
