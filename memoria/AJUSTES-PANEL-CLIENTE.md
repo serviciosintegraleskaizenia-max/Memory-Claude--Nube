@@ -29,3 +29,11 @@ Aquí se anota TODO lo que pida el dueño sobre este panel, en orden, antes de p
 - **F7. «Abrir cliente»**: editar todos los datos del cliente y **agregar más** (dirección, etc.): CRM más amplio.
 - **F8. Nuevo módulo «Catálogo»**: los productos o servicios que vende, editarlos y **subir o tomar foto** de cada uno.
 - Le gustó: la parte de arriba, el chat, respuestas rápidas, sugerencia de la IA, la ficha al lado para crear citas.
+- **F9. Etapas del CRM personalizables**: agregar más etapas, ponerles **nombre y color** (cada columna con su fondo de color),
+  reordenarlas. Las tarjetas de clientes se **arrastran** de una etapa a otra y el cambio se guarda solo
+  (ej.: Valeria Torres de «Nuevo» a «Interesado»).
+- **F10. «Todos los clientes» plegable o en su propia pestañita** dentro de Clientes (CRM): con **buscador rápido** por
+  cualquier nombre, **ordenar** por fecha/tiempo y **filtrar por etapa** (interesado, cotización, vendido…), y **descargar a Excel**.
+  Ahí también se agregan clientes nuevos.
+- **F11. Saludo en Inicio** según quien entra y la hora: «Buenos días / Buenas tardes / Buenas noches, Nombre Apellido»
+  (ej.: Christian Mundaray, Zaida, Araceli). **Muy importante.**
