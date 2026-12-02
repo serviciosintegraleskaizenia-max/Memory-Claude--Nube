@@ -47,6 +47,8 @@ const fueraHorario = require('./plataforma/fuera-horario').crearFueraHorario({
   client, enviar: datos => enviarPorMicrosoft(datos, []), buzonesEnvio: () => buzonesMicrosoftEnvio(),
   emailDeRemitente: v => emailDeRemitente(v), registrar: (...a) => registrar(...a)
 });
+// Textos rápidos para responder y contactos de Outlook (pedido del dueño, 2 dic).
+const correoExtras = require('./plataforma/correo-extras').crearCorreoExtras({ client, registrar: (...a) => registrar(...a) });
 const PERMISOS = ['ver_reservas', 'cambiar_estado', 'responder_correo', 'enviar_correo', 'editar_reservas', 'ver_todas_empresas', 'administrar_usuarios', 'ver_auditoria', 'usar_chat', 'exportar_datos', 'ver_correo_completo', 'mostrar_imagenes', 'descargar_adjuntos', 'guardar_copia', 'recibir_reservas', 'supervisar', 'ver_control', 'configurar_empresa', 'probar_asistente', 'editar_ia', 'ver_crm', 'entrenar_ia', 'aprobar_ia', 'ver_entrenamiento', 'oficina_demo', 'oficina_gastos_editar', 'oficina_admin_kaizen', 'oficina_admin_centralia',
   // Operaciones (reservas → choferes), en construcción: mientras no se publica solo lo ve el Programador.
   'ver_operaciones', 'asignar_servicios', 'imprimir_operativo', 'ver_choferes_vivo', 'crear_reservas', 'crear_paquetes', 'ver_precios', 'ver_reportes_op', 'configurar_operaciones',
@@ -2122,6 +2124,7 @@ http.createServer(async (req, res) => {
     if (url.startsWith('/api/facturas')) return facturas.manejarFacturas(req, res, url, u, { json, leerCuerpo, puede, client, operaciones, motor: motorCorreo });
     if (url.startsWith('/api/op/')) return operaciones.manejar(req, res, url, u, { json, leerCuerpo, puede });
 
+    if (url === '/api/textos-rapidos' || url === '/api/contactos' || url.startsWith('/api/contactos/')) return correoExtras.manejar(req, res, url, u, { json, leerCuerpo, puede });
     // Herramientas → Empresa: respuesta automática fuera de horario (operaciones@).
     if (url === '/api/fuera-horario') {
       if (!puede('configurar_empresa') && !puede('administrar_usuarios')) return json(res, 403, { error: 'No tienes permiso para configurar la empresa.' });

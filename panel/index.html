@@ -342,6 +342,16 @@
   #mRespuesta .modos-resp { display: inline-flex; gap: 4px; flex-wrap: wrap; text-transform: none; letter-spacing: 0; }
   #mRespuesta .modos-resp .btn-mini.activo { background: #1e40af; color: #fff; border-color: #1e40af; }
   #mRespuesta .acciones-resp { margin-left: auto; display: inline-flex; gap: 4px; text-transform: none; letter-spacing: 0; }
+  #mRespuesta .textos-rap { position: relative; display: inline-block; }
+  #mRespuesta .menu-textos { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; min-width: 260px; max-width: 360px; background: var(--tarjeta, #fff); border: 1px solid var(--borde);
+    border-radius: 10px; box-shadow: 0 10px 28px rgba(15, 23, 42, .22); padding: 6px; text-transform: none; letter-spacing: 0; }
+  #mRespuesta .menu-textos button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 8px 10px; border-radius: 7px; cursor: pointer; font: inherit; font-size: 13.5px; color: var(--texto); }
+  #mRespuesta .menu-textos button:hover { background: rgba(30, 64, 175, .08); }
+  #mRespuesta .menu-textos small { display: block; color: var(--suave); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sug-correo { position: fixed; z-index: 2000; background: var(--tarjeta, #fff); border: 1px solid var(--borde); border-radius: 8px; box-shadow: 0 10px 24px rgba(15, 23, 42, .2); max-height: 260px; overflow-y: auto; min-width: 260px; }
+  .sug-correo div { padding: 6px 10px; cursor: pointer; font-size: 13px; line-height: 1.3; }
+  .sug-correo div.on, .sug-correo div:hover { background: rgba(30, 64, 175, .1); }
+  .sug-correo small { color: var(--suave); display: block; font-size: 11.5px; }
   #mRespuesta .acciones-resp .enviar { background: #16a34a; color: #fff; border-color: #16a34a; font-weight: 700; }
   #mRespuesta { max-height: 58vh; overflow: auto; }
   #mRespuesta .respuesta-caja { min-height: 110px; }
@@ -828,6 +838,25 @@ body.oscuro .k-card{background:linear-gradient(155deg,#16284a,#0f1c33)}
   #fondoModal .mt.aviso.linea .mv { font-size: 13px; }
   @media (max-width: 900px) { #fondoModal .modal-cuerpo { grid-template-columns: 1fr; grid-template-rows: auto; overflow: auto; } #fondoModal #mColCorreo, #fondoModal #mTiles, #fondoModal #mHistDetalle { grid-column: 1; grid-row: auto; } }
   #fondoModal .srow small { margin-left: 5px; font-size: 11px; }
+  /* Pantallas de laptop (pedido del dueño, 2 dic): los cuadros de arriba se acomodan en más filas en vez de cortar palabras,
+     y la columna de datos siempre tiene su barra para bajar. */
+  #fondoModal .mbanner { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  #fondoModal .mt .mv, #fondoModal .mt .ms { overflow-wrap: anywhere; }
+  #fondoModal #mTiles { overflow-y: auto; scrollbar-gutter: stable; }
+  /* Al responder en pantallas bajas: el panel de respuesta ocupa la columna izquierda (de arriba abajo) y el correo
+     original queda a la derecha, visible. Así no se monta encima ni deja todo apretado. */
+  #fondoModal .modal.resp-lado { position: relative; }
+  #fondoModal .modal.resp-lado #mRespuesta { position: absolute; left: 0; top: var(--resp-top, 60px); bottom: var(--resp-bot, 70px); width: var(--resp-ancho, 50%);
+    max-height: none; z-index: 6; background: var(--tarjeta, #fff); border-top: 0 !important; border-right: 2px solid #1e40af; box-shadow: 6px 0 18px rgba(15, 23, 42, .18);
+    display: flex !important; flex-direction: column; padding: 10px 14px; box-sizing: border-box; }
+  #fondoModal .modal.resp-lado #mRespuesta .respuesta-caja { flex: 1 1 auto; min-height: 140px; resize: none; }
+  #fondoModal .modal.resp-lado #mRespuesta .pie-acciones { flex: 0 0 auto; }
+  #fondoModal .modal.resp-lado .correo-marco { height: auto; }
+  @media (max-height: 920px) {
+    #fondoModal .modal-pie { padding: 6px 12px; }
+    #fondoModal .estado-seg button { padding: 5px 8px; font-size: 12.5px; }
+    #fondoModal .modal-pie .btn, #fondoModal .modal-pie .btn-sec { padding: 6px 10px; font-size: 13px; }
+  }
   #fondoModal .srow { font-size: 14px; padding: 6px 8px; }
   #fondoModal .srow .sdato { font-size: 14px; }
   #fondoModal .srow .stipo { font-size: 13.5px; }
@@ -842,6 +871,9 @@ body.oscuro .k-card{background:linear-gradient(155deg,#16284a,#0f1c33)}
   #fondoModal .sicono svg { width: 20px; height: 20px; stroke: #2f6fb6; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; display: block; }
   #fondoModal .srow.in .sicono svg { stroke: #2f8a5a; }
   #fondoModal .sact { font-weight: 600; color: #334155; }
+  #fondoModal .smod { display:inline-block; padding:1px 8px; border-radius:10px; font-weight:700; font-size:12px; }
+  #fondoModal .smod-privado { background:#dbeafe; color:#1d4ed8; } #fondoModal .smod-compartido { background:#fef3c7; color:#92400e; }
+  #fondoModal .smod-vip { background:#ede9fe; color:#6d28d9; } #fondoModal .smod-na { background:#f1f5f9; color:#64748b; font-weight:600; }
   #fondoModal .sgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px 10px; }
   #fondoModal .scel { display: flex; flex-direction: column; min-width: 0; }
   #fondoModal .scel small { font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: #64748b; font-weight: 700; }
@@ -1073,7 +1105,7 @@ body.oscuro .k-card{background:linear-gradient(155deg,#16284a,#0f1c33)}
     <div class="modal-cuerpo" id="mRespuesta" style="display:none; border-top:1px solid var(--borde);">
       <div class="titulo-seccion" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span id="mTituloResp">Responder</span>
         <span class="modos-resp"><button type="button" class="btn-mini" data-modo-resp="responder">↩ Responder</button><button type="button" class="btn-mini" data-modo-resp="todos">↩↩ Responder a todos</button><button type="button" class="btn-mini" data-modo-resp="reenviar">↪ Reenviar</button></span>
-        <span class="acciones-resp"><button type="button" class="btn-mini" data-elegir-adjuntos="respuesta">📎 Adjuntar</button><button type="button" class="btn-mini enviar" id="btnEnviarArriba">Enviar</button><button type="button" class="btn-mini" id="btnCerrarResp" title="Cerrar sin enviar (lo escrito se borra)">✕ Cerrar</button></span></div>
+        <span class="acciones-resp"><span class="textos-rap"><button type="button" class="btn-mini" id="btnTextosRapidos" title="Pegar un texto armado (ej. entrega de documentos)">📝 Textos rápidos ▾</button><div class="menu-textos" id="menuTextos" hidden></div></span><button type="button" class="btn-mini" data-elegir-adjuntos="respuesta">📎 Adjuntar</button><button type="button" class="btn-mini enviar" id="btnEnviarArriba">Enviar</button><button type="button" class="btn-mini" id="btnCerrarResp" title="Cerrar sin enviar (lo escrito se borra)">✕ Cerrar</button></span></div>
       <div class="campos-correo">
         <label>Para<input id="mPara" placeholder="correo@ejemplo.com, otro@ejemplo.com" autocomplete="off"></label>
         <label>CC<input id="mCc" placeholder="Con copia (opcional)" autocomplete="off"></label>
@@ -1948,6 +1980,16 @@ function campoSrv(s, valor, campo) {
     : campo === 'aeropuerto' ? ['ACTIVIDAD', 'INTERHOTEL'].includes(t)
     : false;
   return noAplica ? '<span class="na">N/A</span>' : falta('');
+}
+// Modalidad del traslado (pedido del dueño, 2 dic): se ve siempre, sin pulsar «Editar». La IA la escribe en «actividad»
+// (privado, compartido, VIP) también en llegadas y salidas. En las actividades no aplica: N/A.
+function modalidadDe(s, t) {
+  if ((t || tipoServicio(s)) === 'ACTIVIDAD') return 'N/A';
+  const x = (String(s.actividad || '') + ' ' + String(s.tipo_servicio || '') + ' ' + String(s.nota || '')).toLowerCase();
+  if (/compart|shared|regular|colectiv|grupal/.test(x)) return 'Compartido';
+  if (/\bvip\b|luxury|lujo/.test(x)) return 'VIP';
+  if (/priv/.test(x)) return 'Privado';
+  return '';
 }
 function tipoServicio(r) {
   const t = String(r.tipo_servicio || '').trim().toUpperCase();
@@ -2961,8 +3003,9 @@ function tarjetasDatos(r, g, celdaAgencia) {
     const pax = pasajeros(s) ? pasajeros(s) + (pasajeros(s) === 1 ? ' persona' : ' personas') : '';
     const celda = (etiqueta, contenido) => contenido ? `<span class="scel"><small>${etiqueta}</small>${contenido}</span>` : '';
     const actividad = (t !== 'IN' && t !== 'OUT' && s.actividad) ? ' <span class="sact">' + esc(s.actividad) + '</span>' : '';
+    const modalidad = modalidadDe(s, t);
     const numero = g.length > 1 ? ' ' + (n + 1) : '';
-    return `<div class="srow ${clase}"><div class="stop"><span class="sicono">${icono}</span><b>${etiquetaTipo(s).replace(/^\S+\s/, '')}${numero}</b>${actividad}</div><div class="sgrid">${celda('Vuelo', vueloTxt)}${celda('Aerolínea', esc(aerolinea))}${celda('Aeropuerto', aeroTxt)}${celda('Fecha', fecha)}${celda(t === 'ACTIVIDAD' ? 'Hora de salida' : 'Hora', hora)}${celda(t === 'ACTIVIDAD' ? 'Sale de' : 'Hotel / destino', hotel ? esc(hotel) : '')}${celda('Pax', pax)}</div>${nota ? `<div class="snota${claseNota(nota)}">${iconoNota(nota)} ${esc(nota)}</div>` : ''}</div>`;
+    return `<div class="srow ${clase}"><div class="stop"><span class="sicono">${icono}</span><b>${etiquetaTipo(s).replace(/^\S+\s/, '')}${numero}</b>${actividad}</div><div class="sgrid">${celda('Traslado', modalidad ? `<span class="smod smod-${modalidad === 'N/A' ? 'na' : modalidad.toLowerCase()}">${esc(modalidad)}</span>` : '<span class="smod smod-na" title="El correo no dice si es privado o compartido">Sin indicar</span>')}${celda('Vuelo', vueloTxt)}${celda('Aerolínea', esc(aerolinea))}${celda('Aeropuerto', aeroTxt)}${celda('Fecha', fecha)}${celda(t === 'ACTIVIDAD' ? 'Hora de salida' : 'Hora', hora)}${celda(t === 'ACTIVIDAD' ? 'Sale de' : 'Hotel / destino', hotel ? esc(hotel) : '')}${celda('Pax', pax)}</div>${nota ? `<div class="snota${claseNota(nota)}">${iconoNota(nota)} ${esc(nota)}</div>` : ''}</div>`;
   });
   const personas = [...new Set(g.flatMap(x => String(x.nombre_cliente || '').split(/\s*,\s*/)).map(x => x.trim()).filter(Boolean))];
   if (personas.length) {
@@ -4206,17 +4249,109 @@ function mostrarRespuesta(modo) {
   if (typeof modo === 'string' || document.getElementById('mRespuesta').style.display !== 'block') ponerModoResp(typeof modo === 'string' ? modo : 'responder');
   document.getElementById('mRespuesta').style.display = 'block';
   ventanaReserva().classList.add('respondiendo');
+  acomodarRespuesta();
+  cargarContactos(); cargarTextosRapidos();
   const caja = document.getElementById('mTexto');
   caja.scrollIntoView({ block: 'nearest' });
   caja.focus();
 }
 
+// En pantallas bajas (laptops) el panel de respuesta va a la izquierda, de arriba abajo, y el correo queda a la derecha.
+function acomodarRespuesta() {
+  const v = ventanaReserva(), resp = document.getElementById('mRespuesta');
+  if (!v || !resp || resp.style.display !== 'block') { if (v) v.classList.remove('resp-lado'); return; }
+  const bajo = window.innerHeight <= 920 || v.getBoundingClientRect().height < 820;
+  v.classList.toggle('resp-lado', bajo);
+  if (!bajo) return;
+  const cab = v.querySelector('.modal-cabecera'), pie = v.querySelector('.modal-pie'), col = document.getElementById('mColCorreo');
+  v.style.setProperty('--resp-top', (cab ? cab.offsetHeight : 60) + 'px');
+  v.style.setProperty('--resp-bot', (pie ? pie.offsetHeight : 70) + 'px');
+  const vr = v.getBoundingClientRect(), cr = col && col.offsetParent ? col.getBoundingClientRect() : null;
+  v.style.setProperty('--resp-ancho', cr && cr.left > vr.left + 200 ? Math.round(cr.left - vr.left - 6) + 'px' : '50%');
+}
+window.addEventListener('resize', () => acomodarRespuesta());
+
 function ocultarRespuesta() {
+  ventanaReserva().classList.remove('resp-lado');
   document.getElementById('mRespuesta').style.display = 'none';
   document.getElementById('mTexto').value = '';
   limpiarAdjuntos('respuesta');
   ventanaReserva().classList.remove('respondiendo');
 }
+
+/* ---------- Textos rápidos para responder y sugerencias de contactos (pedidos del dueño, 2 dic) ---------- */
+let TEXTOS_RAP = null, CONTACTOS = null;
+async function cargarTextosRapidos(forzar) {
+  if (TEXTOS_RAP && !forzar) return TEXTOS_RAP;
+  const r = await api('/api/textos-rapidos');
+  TEXTOS_RAP = r.ok ? r.data : { textos: [], error: r.data.error };
+  return TEXTOS_RAP;
+}
+async function abrirMenuTextos() {
+  const m = document.getElementById('menuTextos');
+  if (!m.hidden) { m.hidden = true; return; }
+  m.innerHTML = '<div style="padding:8px;color:var(--suave)">Cargando…</div>'; m.hidden = false;
+  const d = await cargarTextosRapidos();
+  m.innerHTML = d.textos && d.textos.length ? d.textos.map(t => `<button type="button" data-texto-rap="${t.id}"><b>${esc(t.nombre)}</b><small>${esc(t.texto.slice(0, 90))}</small></button>`).join('')
+    : `<div style="padding:8px;color:var(--suave)">${esc(d.error || 'Todavía no hay textos.')}${d.puede_editar ? ' Agrégalos en Herramientas → Empresa.' : ''}</div>`;
+}
+function pegarTextoRapido(id) {
+  const t = ((TEXTOS_RAP && TEXTOS_RAP.textos) || []).find(x => String(x.id) === String(id)); if (!t) return;
+  const caja = document.getElementById('mTexto');
+  const ini = caja.selectionStart ?? caja.value.length, fin = caja.selectionEnd ?? caja.value.length;
+  const antes = caja.value.slice(0, ini), despues = caja.value.slice(fin);
+  const sep = antes && !/\n\s*$/.test(antes) ? '\n\n' : '';
+  caja.value = antes + sep + t.texto + (despues && !/^\s*\n/.test(despues) ? '\n\n' : '') + despues;
+  const pos = (antes + sep + t.texto).length; caja.focus(); caja.setSelectionRange(pos, pos);
+  document.getElementById('menuTextos').hidden = true;
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('#btnTextosRapidos')) { e.preventDefault(); return abrirMenuTextos(); }
+  const b = e.target.closest('[data-texto-rap]'); if (b) { e.preventDefault(); return pegarTextoRapido(b.dataset.textoRap); }
+  const m = document.getElementById('menuTextos'); if (m && !m.hidden && !e.target.closest('.textos-rap')) m.hidden = true;
+});
+// Sugerencias al escribir en Para, CC y CCO: contactos importados de Outlook y quienes ya escribieron al buzón.
+async function cargarContactos(forzar) {
+  if (CONTACTOS && !forzar) return CONTACTOS;
+  const r = await api('/api/contactos');
+  CONTACTOS = r.ok ? r.data.contactos : [];
+  return CONTACTOS;
+}
+let sugIdx = -1, sugInput = null;
+function cerrarSug() { const d = document.getElementById('sugCorreo'); if (d) d.remove(); sugIdx = -1; sugInput = null; }
+function tokenActual(inp) { const v = inp.value.slice(0, inp.selectionStart ?? inp.value.length); const i = Math.max(v.lastIndexOf(','), v.lastIndexOf(';')); return { inicio: i + 1, texto: v.slice(i + 1).trim().toLowerCase() }; }
+async function mostrarSug(inp) {
+  const tk = tokenActual(inp);
+  if (tk.texto.length < 2) return cerrarSug();
+  const lista = await cargarContactos();
+  const ya = new Set(inp.value.toLowerCase().split(/[,;]/).map(x => x.trim()));
+  const q = normalizarBusqueda ? normalizarBusqueda(tk.texto) : tk.texto;
+  const hits = lista.filter(c => !ya.has(c.c) && ((normalizarBusqueda ? normalizarBusqueda((c.n || '') + ' ' + c.c + ' ' + (c.e || '')) : (c.n + ' ' + c.c)).includes(q))).slice(0, 8);
+  if (!hits.length) return cerrarSug();
+  let d = document.getElementById('sugCorreo');
+  if (!d) { d = document.createElement('div'); d.id = 'sugCorreo'; d.className = 'sug-correo'; document.body.appendChild(d); }
+  const r = inp.getBoundingClientRect();
+  Object.assign(d.style, { left: r.left + 'px', top: (r.bottom + 2) + 'px', width: Math.max(260, r.width) + 'px' });
+  sugInput = inp; sugIdx = 0;
+  d.innerHTML = hits.map((c, i) => `<div data-sug="${esc(c.c)}" class="${i === 0 ? 'on' : ''}">${esc(c.n || c.c)}<small>${esc(c.c)}${c.e ? ' · ' + esc(c.e) : ''}${c.visto ? ' · ya te escribió' : ''}</small></div>`).join('');
+}
+function elegirSug(correo) {
+  const inp = sugInput; if (!inp) return;
+  const tk = tokenActual(inp), fin = inp.selectionStart ?? inp.value.length;
+  const antes = inp.value.slice(0, tk.inicio).replace(/\s*$/, ''), despues = inp.value.slice(fin).replace(/^[^,;]*/, '');
+  inp.value = (antes ? antes + ' ' : '') + correo + ', ' + despues.replace(/^[,;]\s*/, '');
+  inp.focus(); const pos = ((antes ? antes + ' ' : '') + correo + ', ').length; inp.setSelectionRange(pos, pos);
+  cerrarSug();
+}
+document.addEventListener('input', e => { if (['mPara', 'mCc', 'mCco'].includes(e.target.id)) mostrarSug(e.target); });
+document.addEventListener('keydown', e => {
+  const d = document.getElementById('sugCorreo'); if (!d || e.target !== sugInput) return;
+  const items = [...d.children];
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); sugIdx = (sugIdx + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length; items.forEach((x, i) => x.classList.toggle('on', i === sugIdx)); }
+  else if (e.key === 'Enter' || e.key === 'Tab') { if (items[sugIdx]) { e.preventDefault(); elegirSug(items[sugIdx].dataset.sug); } }
+  else if (e.key === 'Escape') { e.stopPropagation(); cerrarSug(); }
+}, true);
+document.addEventListener('mousedown', e => { const it = e.target.closest('[data-sug]'); if (it) { e.preventDefault(); elegirSug(it.dataset.sug); } else if (!e.target.closest('#sugCorreo')) cerrarSug(); });
 
 /* ---------- Ventana de la reserva: mover, estirar, minimizar y maximizar ---------- */
 
@@ -4227,7 +4362,7 @@ function ventanaReserva() {
 // Al abrir otra reserva la ventana vuelve al centro y a su tamaño normal.
 function restaurarVentana() {
   const v = ventanaReserva();
-  v.classList.remove('maximizada', 'respondiendo', 'arrastrando');
+  v.classList.remove('maximizada', 'respondiendo', 'arrastrando', 'resp-lado');
   ['position', 'left', 'top', 'width', 'height', 'margin'].forEach(k => v.style.removeProperty(k));
   document.getElementById('fondoModal').classList.remove('minimizado');
   document.getElementById('btnMinimizar').title = 'Minimizar';
@@ -4247,7 +4382,7 @@ function alternarMaximizar() {
   if (fondo.classList.contains('minimizado')) fondo.classList.remove('minimizado');
   const v = ventanaReserva();
   const maximizar = !v.classList.contains('maximizada');
-  v.classList.toggle('maximizada', maximizar);
+  v.classList.toggle('maximizada', maximizar); setTimeout(acomodarRespuesta, 50);
   document.getElementById('btnMaximizar').innerHTML = maximizar ? '&#10064;' : '&#9633;';
   document.getElementById('btnMaximizar').title = maximizar ? 'Restaurar tamaño' : 'Maximizar';
 }
@@ -4566,7 +4701,7 @@ function marco(tab, aviso) {
   if (tab === 'bloqueos') cargarBloqueos();
   if (tab === 'cache') cargarCache();
   if (tab === 'reparto') cargarReparto();
-  if (tab === 'empresa') cargarFueraHorario();
+  if (tab === 'empresa') { cargarFueraHorario(); cargarTextosContactos(); }
   if (tab === 'historico') cargarHistorico();
   if (tab === 'estado') cargarEstadoSistema(false);
   if (tab === 'extras') cargarExtras();
@@ -6369,7 +6504,53 @@ function formEmpresa() {
     <button type="button" class="btn-sec" data-red-agregar style="margin-top:6px">+ Agregar red</button>
     <p class="etiqueta-sec">Puedes poner varias cuentas de la misma red (por ejemplo dos Instagram: Punta Cana y Orlando). El nombre sale al pasar el ratón por el ícono. Las filas vacías no se guardan.</p>
     <div class="pie-acciones"><button class="btn" data-accion="guardar-empresa">Guardar datos de la empresa</button></div>
-    <div id="panelFueraHorario"></div>`;
+    <div id="panelFueraHorario"></div>
+    <div id="panelTextosContactos"></div>`;
+}
+// Herramientas → Empresa: textos rápidos para responder y contactos de Outlook.
+async function cargarTextosContactos() {
+  const box = document.getElementById('panelTextosContactos'); if (!box) return;
+  const t = await cargarTextosRapidos(true), c = await api('/api/contactos');
+  const filas = (t.textos || []).map(x => `<div class="tr-fila" style="border:1px solid var(--borde);border-radius:8px;padding:8px;margin:6px 0"><input class="trNombre input-ancho" maxlength="60" value="${esc(x.nombre)}" placeholder="Nombre del botón">
+      <textarea class="trTexto input-ancho" rows="6" maxlength="5000" style="margin-top:6px">${esc(x.texto)}</textarea><button type="button" class="btn-sec" data-tr-quitar style="margin-top:4px">Quitar</button></div>`).join('');
+  box.innerHTML = `<div class="titulo-seccion" style="margin-top:22px">📝 Textos rápidos para responder</div>
+    <p class="etiqueta-sec" style="white-space:normal">Salen en el botón «📝 Textos rápidos» de la ventana de responder. Al pulsar uno, el texto se pega en el mensaje.</p>
+    <div id="trLista">${filas}</div><button type="button" class="btn-sec" data-tr-agregar>+ Agregar texto</button>
+    <div class="pie-acciones"><button class="btn" data-accion="tr-guardar">Guardar textos rápidos</button></div>
+    <div class="titulo-seccion" style="margin-top:22px">📇 Contactos de Outlook</div>
+    <p class="etiqueta-sec" style="white-space:normal">Al escribir en Para, CC o CCO salen sugeridos. En Outlook: <b>Archivo → Abrir y exportar → Importar o exportar → Exportar a un archivo → Valores separados por comas</b> → carpeta <b>Contactos</b>. En Outlook web: <b>Contactos → Administrar → Exportar contactos</b>. Después sube ese archivo aquí.</p>
+    <p class="etiqueta-sec">Importados: <b>${c.ok ? c.data.importados : '—'}</b> · además se sugieren quienes ya escribieron al buzón (${c.ok ? c.data.contactos.length - c.data.importados : '—'}).</p>
+    <input type="file" id="ctArchivo" accept=".csv,text/csv"> <button type="button" class="btn" data-accion="ct-importar">Subir contactos</button> <button type="button" class="btn-sec" data-accion="ct-vaciar">Vaciar importados</button>
+    <div class="aviso" id="ctAviso" style="white-space:normal"></div>`;
+}
+// Lee el CSV de Outlook (coma o punto y coma, con comillas; UTF-8, UTF-16 o el formato antiguo de Windows).
+function leerCsvOutlook(buf) {
+  const b = new Uint8Array(buf);
+  let txt;
+  if (b[0] === 0xFF && b[1] === 0xFE) txt = new TextDecoder('utf-16le').decode(buf);
+  else { try { txt = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { txt = new TextDecoder('windows-1252').decode(buf); } }
+  txt = txt.replace(/^\uFEFF/, '');
+  const primera = txt.split(/\r?\n/)[0] || '';
+  const sep = (primera.match(/;/g) || []).length > (primera.match(/,/g) || []).length ? ';' : ',';
+  const filas = []; let fila = [], campo = '', q = false;
+  for (let i = 0; i < txt.length; i++) {
+    const ch = txt[i];
+    if (q) { if (ch === '"') { if (txt[i + 1] === '"') { campo += '"'; i++; } else q = false; } else campo += ch; continue; }
+    if (ch === '"') q = true; else if (ch === sep) { fila.push(campo); campo = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && txt[i + 1] === '\n') i++; fila.push(campo); filas.push(fila); fila = []; campo = ''; }
+    else campo += ch;
+  }
+  if (campo || fila.length) { fila.push(campo); filas.push(fila); }
+  const cab = (filas.shift() || []).map(h => normalizarBusqueda ? normalizarBusqueda(h) : h.toLowerCase());
+  const idx = re => cab.map((h, i) => re.test(h) ? i : -1).filter(i => i >= 0);
+  const correos = idx(/mail|correo/), nombre = idx(/^(first name|nombre|given name)$/), apellido = idx(/^(last name|apellidos?|surname)$/),
+    mostrar = idx(/display name|nombre para mostrar|^name$/), empresa = idx(/^(company|organizacion|organización|compania|compañia|empresa)$/);
+  const out = [];
+  for (const f of filas) {
+    const n = [...mostrar.map(i => f[i])].find(Boolean) || [nombre.map(i => f[i]).join(' '), apellido.map(i => f[i]).join(' ')].join(' ').replace(/\s+/g, ' ').trim();
+    for (const i of correos) { const c = String(f[i] || '').trim(); if (c.includes('@')) out.push({ correo: c, nombre: n, empresa: empresa.map(j => f[j]).find(Boolean) || '' }); }
+  }
+  return out;
 }
 
 /* ---------- Respuesta automática fuera de horario (operaciones@) ---------- */
@@ -6807,7 +6988,7 @@ async function eliminarGrupo(id) {
   await abrirHerramientas('grupos', 'Grupo eliminado.');
 }
 
-document.getElementById('caja').addEventListener('click', e => {
+document.getElementById('caja').addEventListener('click', async e => {
   const b = e.target.closest('[data-accion]');
   if (!b || b.disabled) return;
   const a = b.dataset.accion;
@@ -6858,6 +7039,25 @@ document.getElementById('caja').addEventListener('click', e => {
   if (a === 'cache-borrar-todo') return borrarCache(true);
   if (a === 'guardar-empresa') return guardarEmpresa();
   if (a === 'fh-guardar') return guardarFueraHorario();
+  if (a === 'tr-guardar') {
+    const textos = [...document.querySelectorAll('#trLista .tr-fila')].map(f => ({ nombre: f.querySelector('.trNombre').value, texto: f.querySelector('.trTexto').value }));
+    const r = await api('/api/textos-rapidos', { textos });
+    if (!r.ok) return alert(r.data.error || 'No se pudo guardar.');
+    TEXTOS_RAP = null; await cargarTextosContactos(); return alert('Textos rápidos guardados.');
+  }
+  if (a === 'ct-importar') {
+    const f = document.getElementById('ctArchivo').files[0], av = document.getElementById('ctAviso');
+    if (!f) { av.textContent = 'Elige el archivo CSV que exportaste de Outlook.'; return; }
+    const lista = leerCsvOutlook(await f.arrayBuffer());
+    if (!lista.length) { av.textContent = 'No encontré correos en ese archivo. ¿Es el CSV de Contactos de Outlook?'; return; }
+    av.textContent = `Subiendo ${lista.length} contacto(s)…`;
+    const r = await api('/api/contactos/importar', { contactos: lista });
+    if (!r.ok) { av.textContent = r.data.error || 'No se pudo subir.'; return; }
+    CONTACTOS = null; await cargarTextosContactos();
+    document.getElementById('ctAviso').textContent = `Listo: ${r.data.nuevos} nuevo(s), ${r.data.actualizados} actualizado(s)${r.data.sin_correo ? `, ${r.data.sin_correo} sin correo válido` : ''}.`;
+    return;
+  }
+  if (a === 'ct-vaciar') { if (!confirm('¿Borrar todos los contactos importados de Outlook? (Las sugerencias de quienes ya escribieron siguen.)')) return; const r = await api('/api/contactos/vaciar', {}); CONTACTOS = null; await cargarTextosContactos(); return alert(r.ok ? `Borrados: ${r.data.borrados}.` : (r.data.error || 'No se pudo.')); }
   if (a === 'fh-es' || a === 'fh-en') { fhIdioma = a.slice(3); return cargarFueraHorario({ ok: true, data: FH }); }
   if (a === 'buscar-auditoria') return buscarAuditoria();
   if (a === 'exportar-auditoria') return exportarAuditoria();
@@ -7090,6 +7290,8 @@ document.getElementById('btnColumnas').addEventListener('click', abrirColumnas);
 document.getElementById('vistaToggle').addEventListener('click', e => { const b = e.target.closest('[data-vt]'); if (b) cambiarVistaTabla(b.dataset.vt); });
 // Formulario de redes de la empresa: agregar, quitar y cambiar el tipo de red de cada fila.
 document.addEventListener('click', e => {
+  if (e.target.closest('[data-tr-agregar]')) { const l = document.getElementById('trLista'); if (l) l.insertAdjacentHTML('beforeend', '<div class="tr-fila" style="border:1px solid var(--borde);border-radius:8px;padding:8px;margin:6px 0"><input class="trNombre input-ancho" maxlength="60" placeholder="Nombre del botón"><textarea class="trTexto input-ancho" rows="6" maxlength="5000" style="margin-top:6px" placeholder="Texto que se pega en el mensaje"></textarea><button type="button" class="btn-sec" data-tr-quitar style="margin-top:4px">Quitar</button></div>'); return; }
+  if (e.target.closest('[data-tr-quitar]')) { e.target.closest('.tr-fila').remove(); return; }
   if (e.target.closest('[data-red-agregar]')) {
     const caja = document.getElementById('eRedes');
     if (caja) caja.insertAdjacentHTML('beforeend', filaRedForm({ red: 'instagram' }));

@@ -80,41 +80,46 @@ function motivoNoResponder(email, buzon, asunto) {
   return '';
 }
 
+// Texto del dueño (2 dic): «Estimado aliado comercial…». El horario sale de los ajustes (Abre / Cierra) para que siempre cuadre.
+// El número de emergencia operativa lo dio el dueño; si en los ajustes hay un WhatsApp, se usa ese.
+const EMERGENCIA = '+1 (809) 696-6951';
 function armarTexto(cfg, { idioma, asunto, recibido, empresa }) {
-  const cuando = cuandoTexto(cfg, recibido, idioma);
   const firma = String(cfg.firma || '').trim() || (idioma === 'en'
     ? `Operations Team\n${empresa || ''}\n${cfg.buzon}`.replace(/\n\n/g, '\n')
     : `Equipo de Operaciones\n${empresa || ''}\n${cfg.buzon}`.replace(/\n\n/g, '\n'));
-  const asuntoCorto = String(asunto || '').replace(/^\s*((re|fw|fwd|rv)\s*:\s*)+/i, '').trim().slice(0, 120);
+  const tel = String(cfg.whatsapp || '').trim() || EMERGENCIA;
+  const nombre = String(empresa || '').trim() || 'Somos Viaje Punta Cana';
   if (idioma === 'en') {
     return [
-      'Hello! 👋',
+      'Dear business partner:',
       '',
-      `Thank you for writing to us. We have received your booking${asuntoCorto ? ` "${asuntoCorto}"` : ''} and it is safely saved with us.`,
+      'Thank you very much for sending us your request. We confirm that we have correctly received the booking.',
       '',
-      `Our team is currently out of office (we work ${diasTexto(cfg.dias, 'en')}, ${horaTexto(cfg.desde, 'en')} to ${horaTexto(cfg.hasta, 'en')}, Punta Cana time). ${cuando}, one of our agents will review it and get back to you with the confirmation.`,
-      cfg.whatsapp ? `\nIf it is urgent (a service in the next few hours), please message us on WhatsApp at ${cfg.whatsapp}.` : '',
+      `Due to our reception hours (${horaTexto(cfg.desde, 'en')} to ${horaTexto(cfg.hasta, 'en')}) and/or pending operational coordination, we have not been able to complete its processing today. Your request has been registered and will be handled with priority first thing on the next business day, when we will send you the confirmation and the corresponding proforma.`,
       '',
-      'Have a great evening!',
+      `Important: if this is a last-minute booking with a service scheduled for the next day, please contact our Operational Emergency number directly: ${tel}. Our team will give the request priority attention and will check the possibility of confirming it, always subject to availability and operational feasibility.`,
       '',
-      firma,
+      `We appreciate your understanding and, above all, your trust in ${nombre}.`,
       '',
-      '🔒 This is an automatic reply. We will never ask you for passwords or card details by email. There is no need to reply to this message.'
+      'Kind regards,',
+      '',
+      firma
     ].join('\n').replace(/\n{3,}/g, '\n\n');
   }
   return [
-    '¡Hola! 👋',
+    'Estimado aliado comercial:',
     '',
-    `Gracias por escribirnos. Recibimos tu reserva${asuntoCorto ? ` «${asuntoCorto}»` : ''} y ya está guardada con nosotros.`,
+    'Muchas gracias por enviarnos su solicitud. Confirmamos que hemos recibido correctamente la reserva.',
     '',
-    `En este momento nuestro equipo está fuera de horario (atendemos ${diasTexto(cfg.dias, 'es')}, de ${horaTexto(cfg.desde, 'es')} a ${horaTexto(cfg.hasta, 'es')}, hora de Punta Cana). ${cuando}, uno de nuestros asesores la revisa y te confirma.`,
-    cfg.whatsapp ? `\nSi es una urgencia (un servicio en las próximas horas), escríbenos por WhatsApp al ${cfg.whatsapp}.` : '',
+    `Debido al horario de recepción de ${horaTexto(cfg.desde, 'es')} a ${horaTexto(cfg.hasta, 'es')} y/o a coordinaciones operativas pendientes, no nos ha sido posible completar su procesamiento durante la jornada de hoy. Su solicitud queda registrada y será atendida con prioridad a primera hora del próximo día hábil, momento en el cual estaremos enviando la confirmación y la proforma correspondiente.`,
     '',
-    '¡Que tengas muy buena noche!',
+    `Importante: Si se trata de una reserva de último minuto con servicio previsto para el día siguiente, por favor comuníquese directamente con nuestro número de Emergencia Operativa: ${tel}. Nuestro equipo dará atención prioritaria a la solicitud y verificará la posibilidad de confirmarla, siempre sujeta a disponibilidad y viabilidad operativa.`,
     '',
-    firma,
+    `Agradecemos su comprensión y, sobre todo, su confianza en ${nombre}.`,
     '',
-    '🔒 Respuesta automática. Nunca te pediremos claves ni datos de tarjeta por correo. No hace falta responder este mensaje.'
+    'Saludos cordiales,',
+    '',
+    firma
   ].join('\n').replace(/\n{3,}/g, '\n\n');
 }
 
