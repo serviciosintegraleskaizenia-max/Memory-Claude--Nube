@@ -4,6 +4,7 @@ Este repositorio es el sistema Zentralia (Oficina central, paneles de empresas, 
 Lo que no está escrito aquí no se recuerda entre sesiones: al terminar cada tarea, se anota en `memoria/`.
 
 ## Antes de empezar, leer
+0. `memoria/PLAN-DICIEMBRE.md` — **el plan por fechas de diciembre 2026 (manda sobre el orden)**.
 1. `memoria/MEMORIA-PROYECTO.md` — historia y decisiones del proyecto (lo más reciente está al final).
 2. `memoria/PLAN-MAESTRO-PENDIENTES.md` — **lista única de todo lo que falta** (1 dic): lo que hace Claude solo (paquete unificado), lo que se hace juntos y lo que depende de Meta.
 3. `memoria/CHECKLIST-META.md` — lista única de lo que falta con Meta (WhatsApp, Facebook, Instagram, anuncios), paso a paso.
