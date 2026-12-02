@@ -46,6 +46,8 @@ h1 { font-size: 22px; } h3 { font-size: 15px; }
 .nav:hover { background: var(--side-hi); color: #fff; }
 .nav.on { background: var(--accent); color: var(--accent-ink); }
 .nav .ico { width: 20px; text-align: center; }
+.nav .nc { display: none; }
+.nav .ico svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: -4px; }
 .nav .ct { margin-left: auto; background: #e0383e; color: #fff; font-size: 11px; border-radius: 999px; padding: 0 7px; }
 .nav.on .ct { background: #fff; color: var(--accent); }
 .legal { margin-top: auto; padding: 14px 8px 4px; font-size: 11.5px; color: #7d8ca5; display: flex; flex-wrap: wrap; gap: 4px 10px; }
@@ -118,17 +120,75 @@ details.plg > .cuerpo { padding: 0 12px 10px; }
 /* Inicio */
 .saludo { display: flex; justify-content: space-between; align-items: end; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
 .saludo h1 { font-size: 26px; }
-.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
-.tile { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 6px; min-height: 128px; position: relative; }
-.tile.fija { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-.tile.arrastrando { opacity: .45; }
-.tile.sobre { outline: 2px dashed var(--accent); }
-.tile .tt { display: flex; align-items: center; gap: 8px; font-weight: 800; }
-.tile .tt .mano { margin-left: auto; cursor: grab; color: var(--muted); font-size: 15px; border: 0; background: none; padding: 0 2px; }
-.tile .tt .pin { border: 0; background: none; padding: 0; font-size: 14px; opacity: .45; }
-.tile.fija .tt .pin { opacity: 1; }
-.tile .grande { font: 700 24px var(--f-display); }
-.tile .ir { margin-top: auto; align-self: flex-start; border: 0; background: none; color: var(--accent); font-weight: 700; padding: 0; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+.tiles.pocas { grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
+.hero { position: relative; overflow: hidden; border-radius: 18px; padding: 26px 28px; margin-bottom: 16px; color: #fff; display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap;
+  background: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px) 0 0 / 100% 28px, linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px) 0 0 / 28px 100%, radial-gradient(ellipse at 85% 0%, rgba(201,164,92,.22), transparent 55%), linear-gradient(135deg, #0a1428 0%, #10203f 55%, #152a52 100%);
+  box-shadow: 0 1px 0 rgba(255,255,255,.08) inset, 0 24px 44px -24px rgba(10,20,40,.7); border: 1px solid rgba(201,164,92,.25); }
+.hero::after { content: ''; position: absolute; left: 28px; right: 28px; bottom: 0; height: 2px; background: linear-gradient(90deg, transparent, #c9a45c, transparent); opacity: .7; }
+.hero.fin { background: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px) 0 0 / 100% 28px, linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px) 0 0 / 28px 100%, radial-gradient(ellipse at 90% 0%, rgba(201,164,92,.25), transparent 50%), linear-gradient(135deg, #07121f 0%, #0c1f33 55%, #0f2b3d 100%); }
+.hero > * { position: relative; }
+.hero h1 { font-size: 28px; color: #fff; }
+.hero p { margin: 6px 0 0; color: #c7d4ea; }
+.hero .deco { position: absolute; right: 0; bottom: 0; width: 460px; max-width: 70%; opacity: .55; pointer-events: none; }
+.hero .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.hero .chips span { background: rgba(255,255,255,.06); border: 1px solid rgba(201,164,92,.35); border-radius: 12px; padding: 8px 13px; font-size: 12.5px; color: #dbe6f6; backdrop-filter: blur(6px); }
+.hero .chips b { display: block; font: 700 19px var(--f-display); color: #e9d3a3; }
+.hero .btn.sec { background: rgba(255,255,255,.14); color: #fff; border-color: rgba(255,255,255,.3); }
+.hero .monto { font: 800 40px/1.05 var(--f-display); letter-spacing: -.02em; margin-top: 6px; }
+.hero .spark { width: 260px; max-width: 100%; height: 70px; }
+.bloque { --c1: #4338ca; --c2: #312e81; position: relative; overflow: hidden; border-radius: 16px; padding: 18px; min-height: 176px; color: var(--ink); display: flex; flex-direction: column; gap: 4px;
+  background: linear-gradient(180deg, var(--panel) 0%, var(--panel-2) 100%); border: 1px solid var(--line); border-top: 3px solid var(--c1);
+  box-shadow: 0 1px 2px rgba(15,27,45,.06), 0 14px 28px -18px rgba(15,27,45,.35); transition: transform .2s ease, box-shadow .2s ease; transform: perspective(900px) translateZ(0); }
+.bloque:hover { transform: perspective(900px) rotateX(3deg) translateY(-4px); box-shadow: 0 2px 4px rgba(15,27,45,.06), 0 24px 36px -18px rgba(15,27,45,.45); }
+.bloque .patron { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 100% 100%, color-mix(in srgb, var(--c1) 9%, transparent), transparent 60%); }
+.bloque .arte { position: absolute; right: -14px; bottom: -18px; width: 124px; height: 124px; color: var(--c1); opacity: .09; pointer-events: none; }
+.bloque .arte svg, .bloque .tt .ico svg, .kp .bola svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.bloque > :not(.patron):not(.arte) { position: relative; }
+.bloque .tt { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14px; color: var(--muted); letter-spacing: .01em; }
+.bloque .tt .ico { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; padding: 9px; color: var(--c1); background: color-mix(in srgb, var(--c1) 11%, var(--panel)); border: 1px solid color-mix(in srgb, var(--c1) 22%, transparent); }
+.bloque .tt .pin, .bloque .tt .mano { border: 0; background: none; color: var(--muted); padding: 0 2px; }
+.bloque .tt .pin { margin-left: auto; opacity: .35; font-size: 13px; filter: grayscale(1); } .bloque.fija .tt .pin { opacity: 1; filter: none; }
+.bloque .tt .mano { cursor: grab; font-size: 16px; opacity: .7; }
+.bloque .grande { font: 800 30px/1.1 var(--f-display); margin-top: 12px; color: var(--ink); letter-spacing: -.02em; }
+.bloque .sub2 { font-size: 13px; color: var(--muted); max-width: 78%; }
+.bloque .ir { margin-top: auto; align-self: flex-start; border: 0; background: none; color: var(--c1); font-weight: 800; padding: 8px 0 0; }
+.bloque .ir:hover { text-decoration: underline; }
+.bloque .prev { display: none; flex-direction: column; gap: 6px; margin: 14px 0 8px; max-width: 82%; }
+.prev .fila { background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--c1); border-radius: 10px; padding: 8px 11px; font-size: 13px; display: flex; gap: 8px; align-items: center; min-width: 0; }
+.prev .fila span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prev .fila small { margin-left: auto; color: var(--muted); flex: none; }
+.tiles.pocas .bloque { min-height: 330px; padding: 24px; }
+.tiles.pocas .prev { display: flex; }
+.tiles.pocas .grande { font-size: 44px; }
+.tiles.pocas .arte { width: 220px; height: 220px; right: -30px; bottom: -30px; }
+.bloque.fija { box-shadow: 0 0 0 2px var(--c1), 0 14px 28px -18px rgba(15,27,45,.35); }
+.bloque.arrastrando { opacity: .45; } .bloque.sobre { outline: 2px dashed var(--c1); outline-offset: 3px; }
+.bloque.chico { min-height: 140px; } .bloque.chico .grande { font-size: 22px; margin-top: 8px; } .bloque.chico .arte { width: 96px; height: 96px; }
+.kp { display: flex; gap: 12px; align-items: center; }
+.kp .bola { width: 48px; height: 48px; border-radius: 13px; display: grid; place-items: center; font-size: 21px; flex: none; padding: 11px; color: var(--c1); background: color-mix(in srgb, var(--c1) 11%, var(--panel)); border: 1px solid color-mix(in srgb, var(--c1) 24%, transparent); }
+.kp small { color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; }
+.kp b { display: block; font: 800 21px var(--f-display); }
+.tend { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 1px 8px; }
+.tend.sube { background: var(--ok-soft); color: var(--ok); } .tend.baja { background: var(--bad-soft); color: var(--bad); }
+.leyenda { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); }
+.leyenda i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.prods { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+.prod { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 10px 24px -16px rgba(15,27,45,.35); transition: transform .2s; }
+.prod:hover { transform: translateY(-4px); }
+.prod .img { position: relative; height: 150px; display: grid; place-items: center; font-size: 74px; background: radial-gradient(circle at 30% 20%, rgba(255,255,255,.55), transparent 55%), linear-gradient(150deg, var(--c1), var(--c2)); }
+.prod .img span { filter: drop-shadow(0 14px 12px rgba(0,0,0,.35)); }
+.prod .precio { position: absolute; left: 10px; bottom: -16px; background: var(--accent); color: #fff; font: 800 21px var(--f-display); padding: 5px 13px; border-radius: 12px; box-shadow: 0 10px 18px -8px rgba(240,138,28,.9); }
+.prod .cod { position: absolute; right: 10px; top: 10px; background: rgba(0,0,0,.35); color: #fff; font: 500 11.5px var(--f-mono); padding: 2px 8px; border-radius: 999px; }
+.prod .info { padding: 24px 12px 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.cats { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.cats button { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 5px 12px; font-weight: 700; display: inline-flex; gap: 6px; align-items: center; }
+.cats button.on { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+.cats button.nueva { border-style: dashed; color: var(--accent); }
+.ticket { background: #fff; color: #111; font: 12px/1.45 var(--f-mono); padding: 14px; border-radius: 6px; box-shadow: 0 12px 26px -14px rgba(0,0,0,.45); margin: 0 auto; transition: width .2s; }
+.ticket hr { border: 0; border-top: 1px dashed #999; margin: 6px 0; }
+.ticket .c { text-align: center; }
+.estado-con { display: flex; gap: 10px; align-items: center; padding: 10px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--line); margin: 8px 0; }
 
 /* Bandeja */
 .bandeja { display: grid; grid-template-columns: 300px minmax(0, 1fr) 290px; height: 100%; min-height: 540px; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: var(--panel); }
@@ -227,15 +287,63 @@ details.plg > .cuerpo { padding: 0 12px 10px; }
 .panel-chat { position: fixed; top: 0; right: 0; bottom: 0; width: min(380px, 100vw); background: var(--panel); border-left: 1px solid var(--line); box-shadow: var(--sombra); z-index: 55; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top, 0px); padding-right: env(safe-area-inset-right, 0px); }
 .panel-chat .pc-cab { display: flex; align-items: center; gap: 8px; padding: 12px; border-bottom: 1px solid var(--line); }
 
+.tema-switch { position: relative; width: 58px; height: 28px; border-radius: 999px; background: rgba(15,23,42,.55); border: 1px solid rgba(255,255,255,.3); cursor: pointer; padding: 0; flex: none; transition: background .25s; }
+.tema-switch svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tema-switch .ts-pista { position: absolute; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; }
+.tema-switch .ts-pista svg { width: 16px; height: 16px; }
+.tema-switch .ts-sol { left: 7px; color: #fbbf24; } .tema-switch .ts-luna { right: 7px; color: #c7d2fe; }
+.tema-switch .ts-bola { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; color: #f59e0b; display: flex; align-items: center; justify-content: center; transition: left .25s; }
+.tema-switch .ts-bola svg { width: 14px; height: 14px; }
+.tema-switch .ico-luna { display: none; color: #4f46e5; }
+.tema-switch.on { background: #0f172a; } .tema-switch.on .ts-bola { left: 35px; } .tema-switch.on .ico-sol { display: none; } .tema-switch.on .ico-luna { display: block; }
+.matriz th small { display: block; font-size: 10.5px; text-transform: none; letter-spacing: 0; font-weight: 700; white-space: normal; line-height: 1.15; max-width: 66px; margin: 3px auto 0; color: var(--muted); }
+.matriz th .ic { font-size: 18px; }
+.extra-doc { border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; background: var(--panel-2); }
+.extra-doc b { display: flex; justify-content: space-between; align-items: center; }
+/* Chat del equipo estilo WhatsApp */
+.wchat { position: fixed; top: 0; right: 0; bottom: 0; width: min(720px, 100vw); background: var(--panel); border-left: 1px solid var(--line); box-shadow: var(--sombra); z-index: 55; display: grid; grid-template-columns: 250px minmax(0, 1fr); padding-top: env(safe-area-inset-top, 0px); }
+.wchat .wl { border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+.wchat .wl .item { border-radius: 0; border-bottom: 1px solid var(--line); cursor: pointer; align-items: center; }
+.wchat .wl .item.on { background: var(--accent-soft); }
+.wchat .wc { display: flex; flex-direction: column; min-height: 0; background: #efeae2; background-image: radial-gradient(rgba(0,0,0,.05) 1px, transparent 1px); background-size: 14px 14px; }
+:root[data-theme="dark"] .wchat .wc { background-color: #0b141a; }
+.wchat .wcab { display: flex; gap: 10px; align-items: center; padding: 10px 12px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.wchat .wmsgs { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 6px; }
+.wb { max-width: 78%; background: #fff; color: #111b21; border-radius: 10px; padding: 6px 9px 4px; font-size: 13.5px; box-shadow: 0 1px 1px rgba(0,0,0,.12); }
+.wb.mio { align-self: flex-end; background: #d9fdd3; }
+.wb small { display: block; text-align: right; font-size: 10.5px; color: #667781; }
+.wb .voz { display: flex; align-items: center; gap: 8px; min-width: 190px; }
+.wb .voz .pl { width: 30px; height: 30px; border-radius: 50%; background: #25a35a; color: #fff; display: grid; place-items: center; font-size: 12px; }
+.wb .voz .ond { flex: 1; height: 18px; background: repeating-linear-gradient(90deg, #8696a0 0 3px, transparent 3px 6px); -webkit-mask-image: linear-gradient(90deg, #000 0 30%, rgba(0,0,0,.45) 30%); mask-image: linear-gradient(90deg, #000 0 30%, rgba(0,0,0,.45) 30%); border-radius: 3px; }
+.wb .doc { display: flex; gap: 8px; align-items: center; background: rgba(0,0,0,.05); border-radius: 8px; padding: 8px; }
+.wb .foto { width: 200px; height: 120px; border-radius: 8px; background: linear-gradient(150deg, #fbbf24, #c2410c); display: grid; place-items: center; font-size: 44px; }
+.wchat .wbar { display: flex; gap: 8px; align-items: center; padding: 8px 10px; background: var(--panel); border-top: 1px solid var(--line); }
+.wchat .wbar input { flex: 1; border: 1px solid var(--line); border-radius: 999px; padding: 9px 14px; background: var(--panel-2); }
+.wchat .redondo { width: 40px; height: 40px; border-radius: 50%; border: 0; background: #25a35a; color: #fff; font-size: 17px; flex: none; }
+.wchat .clip { border: 0; background: none; font-size: 19px; padding: 4px; }
+.login { width: min(400px, 100%); }
+.login .logo { width: 54px; height: 54px; font-size: 28px; border-radius: 14px; margin: 0 auto; }
 @media (max-width: 1180px) { .bandeja { grid-template-columns: 270px minmax(0, 1fr); } .ficha { display: none; } .r4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 860px) {
-  .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-  .side { flex-direction: row; overflow-x: auto; padding: 8px; padding-left: max(8px, env(safe-area-inset-left, 0px)); padding-right: max(8px, env(safe-area-inset-right, 0px)); gap: 4px; }
-  .marca small, .grupo, .legal { display: none; } .marca { padding: 0 6px 0 0; }
-  .nav { white-space: nowrap; padding: 6px 10px; }
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .side { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; flex-direction: row; overflow-x: auto; gap: 2px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); padding-left: max(8px, env(safe-area-inset-left, 0px)); padding-right: max(8px, env(safe-area-inset-right, 0px)); box-shadow: 0 -8px 24px rgba(0,0,0,.25); scrollbar-width: none; }
+  .side::-webkit-scrollbar { display: none; }
+  .marca, .grupo, .legal { display: none; }
+  .nav { flex-direction: column; gap: 2px; padding: 6px 8px; min-width: 66px; font-size: 10.5px; text-align: center; white-space: nowrap; border-radius: 12px; position: relative; }
+  .nav .ico { font-size: 20px; width: auto; } .nav .ico svg { width: 22px; height: 22px; } .nav .nl { display: none; } .nav .nc { display: block; }
+  .nav .ct { position: absolute; top: 2px; right: 6px; margin: 0; font-size: 10px; padding: 0 5px; }
+  .main { padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
+  .top { padding: 8px 12px; gap: 8px; } .empresa .tipo, .cinta { display: none; } .buscar { order: 3; flex-basis: 100%; max-width: none; }
+  .vista { padding: 12px; } .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .bloque { min-height: 150px; padding: 12px; border-radius: 16px; } .bloque .grande { font-size: 22px; } .bloque .arte { font-size: 76px; } .bloque .sub2 { font-size: 11.5px; max-width: 100%; } .bloque .tt { font-size: 13px; } .bloque .tt .ico { width: 32px; height: 32px; padding: 7px; } .bloque .tt .mano, .bloque .tt .pin { display: none; }
+  .tiles.pocas { grid-template-columns: minmax(0, 1fr); }
+  .hero .chips span { padding: 6px 10px; } .hero .chips b { font-size: 16px; }
+  .wchat { grid-template-columns: minmax(0, 1fr); } .wchat .wl { display: none; }
   .bandeja { grid-template-columns: minmax(0, 1fr); } .lista { max-height: 260px; border-right: 0; border-bottom: 1px solid var(--line); }
   .r2, .r3, .r4, .top3 { grid-template-columns: minmax(0, 1fr); }
   .b { max-width: 88%; } .yo .nm { display: none; }
+  .hero { padding: 18px; } .hero h1 { font-size: 22px; } .hero .monto { font-size: 30px; } .tiles.pocas .bloque { min-height: 260px; }
+  .rej[style*="1.6fr"] { grid-template-columns: minmax(0, 1fr) !important; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
@@ -244,7 +352,7 @@ details.plg > .cuerpo { padding: 0 12px 10px; }
   <aside class="side" aria-label="Módulos" id="side"></aside>
   <div class="main">
     <header class="top">
-      <div class="empresa"><span>Kaizen Consulting</span><span class="tipo" id="tipoNegocio">Venta de software</span></div>
+      <div class="empresa"><span>Kaizen Consulting</span><span class="tipo" id="tipoNegocio" title="El modelo de negocio lo elige Kaizen en Oficina">Venta de software</span></div>
       <div class="buscar"><input id="buscarGlobal" type="search" placeholder="Buscar cliente, factura, código o producto…" aria-label="Buscar"></div>
       <div class="der">
         <button class="icobtn" id="btnChatInt" title="Chat del equipo">💬<i id="ctChat">2</i></button>
@@ -254,7 +362,7 @@ details.plg > .cuerpo { padding: 0 12px 10px; }
       <div class="drop" id="dropAvisos" hidden></div>
       <div class="drop" id="dropYo" hidden></div>
     </header>
-    <div class="cinta"><b>Maqueta v2</b> Con tus 27 ajustes. Datos de ejemplo. Nombre: Zentralia Desk. Prueba: arrastra tarjetas en Inicio y en Clientes, toca un día del calendario, cambia de usuario arriba a la derecha.</div>
+    <div class="cinta"><b>Maqueta v3</b> Con tus 50 ajustes. Datos de ejemplo. Prueba: arrastra tarjetas en Inicio y en Clientes · toca un día del calendario · arriba a la derecha → «Cambiar de usuario» y escribe <b>zaida</b>, <b>araceli</b>, <b>luis</b> o <b>christian</b> (cualquier clave).</div>
     <main id="contenido" style="display:contents"></main>
   </div>
 </div>
@@ -280,13 +388,14 @@ details.plg > .cuerpo { padding: 0 12px 10px; }
 
   /* ---------- Datos de ejemplo ---------- */
   const MODULOS = [
-    ['inicio', '🏠', 'Inicio', 'Atender'], ['bandeja', '💬', 'Bandeja', 'Atender'], ['clientes', '👥', 'Clientes (CRM)', 'Atender'], ['agenda', '📅', 'Calendario y citas', 'Atender'],
+    ['inicio', '🏠', 'Inicio', 'Atender'], ['bandeja', '💬', 'Bandeja', 'Atender'], ['clientes', '👥', 'Clientes (CRM)', 'Atender'], ['agenda', '🗓️', 'Calendario y citas', 'Atender'],
     ['negocio', '🏪', 'Negocio', 'Negocio'], ['catalogo', '🛍️', 'Catálogo', 'Negocio'], ['ventas', '🧾', 'Ventas y cotizaciones', 'Negocio'], ['inventario', '📦', 'Inventario', 'Negocio'],
-    ['compras', '🚚', 'Compras y proveedores', 'Negocio'], ['gastos', '💵', 'Gastos, nómina y capital', 'Negocio'], ['impuestos', '🏛️', 'Impuestos', 'Negocio'],
+    ['compras', '🚚', 'Compras y proveedores', 'Negocio'], ['gastos', '💵', 'Gastos, nómina y capital', 'Negocio'], ['impuestos', '🏛️', 'Fiscal y facturación', 'Negocio'],
     ['gerente', '📊', 'Panel del gerente', 'Dirigir'], ['reportes', '📈', 'Reportes', 'Dirigir'],
-    ['equipo', '🔐', 'Equipo y permisos', 'Ajustes'], ['modelos', '🧩', 'Modelos de negocio', 'Ajustes'], ['ia', '🧠', 'IA del negocio', 'Ajustes']
+    ['equipo', '🔐', 'Equipo y permisos', 'Ajustes'], ['ia', '🧠', 'IA del negocio', 'Ajustes']
   ];
   const NOMBRE = Object.fromEntries(MODULOS.map(m => [m[0], m[2]]));
+  const CORTO = { inicio: 'Inicio', bandeja: 'Bandeja', clientes: 'Clientes', agenda: 'Calendario', negocio: 'Negocio', catalogo: 'Catálogo', ventas: 'Ventas', inventario: 'Inventario', compras: 'Compras', gastos: 'Gastos', impuestos: 'Fiscal', gerente: 'Gerente', reportes: 'Reportes', equipo: 'Equipo', ia: 'IA' };
   const USUARIOS = [
     { id: 'cm', n: 'Christian Mundaray', ini: 'CM', cargo: 'Gerente', color: '#1f5fbf', rol: 'gerente', mods: MODULOS.map(m => m[0]), ia: true },
     { id: 'zp', n: 'Zaida Paredes', ini: 'ZP', cargo: 'Secretaria', color: '#0e7490', rol: 'citas', mods: ['inicio', 'agenda', 'clientes'], ia: false },
@@ -320,14 +429,19 @@ details.plg > .cuerpo { padding: 0 12px 10px; }
   ];
   const COTIZ = [{ n: 'C-0045', cli: 'Hotel Brisas del Mar', det: 'Panel + reservas', total: 1900, f: '2026-12-01', estado: 'Enviada' }, { n: 'C-0046', cli: 'Farmacia Salud', det: 'Plan Empresa · 2 locales', total: 720, f: '2026-12-02', estado: 'Borrador' }];
   const PRODUCTOS = [
-    { cod: 'P-001', n: 'Licencia panel (mes)', cat: 'Servicio', stock: null, min: null, costo: 35, precio: 250, mes: '2026-12', vence: '', foto: '💻' },
-    { cod: 'P-014', n: 'Paquete 1M tokens IA', cat: 'Consumo', stock: 18, min: 10, costo: 3, precio: 8, mes: '2026-12', vence: '', foto: '🧠' },
-    { cod: 'P-022', n: 'Lector de código de barras', cat: 'Equipo', stock: 2, min: 5, costo: 22, precio: 45, mes: '2026-11', vence: '', foto: '🔦' },
-    { cod: 'P-031', n: 'Tablet para recepción', cat: 'Equipo', stock: 4, min: 3, costo: 140, precio: 199, mes: '2026-11', vence: '', foto: '📱' },
-    { cod: 'P-040', n: 'Café de cortesía (caja)', cat: 'Alimento', stock: 6, min: 2, costo: 9, precio: 0, mes: '2026-12', vence: '2026-12-06', foto: '☕' },
-    { cod: 'P-041', n: 'Agua mineral (paquete)', cat: 'Alimento', stock: 10, min: 4, costo: 4, precio: 0, mes: '2026-11', vence: '2027-03-01', foto: '💧' }
+    { cod: 'S-001', n: 'Licencia panel (mes)', cat: 'Servicios', stock: null, min: null, costo: 35, precio: 250, mes: '2026-12', vence: '', foto: '💻' },
+    { cod: 'S-002', n: 'Instalación de computadora', cat: 'Servicios', stock: null, min: null, costo: 10, precio: 40, mes: '2026-12', vence: '', foto: '🖥️' },
+    { cod: 'C-001', n: 'Paquete 1M tokens IA', cat: 'Consumo', stock: 18, min: 10, costo: 3, precio: 8, mes: '2026-12', vence: '', foto: '🧠' },
+    { cod: 'E-001', n: 'Lector de código de barras', cat: 'Equipos', stock: 2, min: 5, costo: 22, precio: 45, mes: '2026-11', vence: '', foto: '🔦' },
+    { cod: 'E-002', n: 'Tablet para recepción', cat: 'Equipos', stock: 4, min: 3, costo: 140, precio: 199, mes: '2026-11', vence: '', foto: '📱' },
+    { cod: 'V-001', n: 'Tomate (kg)', cat: 'Vegetales', stock: 25, min: 10, costo: 0.8, precio: 1.5, mes: '2026-12', vence: '2026-12-09', foto: '🍅' },
+    { cod: 'V-002', n: 'Papa (kg)', cat: 'Vegetales', stock: 8, min: 10, costo: 0.5, precio: 1.1, mes: '2026-12', vence: '2026-12-20', foto: '🥔' },
+    { cod: 'A-001', n: 'Café de cortesía (caja)', cat: 'Alimentos', stock: 6, min: 2, costo: 9, precio: 0, mes: '2026-12', vence: '2026-12-06', foto: '☕' },
+    { cod: 'A-002', n: 'Agua mineral (paquete)', cat: 'Alimentos', stock: 10, min: 4, costo: 4, precio: 0, mes: '2026-11', vence: '2027-03-01', foto: '💧' }
   ];
-  const COMPRAS = [{ n: 'OC-018', prov: 'TecnoImport SAC', det: '3 lectores + 2 tablets', total: 346, f: '2026-12-01', estado: 'Por recibir', fact: 'F001-2291' }, { n: 'OC-017', prov: 'OpenRouter', det: 'Tokens IA', total: 50, f: '2026-11-25', estado: 'Recibida', fact: 'INV-88812' }, { n: 'OC-016', prov: 'Distribuidora Andina', det: 'Café y agua', total: 76, f: '2026-11-18', estado: 'Recibida', fact: 'B002-1140' }];
+  const CATS = [{ n: 'Servicios', p: 'S', ico: '🛠️', c1: '#38bdf8', c2: '#0e7490' }, { n: 'Consumo', p: 'C', ico: '⚡', c1: '#c084fc', c2: '#6d28d9' }, { n: 'Equipos', p: 'E', ico: '🔌', c1: '#94a3b8', c2: '#334155' },
+    { n: 'Vegetales', p: 'V', ico: '🥕', c1: '#4ade80', c2: '#15803d' }, { n: 'Alimentos', p: 'A', ico: '🍽️', c1: '#fbbf24', c2: '#b45309' }];
+  const COMPRAS = [{ n: 'OC-018', prov: 'TecnoImport SAC', det: '3 lectores + 2 tablets', total: 346, f: '2026-12-01', estado: 'Por recibir', fact: 'F001-2291', entrega: '06/12', pago: '20/12 (crédito 30 días)', tipo: 'Producto final' }, { n: 'OC-017', prov: 'OpenRouter', det: 'Tokens IA', total: 50, f: '2026-11-25', estado: 'Recibida', fact: 'INV-88812', entrega: '25/11', pago: 'Pagado', tipo: 'Producto final' }, { n: 'OC-016', prov: 'Distribuidora Andina', det: 'Café y agua', total: 76, f: '2026-11-18', estado: 'Recibida', fact: 'B002-1140', entrega: '18/11', pago: 'Pagado', tipo: 'Consignación' }, { n: 'OC-015', prov: 'Agro Sur', det: 'Tomate y papa (para preparar)', total: 42, f: '2026-11-10', estado: 'Recibida', fact: 'B001-0921', entrega: '10/11', pago: 'Pagado', tipo: 'Materia prima' }];
   const GASTOS = [
     { t: 'fijo', n: 'Alquiler oficina', dia: 10, m: 450, est: 'Pendiente' }, { t: 'fijo', n: 'Servidor en la nube', dia: 5, m: 120, est: 'Pagado' }, { t: 'fijo', n: 'Internet y teléfono', dia: 15, m: 60, est: 'Pendiente' },
     { t: 'proveedor', n: 'TecnoImport SAC (OC-018)', dia: 20, m: 346, est: 'Pendiente' }, { t: 'proveedor', n: 'Distribuidora Andina', dia: 18, m: 76, est: 'Pagado' },
@@ -359,7 +473,7 @@ details.plg > .cuerpo { padding: 0 12px 10px; }
       { f: '2026-12-03', t: '10:00', txt: 'Demo · Rosa Huamán', c: '#15803d' }, { f: '2026-12-04', t: '09:00', txt: 'Llamar a Hotel Brisas', c: '#b45309' },
       { f: '2026-12-08', t: '15:00', txt: 'Capacitación · El Tornillo', c: '#1f5fbf' }, { f: '2026-12-10', t: '08:00', txt: 'Pagar alquiler', c: '#b91c1c' },
       { f: '2026-12-16', t: '09:00', txt: 'Respuesta de Meta', c: '#7c3aed' }, { f: '2026-12-18', t: '11:00', txt: 'Cierre del mes con el contador', c: '#0e7490' }]),
-    mes: new Date(2026, 11, 1), tabVentas: 'ventas', tabClientes: 'tablero', tabGastos: 'fijo', pais: 'PE',
+    mes: new Date(2026, 11, 1), tabVentas: 'ventas', tabClientes: 'tablero', tabGastos: 'fijo', pais: 'PE', cat: 'Todas', papel: '80', motivos: leer('zpMotivos', ['Demostración del panel', 'Llamada de seguimiento', 'Capacitación', 'Cobranza', 'Reunión interna']),
     iaGeneral: true, iaFuera: true, iaSugerir: true, iaMods: leer('zpIaMods', { bandeja: true, clientes: true, agenda: false, ventas: true, inventario: true, compras: false, gastos: false, impuestos: true, reportes: false }),
     orden: leer('zpOrden_' + leer('zpYo', 'cm'), null), fijas: leer('zpFijas_' + leer('zpYo', 'cm'), []), repCat: leer('zpRepCat', ['redes', 'crm', 'ventas'])
   };
@@ -374,7 +488,7 @@ details.plg > .cuerpo { padding: 0 12px 10px; }
       if (!puede(k) || !activo(k)) continue;
       if (grupo !== g) { html += `<div class="grupo">${grupo}</div>`; g = grupo; }
       const ct = k === 'bandeja' ? CLIENTES.reduce((t, c) => t + c.u, 0) : 0;
-      html += `<button class="nav ${S.vista === k ? 'on' : ''}" data-ir="${k}"><span class="ico">${ico}</span>${esc(n)}${ct ? `<span class="ct">${ct}</span>` : ''}</button>`;
+      html += `<button class="nav ${S.vista === k ? 'on' : ''}" data-ir="${k}"><span class="ico">${ICONOS[k] ? icono(k) : ico}</span><span class="nl">${esc(n)}</span><span class="nc">${CORTO[k] || esc(n)}</span>${ct ? `<span class="ct">${ct}</span>` : ''}</button>`;
     }
     html += `<div class="legal"><a href="https://kaizenia.app/politica-privacidad.html" target="_blank" rel="noopener">Privacidad</a><a href="https://kaizenia.app/terminos.html" target="_blank" rel="noopener">Términos</a><a href="https://kaizenia.app/eliminacion-datos.html" target="_blank" rel="noopener">Eliminación de datos</a><span>© 2026 Zentralia · Kaizen IA</span></div>`;
     $('#side').innerHTML = html;
@@ -410,27 +524,64 @@ details.plg > .cuerpo { padding: 0 12px 10px; }
 
   /* ---------- Vistas ---------- */
   const V = {};
+  const COLOR = { bandeja: '#0f766e', clientes: '#4338ca', agenda: '#0369a1', negocio: '#a07c3b', catalogo: '#9f1239', ventas: '#c2410c', inventario: '#92400e', compras: '#475569',
+    gastos: '#047857', impuestos: '#6d28d9', gerente: '#1e40af', reportes: '#1d4ed8', equipo: '#0e7490', ia: '#7e22ce' };
+  const ICONOS = {
+    inicio: '<path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/>',
+    bandeja: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/>',
+    clientes: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+    agenda: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h2M14 14h2M8 18h2"/>',
+    negocio: '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
+    catalogo: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/>',
+    ventas: '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z"/><path d="M8 7h8M8 11h8M8 15h5"/>',
+    inventario: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
+    compras: '<path d="M1 3h15v13H1zM16 8h4l3 3v5h-7z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>',
+    gastos: '<path d="M20 12V8H6a2 2 0 0 1 0-4h12v4"/><path d="M4 6v12a2 2 0 0 0 2 2h14v-4"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/>',
+    impuestos: '<path d="M3 22h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7M12 2l10 5H2z"/>',
+    gerente: '<path d="M3 3v18h18"/><path d="M7 16v-5M12 16V8M17 16V5"/>',
+    reportes: '<path d="M3 3v18h18"/><path d="m7 14 4-4 4 4 5-6"/>',
+    equipo: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+    ia: '<rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4"/>',
+    clientes2: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>'
+  };
+  const icono = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONOS[k] || ICONOS.negocio}</svg>`;
+  const cvar = k => `--c1:${COLOR[k] || '#1e40af'};--c2:${COLOR[k] || '#1e40af'}`;
+  const DECO = `<svg class="deco" viewBox="0 0 460 170" aria-hidden="true" fill="none"><g stroke="#c9a45c" stroke-width="1.2" opacity=".5">${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => `<line x1="${40 + i * 48}" y1="${150 - [30, 52, 44, 70, 62, 88, 80, 104, 120][i]}" x2="${40 + i * 48}" y2="150"/>`).join('')}</g><path d="M40 120 L88 98 L136 106 L184 80 L232 88 L280 62 L328 70 L376 46 L424 30" stroke="#e9d3a3" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="424" cy="30" r="5" fill="#e9d3a3"/><circle cx="424" cy="30" r="11" stroke="#e9d3a3" stroke-opacity=".4"/><line x1="20" y1="150" x2="450" y2="150" stroke="#c9a45c" stroke-opacity=".5"/></svg>`;
+  function bloque(k, ico, titulo, grande, sub, prev = '', extra = '') {
+    return `<div class="bloque ${extra}" style="${cvar(k)}" data-k="${k}"><div class="patron"></div><div class="arte">${icono(k)}</div>
+      <div class="tt"><span class="ico">${icono(k)}</span>${esc(titulo)}${extra.includes('chico') ? '' : `<button class="pin" data-pin="${k}" title="Dejar fija o soltar">📌</button><span class="mano" title="Arrastrar">⠿</span>`}</div>
+      <div class="grande num">${esc(grande)}</div><div class="sub2">${esc(sub)}</div>${prev ? `<div class="prev">${prev}</div>` : ''}<button class="ir" data-ir2="${k}">Abrir →</button></div>`;
+  }
   V.inicio = () => {
-    const pend = CLIENTES.filter(c => c.ab && c.u).length, vend = VENTAS.reduce((t, v) => t + v.pagado, 0);
+    const pend = CLIENTES.filter(c => c.ab && c.u), vend = VENTAS.reduce((t, v) => t + v.pagado, 0);
     const vence = PRODUCTOS.filter(p => p.vence && (new Date(p.vence) - new Date('2026-12-02')) / 864e5 <= S.avisoDias);
+    const minimo = PRODUCTOS.filter(p => p.stock !== null && p.stock < p.min);
+    const prox = S.citas.filter(c => c.f >= '2026-12-02').sort((a, b) => (a.f + a.t).localeCompare(b.f + b.t));
+    const fila = (a, b, c = '') => `<div class="fila">${a}<span>${esc(b)}</span><small>${esc(c)}</small></div>`;
     const T = {
-      bandeja: ['💬', 'Bandeja', `${pend}`, 'conversaciones sin responder'], clientes: ['👥', 'Clientes (CRM)', `${CLIENTES.length}`, `${CLIENTES.filter(c => c.etapa === 1).length} interesados · ${CLIENTES.filter(c => c.etapa === 2).length} en cotización`],
-      agenda: ['📅', 'Calendario', `${S.citas.filter(c => c.f >= '2026-12-02' && c.f <= '2026-12-09').length}`, 'citas esta semana'], negocio: ['🏪', 'Negocio', dinero(vend), 'cobrado en el mes'],
-      catalogo: ['🛍️', 'Catálogo', `${PRODUCTOS.length}`, 'productos y servicios'], ventas: ['🧾', 'Ventas', `${VENTAS.length}`, `${COTIZ.length} cotizaciones abiertas`],
-      inventario: ['📦', 'Inventario', `${PRODUCTOS.filter(p => p.stock !== null && p.stock < p.min).length}`, `por reponer · ${vence.length} por vencer`], compras: ['🚚', 'Compras', `${COMPRAS.filter(c => c.estado === 'Por recibir').length}`, 'órdenes por recibir'],
-      gastos: ['💵', 'Gastos y nómina', dinero(GASTOS.filter(g => g.est === 'Pendiente').reduce((t, g) => t + g.m, 0)), 'por pagar este mes'], impuestos: ['🏛️', 'Impuestos', 'US$ 685', 'estimado a pagar · IGV'],
-      gerente: ['📊', 'Panel del gerente', '4 min', 'primera respuesta (meta 5)'], reportes: ['📈', 'Reportes', '186', 'mensajes este mes'],
-      equipo: ['🔐', 'Equipo', `${USUARIOS.length}`, 'trabajadores'], modelos: ['🧩', 'Modelo de negocio', MODELOS[S.modelo].n, `${MODELOS.length} modelos disponibles`], ia: ['🧠', 'IA del negocio', S.iaGeneral ? 'Encendida' : 'Apagada', `${Object.values(S.iaMods).filter(Boolean).length} partes con IA`]
+      bandeja: ['💬', 'Bandeja', `${pend.length}`, 'conversaciones sin responder', pend.slice(0, 3).map(c => fila(lg(c.c), c.n, c.h)).join('')],
+      clientes: ['👥', 'Clientes (CRM)', `${CLIENTES.length}`, `${CLIENTES.filter(c => c.etapa === 1).length} interesados · ${CLIENTES.filter(c => c.etapa === 2).length} en cotización`, ETAPAS.slice(0, 4).map((e, i) => fila('●', e.n, (n => n + (n === 1 ? ' cliente' : ' clientes'))(CLIENTES.filter(c => c.etapa === i).length))).join('')],
+      agenda: ['🗓️', 'Calendario', `${prox.filter(c => c.f <= '2026-12-09').length}`, 'citas esta semana', prox.slice(0, 3).map(c => fila('🕘', c.txt, c.f.slice(8) + '/' + c.f.slice(5, 7) + ' ' + c.t)).join('')],
+      negocio: ['🏪', 'Negocio', dinero(vend), 'cobrado en el mes', fila('💰', 'Capital', dinero(12400 + vend - 3492)) + fila('⏳', 'Por cobrar', dinero(300))],
+      catalogo: ['🛍️', 'Catálogo', `${PRODUCTOS.length}`, 'productos y servicios', PRODUCTOS.slice(0, 3).map(p => fila(p.foto, p.n, p.precio ? dinero(p.precio) : '—')).join('')],
+      ventas: ['🧾', 'Ventas', `${VENTAS.length}`, `${COTIZ.length} cotizaciones abiertas`, VENTAS.slice(0, 3).map(v => fila('🧾', v.cli, dinero(v.total))).join('')],
+      inventario: ['📦', 'Inventario', `${minimo.length + vence.length}`, `${minimo.length} por reponer · ${vence.length} por vencer`, [...minimo.map(p => fila('⚠️', p.n, 'quedan ' + p.stock)), ...vence.map(p => fila('⏰', p.n, 'vence ' + p.vence.slice(8) + '/' + p.vence.slice(5, 7)))].slice(0, 3).join('')],
+      compras: ['🚚', 'Compras', `${COMPRAS.filter(c => c.estado === 'Por recibir').length}`, 'órdenes por recibir', COMPRAS.slice(0, 3).map(c => fila('🚚', c.prov, c.estado)).join('')],
+      gastos: ['💵', 'Gastos y nómina', dinero(GASTOS.filter(g => g.est === 'Pendiente').reduce((t, g) => t + g.m, 0)), 'por pagar este mes', GASTOS.filter(g => g.est === 'Pendiente').slice(0, 3).map(g => fila('📌', g.n, 'día ' + g.dia)).join('')],
+      impuestos: ['🏛️', 'Fiscal y facturación', 'US$ 685', 'estimado a pagar · IGV', fila('🧾', 'Boletas emitidas', '12') + fila('🔌', 'SUNAT', 'sin conectar')],
+      gerente: ['📊', 'Panel del gerente', '4 min', 'primera respuesta (meta 5)', fila('🥇', 'Araceli Ruiz', '71 atendidas') + fila('🥈', 'Christian Mundaray', '64 atendidas')],
+      reportes: ['📈', 'Reportes', '186', 'mensajes este mes'], equipo: ['🔐', 'Equipo', `${USUARIOS.length}`, 'trabajadores'],
+      ia: ['🧠', 'IA del negocio', S.iaGeneral ? 'Encendida' : 'Apagada', `${Object.values(S.iaMods).filter(Boolean).length} partes con IA`]
     };
     const lista = Object.keys(T).filter(k => puede(k) && activo(k));
     let orden = (S.orden || lista).filter(k => lista.includes(k)); lista.forEach(k => { if (!orden.includes(k)) orden.push(k); });
     S.orden = orden;
-    return `<div class="saludo"><div><h1>${esc(saludo())} 👋</h1><p class="sub" style="margin:4px 0 0">Miércoles 2 de diciembre · ${esc(yo().cargo)} · ve solo lo que tiene permitido</p></div>
-      <div class="acciones"><span class="sub">Arrastra con ⠿ para ordenar · 📌 deja fija una tarjeta</span><button class="btn sec mini" id="reiniciarInicio">Orden original</button></div></div>
-      ${vence.length ? `<div class="caja" style="margin-bottom:12px;border-color:var(--warn);background:var(--warn-soft)">⏰ <b>${vence.length} producto(s) por vencer</b> en los próximos ${S.avisoDias} días: ${vence.map(p => esc(p.n) + ' (' + p.vence.slice(8) + '/' + p.vence.slice(5, 7) + ')').join(', ')}. <button class="btn mini" data-ir2="inventario">Ver</button></div>` : ''}
-      <div class="tiles" id="tiles">${orden.map(k => { const [ico, t, big, sub] = T[k]; return `<div class="tile ${S.fijas.includes(k) ? 'fija' : ''}" draggable="${S.fijas.includes(k) ? 'false' : 'true'}" data-k="${k}">
-        <div class="tt"><span>${ico}</span>${esc(t)}<button class="pin" data-pin="${k}" title="${S.fijas.includes(k) ? 'Soltar' : 'Dejar fija'}">📌</button><span class="mano" title="Arrastrar">⠿</span></div>
-        <div class="grande num">${esc(big)}</div><div class="sub">${esc(sub)}</div><button class="ir" data-ir2="${k}">Abrir →</button></div>`; }).join('')}</div>`;
+    const avisos = vence.length + minimo.length;
+    return `<div class="hero">${DECO}<div><h1>${esc(saludo())} 👋</h1><p>Miércoles 2 de diciembre · ${esc(yo().cargo)} · Kaizen Consulting</p></div>
+      <div class="chips">${puede('bandeja') ? `<span><b>${pend.length}</b>sin responder</span>` : ''}${puede('agenda') ? `<span><b>${prox.filter(c => c.f === '2026-12-03').length}</b>citas mañana</span>` : ''}${puede('inventario') ? `<span><b>${avisos}</b>avisos de inventario</span>` : ''}<span><b>${lista.length}</b>partes para ti</span></div></div>
+      ${vence.length && puede('inventario') ? `<div class="caja" style="margin-bottom:14px;border-color:var(--warn);background:var(--warn-soft);display:flex;gap:10px;align-items:center;flex-wrap:wrap">⏰ <span><b>${vence.length} producto(s) por vencer</b> en los próximos ${S.avisoDias} días: ${vence.map(p => esc(p.n) + ' (' + p.vence.slice(8) + '/' + p.vence.slice(5, 7) + ')').join(', ')}.</span> <button class="btn mini" data-ir2="inventario" style="margin-left:auto">Ver inventario</button></div>` : ''}
+      <div class="cab" style="margin-bottom:10px"><h3>Tu tablero</h3><div class="acciones"><span class="sub">Arrastra con ⠿ para ordenar · 📌 deja fija una tarjeta</span><button class="btn sec mini" id="reiniciarInicio">Orden original</button></div></div>
+      <div class="tiles ${orden.length <= 4 ? 'pocas' : ''}" id="tiles">${orden.map(k => { const [ico, t, big, sub, prev] = T[k]; return bloque(k, ico, t, big, sub, prev, S.fijas.includes(k) ? 'fija' : '').replace('class="bloque', `draggable="${S.fijas.includes(k) ? 'false' : 'true'}" class="bloque`); }).join('')}</div>`;
   };
   V.bandeja = () => `<div class="bandeja" style="height:calc(100% - 4px)">
       <div class="lista">
@@ -459,7 +610,7 @@ details.plg > .cuerpo { padding: 0 12px 10px; }
       : `<div class="caja"><div class="herram"><input class="entrada" id="qCli" placeholder="Buscar por nombre, empresa, teléfono o correo…" style="flex:1;min-width:200px">
           <select class="entrada" id="fEtapa"><option value="">Todas las etapas</option>${ETAPAS.map((e, i) => `<option value="${i}">${esc(e.n)}</option>`).join('')}</select>
           <select class="entrada" id="oCli"><option value="f">Más recientes</option><option value="n">Nombre A–Z</option></select>${btnExp('Clientes')}</div>
-          <div class="scroll-x"><table class="tabla" id="tablaCli"></table></div></div>`}`;
+          <div class="acciones" style="margin-bottom:8px"><button class="btn sec mini" id="desplegarCli">▾ Desplegar todo</button><button class="btn sec mini" id="contraerCli">▸ Contraer todo</button></div><div id="tablaCli"></div></div>`}`;
   };
   V.agenda = () => `<div class="cab"><div><h1>Calendario y citas</h1><p>Toca un día para agregar una cita con su hora, motivo y color. El recordatorio le llega al cliente por WhatsApp (cuando Meta apruebe).</p></div>
       <div class="acciones"><button class="btn sec mini" id="mesAnt" aria-label="Mes anterior">‹</button><b id="mesNombre" style="min-width:140px;text-align:center"></b><button class="btn sec mini" id="mesSig" aria-label="Mes siguiente">›</button></div></div>
@@ -468,16 +619,38 @@ details.plg > .cuerpo { padding: 0 12px 10px; }
           <details class="plg"><summary>Recordatorios automáticos</summary><div class="cuerpo"><div class="chk" style="flex-direction:column"><label><input type="checkbox" checked> WhatsApp al cliente 24 h antes</label><label><input type="checkbox"> WhatsApp al cliente 2 h antes</label><label><input type="checkbox" checked> Aviso al trabajador 1 h antes</label></div></div></details></div></div>`;
   V.negocio = () => {
     const cobrado = VENTAS.reduce((t, v) => t + v.pagado, 0), porCobrar = VENTAS.reduce((t, v) => t + v.total - v.pagado, 0), compras = COMPRAS.filter(c => c.estado === 'Recibida').reduce((t, c) => t + c.total, 0), gastos = GASTOS.reduce((t, g) => t + g.m, 0);
-    return `<div class="cab"><div><h1>Negocio</h1><p>Todo el negocio en una pantalla: lo que entra, lo que sale y lo que queda.</p></div><div class="acciones">${btnExp('Resumen del negocio')}</div></div>
-      <div class="rej r4" style="margin-bottom:14px">
-        <div class="caja kpi"><small>Cobrado en el mes</small><b class="num">${dinero(cobrado)}</b><span>ventas + abonos</span></div>
-        <div class="caja kpi"><small>Por cobrar</small><b class="num">${dinero(porCobrar)}</b><span>saldo de abonos</span></div>
-        <div class="caja kpi"><small>Compras recibidas</small><b class="num">${dinero(compras)}</b><span>${COMPRAS.length} órdenes</span></div>
-        <div class="caja kpi"><small>Capital</small><b class="num">${dinero(12400 + cobrado - gastos)}</b><span>caja + banco − gastos</span></div></div>
-      <div class="rej r3">${[['ventas', '🧾 Ventas y cotizaciones', `${VENTAS.length} ventas · ${COTIZ.length} cotizaciones`], ['catalogo', '🛍️ Catálogo', `${PRODUCTOS.length} productos`], ['inventario', '📦 Inventario', `${PRODUCTOS.filter(p => p.stock !== null && p.stock < p.min).length} por reponer`], ['compras', '🚚 Compras y proveedores', `${COMPRAS.filter(c => c.estado === 'Por recibir').length} por recibir`], ['gastos', '💵 Gastos, nómina y capital', dinero(gastos) + ' en el mes'], ['impuestos', '🏛️ Impuestos', 'Perú · IGV 18 %']].filter(([k]) => puede(k) && activo(k)).map(([k, t, s]) => `<div class="caja"><b>${t}</b><p class="sub" style="margin:4px 0 8px">${esc(s)}</p><button class="btn sec mini" data-ir2="${k}">Abrir</button></div>`).join('')}</div>`;
+    const capital = 12400 + cobrado - gastos, hist = [7900, 8350, 8800, 9150, 9600, capital];
+    const mn = Math.min(...hist), mx = Math.max(...hist), pts = hist.map((v, i) => `${(i * 52).toFixed(0)},${(62 - (v - mn) / (mx - mn || 1) * 54).toFixed(1)}`).join(' ');
+    const MES = ['Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'], ING = [3800, 4300, 4100, 4700, 5200, cobrado], GAS = [3150, 3220, 3180, 3300, 3350, gastos];
+    const top = 5600, H = 170, bw = 22, paso = 84;
+    const barras = MES.map((m, i) => { const x = 40 + i * paso, hi = ING[i] / top * H, hg = GAS[i] / top * H, curso = i === 5;
+      return `<rect x="${x}" y="${190 - hi}" width="${bw}" height="${hi}" rx="5" fill="#a07c3b" ${curso ? 'opacity=".45"' : ''}><title>${m}: ingresos ${dinero(ING[i])}</title></rect><rect x="${x + bw + 4}" y="${190 - hg}" width="${bw}" height="${hg}" rx="5" fill="#1e3a8a" ${curso ? 'opacity=".45"' : ''}><title>${m}: gastos ${dinero(GAS[i])}</title></rect><text x="${x + bw + 2}" y="208" text-anchor="middle" font-size="12" fill="currentColor" opacity=".7">${m}${curso ? '*' : ''}</text>`; }).join('');
+    const ejes = [0, 2000, 4000].map(v => `<line x1="30" x2="540" y1="${190 - v / top * H}" y2="${190 - v / top * H}" stroke="currentColor" opacity=".12"/><text x="26" y="${194 - v / top * H}" text-anchor="end" font-size="11" fill="currentColor" opacity=".6">${v / 1000}k</text>`).join('');
+    const tipos = [['Nómina', 'nomina', '#1e3a8a'], ['Fijos', 'fijo', '#a07c3b'], ['Proveedores', 'proveedor', '#0f766e'], ['Otros', 'otro', '#94a3b8']].map(([n, k, c]) => [n, GASTOS.filter(g => g.t === k).reduce((t, g) => t + g.m, 0), c]);
+    let acc = 0; const R = 54, CIR = 2 * Math.PI * R;
+    const dona = tipos.map(([n, v, c]) => { const l = v / gastos * CIR, el = `<circle r="${R}" cx="70" cy="70" fill="none" stroke="${c}" stroke-width="22" stroke-dasharray="${(l - 2).toFixed(1)} ${(CIR - l + 2).toFixed(1)}" stroke-dashoffset="${(-acc).toFixed(1)}" transform="rotate(-90 70 70)"><title>${n}: ${dinero(v)}</title></circle>`; acc += l; return el; }).join('');
+    const kpi = (k, ico, t, v, sub, tend) => `<div class="caja kp" style="${cvar(k)}"><div class="bola">${icono(k)}</div><div style="min-width:0"><small>${t}</small><b class="num">${v}</b><span class="sub">${sub}</span> ${tend}</div></div>`;
+    const accesos = [['ventas', '🧾', 'Ventas', `${VENTAS.length} ventas`, `${COTIZ.length} cotizaciones abiertas`], ['catalogo', '🛍️', 'Catálogo', `${PRODUCTOS.length}`, 'productos y servicios'], ['inventario', '📦', 'Inventario', `${PRODUCTOS.filter(p => p.stock !== null && p.stock < p.min).length} por reponer`, 'y vencimientos'], ['compras', '🚚', 'Compras', `${COMPRAS.filter(c => c.estado === 'Por recibir').length} por recibir`, 'proveedores y pagos'], ['gastos', '💵', 'Gastos y nómina', dinero(gastos), 'en el mes'], ['impuestos', '🏛️', 'Fiscal y facturación', 'US$ 685', 'IGV estimado']].filter(([k]) => puede(k) && activo(k));
+    return `<div class="hero fin">${DECO}<div><p style="margin:0;text-transform:uppercase;letter-spacing:.08em;font-size:12px">Capital disponible · caja + bancos</p><div class="monto num">${dinero(capital)}</div><p>Utilidad de noviembre: <b style="color:#fff">${dinero(5200 - 3350)}</b> <span class="tend sube">▲ 18 %</span></p></div>
+      <div><svg class="spark" viewBox="0 0 262 70" aria-label="Capital de los últimos 6 meses"><defs><linearGradient id="gsp" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fde68a" stop-opacity=".55"/><stop offset="1" stop-color="#fde68a" stop-opacity="0"/></linearGradient></defs><polygon points="0,70 ${pts} 260,70" fill="url(#gsp)"/><polyline points="${pts}" fill="none" stroke="#fde68a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="260" cy="${pts.split(' ').pop().split(',')[1]}" r="5" fill="#fff"/></svg><div class="acciones" style="justify-content:flex-end">${btnExp('Resumen del negocio')}</div></div></div>
+      <div class="rej r4" style="margin-bottom:14px">${kpi('ventas', '💰', 'Cobrado en el mes', dinero(cobrado), 'ventas + abonos', '')}${kpi('clientes', '⏳', 'Por cobrar', dinero(porCobrar), 'saldo de abonos', '')}${kpi('compras', '🚚', 'Compras recibidas', dinero(compras), COMPRAS.length + ' órdenes', '')}${kpi('gastos', '📉', 'Gastos del mes', dinero(gastos), 'fijos + nómina + otros', '<span class="tend sube">▼ 3 %</span>')}</div>
+      <div class="rej" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);margin-bottom:14px">
+        <div class="caja"><div class="cab" style="margin-bottom:6px"><h3>Ingresos y gastos · 6 meses</h3><div class="leyenda"><span><i style="background:#a07c3b"></i>Ingresos</span><span><i style="background:#1e3a8a"></i>Gastos</span><span>* mes en curso</span></div></div>
+          <svg viewBox="0 0 550 215" style="width:100%;height:auto;color:var(--ink)" role="img" aria-label="Ingresos y gastos de julio a diciembre">${ejes}${barras}</svg></div>
+        <div class="caja"><h3 style="margin-bottom:8px">¿En qué se va el dinero?</h3><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><svg viewBox="0 0 140 140" style="width:150px;flex:none" role="img" aria-label="Gastos por tipo">${dona}<text x="70" y="66" text-anchor="middle" font-size="11" fill="currentColor" opacity=".7">Total</text><text x="70" y="84" text-anchor="middle" font-size="15" font-weight="800" fill="currentColor">${(gastos / 1000).toFixed(1)}k</text></svg>
+          <div style="display:flex;flex-direction:column;gap:8px;flex:1;min-width:140px">${tipos.map(([n, v, c]) => `<div style="display:flex;gap:8px;align-items:center"><i style="width:12px;height:12px;border-radius:4px;background:${c}"></i><span>${n}</span><b class="num" style="margin-left:auto">${dinero(v)}</b></div>`).join('')}</div></div></div></div>
+      <h3 style="margin-bottom:10px">Partes del negocio</h3>
+      <div class="tiles">${accesos.map(([k, ico, t, g, s]) => bloque(k, ico, t, g, s, '', 'chico')).join('')}</div>`;
   };
-  V.catalogo = () => `<div class="cab"><div><h1>Catálogo</h1><p>Lo que vendes, con foto. Lo que agregas aquí sale en ventas, en inventario y (cuando Meta apruebe) en tu catálogo de Facebook e Instagram.</p></div><button class="btn" id="nuevoProd">+ Producto o servicio</button></div>
-      <div class="tiles">${PRODUCTOS.map(p => `<div class="tile" style="min-height:0"><div style="font-size:42px;text-align:center;background:var(--panel-2);border-radius:10px;padding:8px">${p.foto}</div><b>${esc(p.n)}</b><span class="sub">${esc(p.cat)} · ${p.precio ? dinero(p.precio) : 'Sin precio de venta'}</span><div class="acciones"><button class="btn sec mini" data-editp="${p.cod}">Editar</button><button class="btn sec mini">📷 Foto</button></div></div>`).join('')}</div>`;
+  V.catalogo = () => {
+    const l = PRODUCTOS.filter(p => S.cat === 'Todas' || p.cat === S.cat), cat = n => CATS.find(c => c.n === n) || CATS[0];
+    return `<div class="cab"><div><h1>Catálogo</h1><p>Lo que vendes, por categorías y con foto. Lo que agregas aquí sale en ventas, en inventario y (cuando Meta apruebe) en tu catálogo de Facebook e Instagram.</p></div>
+      <div class="acciones"><button class="btn sec" id="iaImagen">✨ Crear imagen con IA</button><button class="btn" id="nuevoProd">+ Producto o servicio</button></div></div>
+      <div class="cats" id="cats"><button class="${S.cat === 'Todas' ? 'on' : ''}" data-cat="Todas">Todas <span class="chip">${PRODUCTOS.length}</span></button>${CATS.map(c => `<button class="${S.cat === c.n ? 'on' : ''}" data-cat="${esc(c.n)}">${c.ico} ${esc(c.n)} <span class="chip">${PRODUCTOS.filter(p => p.cat === c.n).length}</span></button>`).join('')}<button class="nueva" id="nuevaCat">+ Nueva categoría</button></div>
+      <div class="prods">${l.map(p => { const c = cat(p.cat); return `<div class="prod" style="--c1:${c.c1};--c2:${c.c2}"><div class="img"><span>${p.foto}</span><span class="cod">${p.cod}</span><span class="precio num">${p.precio ? dinero(p.precio) : 'Uso interno'}</span></div>
+        <div class="info"><b style="font-size:15px">${esc(p.n)}</b><span class="sub">${c.ico} ${esc(p.cat)}${p.stock !== null ? ' · ' + p.stock + ' en existencia' : ' · servicio'}</span>
+        <div class="acciones" style="margin-top:auto"><button class="btn sec mini" data-editp="${p.cod}">Editar</button><button class="btn sec mini">📷 Foto</button><button class="btn sec mini" data-iaimg="${p.cod}">✨ IA</button></div></div></div>`; }).join('')}</div>`;
+  };
   V.ventas = () => {
     const t = S.tabVentas;
     return `<div class="cab"><div><h1>Ventas y cotizaciones</h1><p>Las cotizaciones (presupuesto, proforma o propuesta) van aparte y no suman. Al convertirla en venta se cierra. Cada venta pagada o abonada genera su recibo.</p></div>
@@ -490,35 +663,43 @@ details.plg > .cuerpo { padding: 0 12px 10px; }
   };
   V.inventario = () => {
     const meses = [...new Set(PRODUCTOS.map(p => p.mes))].sort().reverse();
-    return `<div class="cab"><div><h1>Inventario</h1><p>Busca por código, producto, categoría, factura o recibo. Agrupado por mes, como un libro. Avisa los productos por vencer.</p></div><button class="btn">+ Producto</button></div>
+    return `<div class="cab"><div><h1>Inventario</h1><p>Busca por código, producto, categoría, factura o recibo. Agrupado por mes, como un libro. La existencia baja sola con cada venta y avisa lo que vence y lo que se acaba.</p></div><div class="acciones"><button class="btn sec" id="catsCodigos">🏷️ Categorías y códigos</button><button class="btn" id="nuevoProd2">+ Producto</button></div></div>
       <div class="caja" style="margin-bottom:12px"><div class="herram" style="margin:0"><input class="entrada" id="qInv" placeholder="Buscar por código, producto, categoría, factura o recibo…" style="flex:1;min-width:200px">
         <label class="sub" style="display:flex;gap:6px;align-items:center">⏰ Avisar vencimientos <select class="entrada" id="avisoDias">${[3, 7, 15, 30].map(d => `<option ${d === S.avisoDias ? 'selected' : ''} value="${d}">${d} días antes</option>`).join('')}</select></label>
+        <label class="sub" style="display:flex;gap:6px;align-items:center">📉 Avisar si quedan menos de <select class="entrada"><option>el mínimo de cada producto</option><option>10 unidades</option><option>5 unidades</option></select></label>
         <details class="plg" style="margin:0"><summary style="padding:6px 10px">Columnas</summary><div class="cuerpo chk" style="flex-direction:column">${['Código', 'Categoría', 'Existencia', 'Mínimo', 'Costo', 'Precio', 'Vence'].map(c => `<label><input type="checkbox" checked> ${c}</label>`).join('')}</div></details>${btnExp('Inventario')}</div></div>
       ${meses.map((m, i) => { const l = PRODUCTOS.filter(p => p.mes === m); return `<details class="plg" ${i === 0 ? 'open' : ''}><summary>${['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'][Number(m.slice(5)) - 1]} ${m.slice(0, 4)} <span class="chip">${l.length} productos</span></summary><div class="cuerpo scroll-x"><table class="tabla filas-inv">
-        <thead><tr><th>Código</th><th>Producto</th><th>Categoría</th><th class="der">Existencia</th><th class="der">Mínimo</th><th class="der">Costo</th><th class="der">Precio</th><th>Vence</th><th>Alerta</th></tr></thead><tbody>${l.map(p => { const dias = p.vence ? Math.round((new Date(p.vence) - new Date('2026-12-02')) / 864e5) : null;
+        <thead><tr><th>Código</th><th>Producto</th><th>Categoría</th><th>Venta</th><th class="der">Existencia</th><th class="der">Mínimo</th><th class="der">Costo</th><th class="der">Precio</th><th>Vence</th><th>Alerta</th></tr></thead><tbody>${l.map(p => { const dias = p.vence ? Math.round((new Date(p.vence) - new Date('2026-12-02')) / 864e5) : null;
           const al = dias !== null && dias <= S.avisoDias ? `<span class="chip bad">Vence en ${dias} días</span>` : p.stock !== null && p.stock < p.min ? `<span class="chip bad">Reponer ${p.min - p.stock}</span>` : p.stock !== null && p.stock <= p.min + 1 ? '<span class="chip warn">Cerca del mínimo</span>' : '<span class="chip ok">OK</span>';
-          return `<tr data-txt="${esc([p.cod, p.n, p.cat].join(' ').toLowerCase())}"><td class="num">${p.cod}</td><td>${p.foto} ${esc(p.n)}</td><td>${esc(p.cat)}</td><td class="num der">${p.stock ?? '∞'}</td><td class="num der">${p.min ?? '—'}</td><td class="num der">${dinero(p.costo)}</td><td class="num der">${p.precio ? dinero(p.precio) : '—'}</td><td class="num">${p.vence ? p.vence.slice(8) + '/' + p.vence.slice(5, 7) + '/' + p.vence.slice(0, 4) : '—'}</td><td>${al}</td></tr>`; }).join('')}</tbody></table></div></details>`; }).join('')}`;
+          return `<tr data-txt="${esc([p.cod, p.n, p.cat].join(' ').toLowerCase())}"><td class="num">${p.cod}</td><td>${p.foto} ${esc(p.n)}</td><td>${esc(p.cat)}</td><td>${p.stock === null ? 'Servicio' : p.cat === 'Vegetales' ? 'Por kilo' : 'Unidad'}</td><td class="num der">${p.stock ?? '∞'}</td><td class="num der">${p.min ?? '—'}</td><td class="num der">${dinero(p.costo)}</td><td class="num der">${p.precio ? dinero(p.precio) : '—'}</td><td class="num">${p.vence ? p.vence.slice(8) + '/' + p.vence.slice(5, 7) + '/' + p.vence.slice(0, 4) : '—'}</td><td>${al}</td></tr>`; }).join('')}</tbody></table></div></details>`; }).join('')}`;
   };
   V.compras = () => {
     const recibido = COMPRAS.filter(c => c.estado === 'Recibida').reduce((t, c) => t + c.total, 0);
-    return `<div class="cab"><div><h1>Compras y proveedores</h1><p>Al marcar una orden como recibida, suma a las compras y al inventario.</p></div><div class="acciones"><button class="btn">+ Orden de compra</button></div></div>
+    return `<div class="cab"><div><h1>Compras y proveedores</h1><p>Al marcar una orden como recibida, suma a las compras y al inventario. Cada compra dice si es producto final, materia prima o consignación, cuándo llega y cuándo se paga.</p></div><div class="acciones"><button class="btn sec">🏭 Proveedores</button><button class="btn">+ Orden de compra</button></div></div>
+      <div class="caja" style="margin-bottom:12px;border-color:var(--warn);background:var(--warn-soft);display:flex;gap:10px;align-items:center;flex-wrap:wrap">💳 <span><b>Por pagar a proveedores:</b> TecnoImport SAC · ${dinero(346)} · vence el 20/12 (crédito). Te avisamos 3 días antes.</span></div>
       <div class="rej r3" style="margin-bottom:12px"><div class="caja kpi"><small>Compras recibidas</small><b class="num">${dinero(recibido)}</b><span>este periodo</span></div><div class="caja kpi"><small>Por recibir</small><b class="num">${COMPRAS.filter(c => c.estado === 'Por recibir').length}</b><span>órdenes</span></div><div class="caja kpi"><small>Proveedores</small><b class="num">3</b><span>activos</span></div></div>
       <div class="herram"><input class="entrada" placeholder="Buscar por orden, proveedor o número de factura…" style="flex:1;min-width:200px">${btnExp('Compras')}</div>
-      ${['2026-12', '2026-11'].map((m, i) => { const l = COMPRAS.filter(c => c.f.startsWith(m)); return `<details class="plg" ${i === 0 ? 'open' : ''}><summary>${m === '2026-12' ? 'Diciembre' : 'Noviembre'} 2026 <span class="chip">${l.length} órdenes · ${dinero(l.reduce((t, c) => t + c.total, 0))}</span></summary><div class="cuerpo scroll-x"><table class="tabla"><thead><tr><th>N.º</th><th>Fecha</th><th>Proveedor</th><th>Detalle</th><th>Factura</th><th class="der">Total</th><th>Estado</th><th></th></tr></thead><tbody>${l.map(c => `<tr><td class="num">${c.n}</td><td class="num">${c.f.slice(8)}/${c.f.slice(5, 7)}</td><td>${esc(c.prov)}</td><td>${esc(c.det)}</td><td class="num">${esc(c.fact)}</td><td class="num der">${dinero(c.total)}</td><td><span class="chip ${c.estado === 'Recibida' ? 'ok' : 'warn'}">${c.estado}</span></td><td>${c.estado === 'Por recibir' ? `<button class="btn mini" data-recibir="${c.n}">Marcar recibida</button>` : ''}</td></tr>`).join('')}</tbody></table></div></details>`; }).join('')}`;
+      ${['2026-12', '2026-11'].map((m, i) => { const l = COMPRAS.filter(c => c.f.startsWith(m)); return `<details class="plg" ${i === 0 ? 'open' : ''}><summary>${m === '2026-12' ? 'Diciembre' : 'Noviembre'} 2026 <span class="chip">${l.length} órdenes · ${dinero(l.reduce((t, c) => t + c.total, 0))}</span></summary><div class="cuerpo scroll-x"><table class="tabla"><thead><tr><th>N.º</th><th>Fecha</th><th>Proveedor</th><th>Detalle</th><th>Factura</th><th>Tipo</th><th>Entrega</th><th>Pago</th><th class="der">Total</th><th>Estado</th><th></th></tr></thead><tbody>${l.map(c => `<tr><td class="num">${c.n}</td><td class="num">${c.f.slice(8)}/${c.f.slice(5, 7)}</td><td>${esc(c.prov)}</td><td>${esc(c.det)}</td><td class="num">${esc(c.fact)}</td><td><span class="chip">${esc(c.tipo)}</span></td><td class="num">${esc(c.entrega)}</td><td>${esc(c.pago)}</td><td class="num der">${dinero(c.total)}</td><td><span class="chip ${c.estado === 'Recibida' ? 'ok' : 'warn'}">${c.estado}</span></td><td>${c.estado === 'Por recibir' ? `<button class="btn mini" data-recibir="${c.n}">Marcar recibida</button>` : ''}</td></tr>`).join('')}</tbody></table></div></details>`; }).join('')}`;
   };
   V.gastos = () => {
     const t = S.tabGastos, tipos = { fijo: 'Fijos del mes', proveedor: 'Proveedores', nomina: 'Nómina', otro: 'Otros gastos' };
     const total = k => GASTOS.filter(g => g.t === k).reduce((s, g) => s + g.m, 0);
-    return `<div class="cab"><div><h1>Gastos, nómina y capital</h1><p>Separados por tipo: fijos (alquiler, servicios), proveedores, nómina de los trabajadores y otros.</p></div><div class="acciones"><button class="btn">+ Gasto</button></div></div>
+    return `<div class="cab"><div><h1>Gastos, nómina y capital</h1><p>Separados por tipo: fijos (alquiler, servicios), proveedores, nómina de los trabajadores y otros. Crea tus propias categorías.</p></div><div class="acciones"><button class="btn sec" id="catsGasto">🏷️ Categorías</button><button class="btn sec" id="nuevoTrabNomina">+ Trabajador a nómina</button><button class="btn">+ Gasto</button></div></div>
       <div class="rej r4" style="margin-bottom:12px">${Object.entries(tipos).map(([k, n]) => `<div class="caja kpi"><small>${n}</small><b class="num">${dinero(total(k))}</b><span>${GASTOS.filter(g => g.t === k && g.est === 'Pendiente').length} pendientes</span></div>`).join('')}</div>
       <div class="tabs" id="tabsGas">${Object.entries(tipos).map(([k, n]) => `<button class="${t === k ? 'on' : ''}" data-t="${k}">${n}</button>`).join('')}</div>
       <div class="herram">${t === 'nomina' ? '<button class="btn mini">Calcular nómina del mes</button><button class="btn sec mini">Boletas de pago</button>' : ''}${btnExp(tipos[t])}</div>
-      <div class="caja scroll-x"><table class="tabla"><thead><tr><th>Concepto</th><th>Día</th><th class="der">Monto</th><th>Estado</th></tr></thead><tbody>${GASTOS.filter(g => g.t === t).map(g => `<tr><td>${esc(g.n)}</td><td class="num">${g.dia}</td><td class="num der">${dinero(g.m)}</td><td><span class="chip ${g.est === 'Pagado' ? 'ok' : 'warn'}">${g.est}</span></td></tr>`).join('')}</tbody></table></div>`;
+      <div class="caja scroll-x"><table class="tabla"><thead><tr><th>Concepto</th><th>Categoría</th><th>Día</th><th class="der">Monto</th><th>Estado</th></tr></thead><tbody>${GASTOS.filter(g => g.t === t).map(g => `<tr><td>${esc(g.n)}</td><td><span class="chip">${{ fijo: /Alquiler/.test(g.n) ? 'Local' : 'Servicios', proveedor: 'Mercadería', nomina: 'Sueldo', otro: /Publicidad/.test(g.n) ? 'Publicidad' : 'Asesoría' }[g.t]}</span></td><td class="num">${g.dia}</td><td class="num der">${dinero(g.m)}</td><td><span class="chip ${g.est === 'Pagado' ? 'ok' : 'warn'}">${g.est}</span></td></tr>`).join('')}</tbody></table></div>`;
   };
   V.impuestos = () => {
     const p = PAISES[S.pais], ventas = 1030, base = Math.round(ventas / (1 + p.tasa / 100) * 100) / 100, imp = Math.round((ventas - base) * 100) / 100, credito = Math.round(472 * p.tasa / (100 + p.tasa) * 100) / 100;
-    return `<div class="cab"><div><h1>Impuestos</h1><p>Separado por país. La base de cada país se carga de fuentes oficiales y es <b>orientativa</b>: el contador confirma antes de declarar.</p></div>
+    return `<div class="cab"><div><h1>Fiscal y facturación</h1><p>Impuestos por país, boletas y facturas, conexión con la entidad del gobierno y una IA fiscal. La base de cada país es <b>orientativa</b>: el contador confirma antes de declarar.</p></div>
       <label class="campo" style="min-width:220px">País<select id="pais">${Object.entries(PAISES).map(([k, v]) => `<option value="${k}" ${k === S.pais ? 'selected' : ''}>${v.n}</option>`).join('')}</select></label></div>
+      <div class="rej r2" style="margin-bottom:12px"><div class="caja"><h3>🔌 Facturación electrónica oficial <span class="chip">opcional</span></h3>
+          <div class="estado-con"><span style="font-size:26px">🏛️</span><div><b>${p.ent} · ${esc(p.n)}</b><br><span class="sub">Sin conectar. Mientras tanto, los recibos son de uso interno.</span></div><button class="btn mini" style="margin-left:auto" id="conectarFiscal">Conectar</button></div>
+          <ol class="sub" style="margin:4px 0 0;padding-left:18px;line-height:1.7"><li>Eliges un proveedor autorizado por ${p.ent} (en Perú: PSE/OSE).</li><li>La empresa pone su usuario y clave en el panel (nunca en el chat).</li><li>Cada boleta o factura sale legal, con su QR, y se envía sola a ${p.ent}.</li><li>Todos los comprobantes quedan guardados aquí para el contador.</li></ol></div>
+        <div class="caja"><div class="cab" style="margin-bottom:8px"><h3>🖨️ Diseño del ticket</h3><select class="entrada" id="papel" aria-label="Tamaño de papel">${[['58', 'Ticketera 58 mm'], ['80', 'Ticketera 80 mm'], ['A4', 'Hoja A4 / carta']].map(([k, n]) => `<option value="${k}" ${S.papel === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+          <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start"><div class="chk" style="flex-direction:column">${['Logo de la empresa', 'RUC y dirección', 'Número de boleta', 'Cliente', 'Detalle y totales', 'Forma de pago', 'Código QR', 'Pie de página'].map(x => `<label><input type="checkbox" checked> ${x}</label>`).join('')}<button class="btn sec mini" style="align-self:flex-start">+ Agregar campo</button></div>
+          <div class="ticket" style="width:${{ '58': 180, '80': 230, 'A4': 300 }[S.papel]}px"><div class="c" style="font-size:18px">🟧</div><div class="c"><b>KAIZEN CONSULTING</b><br>RUC 20600000000<br>Av. Ejemplo 123, Lima</div><hr><div class="c"><b>BOLETA B001-000123</b><br>02/12/2026 10:45</div><hr>Cliente: Rosa Huamán<br>1 x Licencia panel&nbsp;&nbsp;250.00<hr><b>TOTAL US$ 250.00</b><br>Transferencia · BCP<hr><div class="c">▦ QR<br>Gracias por su compra</div></div></div></div></div>
       <div class="rej r3" style="margin-bottom:12px"><div class="caja kpi"><small>${p.imp} de las ventas</small><b class="num">${dinero(imp)}</b><span>tasa ${p.tasa} %</span></div><div class="caja kpi"><small>${p.imp} de las compras</small><b class="num">${dinero(credito)}</b><span>se descuenta</span></div><div class="caja kpi"><small>A pagar (estimado)</small><b class="num">${dinero(imp - credito)}</b><span>ante ${p.ent}</span></div></div>
       <div class="rej r2"><div class="caja"><h3 style="margin-bottom:8px">📚 Base de conocimiento · ${esc(p.n)}</h3>${p.temas.map(x => { const [k, v] = x.split(': '); return `<details class="plg"><summary>${esc(k)}</summary><div class="cuerpo">${esc(v)}</div></details>`; }).join('')}<p class="sub" style="margin:8px 0 0">Fuente a cargar: ${p.ent} (documentos oficiales). Se actualiza cuando cambie la ley.</p></div>
         <div class="caja"><h3 style="margin-bottom:8px">🧠 Pregúntale a la IA de impuestos</h3><p class="sub" style="margin:0 0 8px">Responde con la base de ${esc(p.n)} y tu tipo de negocio (${esc(MODELOS[S.modelo].n)}).</p>
@@ -531,17 +712,20 @@ details.plg > .cuerpo { padding: 0 12px 10px; }
       <div class="rej r4" style="margin-bottom:14px"><div class="caja kpi"><small>Conversaciones</small><b class="num">186</b><span>3 sin responder hoy</span></div><div class="caja kpi"><small>Primera respuesta</small><b class="num">4 min</b><span>meta: 5 min</span></div><div class="caja kpi"><small>Ventas cerradas</small><b class="num">12</b><span>de 31 interesados</span></div><div class="caja kpi"><small>Calificación</small><b class="num">4.7 / 5</b><span>58 encuestas</span></div></div>
       <details class="plg" open><summary>Control por trabajador (top 5)</summary><div class="cuerpo scroll-x"><table class="tabla"><thead><tr><th>#</th><th>Trabajador</th><th>Rol</th><th>Atendidas</th><th>1.ª respuesta</th><th class="der">Ventas</th><th class="der">Calificación</th></tr></thead><tbody>
         ${[['Araceli Ruiz', 'Redes sociales', 71, '3 min', 4, 4.8], ['Christian Mundaray', 'Gerente', 64, '3 min', 6, 4.8], ['Luis Pérez', 'Administrativo', 51, '7 min', 2, 4.5], ['Zaida Paredes', 'Citas', 33, '5 min', 0, 4.6]].map((r, i) => `<tr><td class="num">${i + 1}</td><td><b>${r[0]}</b></td><td>${r[1]}</td><td style="min-width:150px"><div style="display:flex;gap:8px;align-items:center"><div class="barra" style="flex:1"><i style="width:${Math.round(100 * r[2] / 71)}%"></i></div><span class="num">${r[2]}</span></div></td><td class="num">${r[3]} ${parseInt(r[3]) > 5 ? '<span class="chip warn">lento</span>' : ''}</td><td class="num der">${r[4]}</td><td class="num der">${r[5].toFixed(1)}</td></tr>`).join('')}</tbody></table></div></details>
-      <details class="plg" open><summary>Asignar trabajo y permisos (roles listos)</summary><div class="cuerpo"><div class="scroll-x"><table class="tabla"><thead><tr><th>Trabajador</th><th>Rol</th><th>Qué ve</th><th>IA</th></tr></thead><tbody>${USUARIOS.map(u => `<tr><td><b>${esc(u.n)}</b></td><td><select class="entrada" data-rol="${u.id}">${Object.entries(ROLES).map(([k, [n]]) => `<option value="${k}" ${u.rol === k ? 'selected' : ''}>${n}</option>`).join('')}</select></td><td class="sub">${u.rol === 'gerente' ? 'Todo' : esc(u.mods.filter(m => m !== 'inicio').map(m => NOMBRE[m]).join(', '))}</td><td><label class="sw"><input type="checkbox" data-iau="${u.id}" ${u.ia ? 'checked' : ''}><span></span></label></td></tr>`).join('')}</tbody></table></div><p class="sub" style="margin:8px 0 0">El rol pone sus permisos de una vez. Después los ajustas uno por uno en «Equipo y permisos».</p></div></details>`;
+      <details class="plg" open><summary>Asignar trabajo y permisos (roles listos)</summary><div class="cuerpo"><div class="scroll-x"><table class="tabla"><thead><tr><th>Trabajador</th><th>Rol</th><th>Qué ve</th><th>IA</th></tr></thead><tbody>${USUARIOS.map(u => `<tr><td><b>${esc(u.n)}</b></td><td><select class="entrada" data-rol="${u.id}">${Object.entries(ROLES).map(([k, [n]]) => `<option value="${k}" ${u.rol === k ? 'selected' : ''}>${n}</option>`).join('')}</select></td><td class="sub">${u.rol === 'gerente' ? 'Todo' : esc(u.mods.filter(m => m !== 'inicio').map(m => NOMBRE[m]).join(', '))}</td><td><label class="sw"><input type="checkbox" data-iau="${u.id}" ${u.ia ? 'checked' : ''}><span></span></label></td></tr>`).join('')}</tbody></table></div><p class="sub" style="margin:8px 0 0">El rol pone sus permisos de una vez. Después los ajustas uno por uno en «Equipo y permisos».</p></div></details>
+      <details class="plg" open><summary>Tareas del equipo <button class="btn mini" id="nuevaTarea" style="margin-left:auto">+ Asignar tarea</button></summary><div class="cuerpo scroll-x"><table class="tabla"><thead><tr><th>Tarea</th><th>Para</th><th>Vence</th><th>Estado</th></tr></thead><tbody>${[['Llamar a Hotel Brisas por la cotización', 'Christian', '04/12', 'En curso', 'warn'], ['Confirmar demo de Rosa Huamán', 'Zaida', '03/12', 'Hecha', 'ok'], ['Publicar 3 historias de diciembre', 'Araceli', '05/12', 'Pendiente', ''], ['Recibir la orden OC-018', 'Luis', '06/12', 'Pendiente', '']].map(([t, p, v, e, c]) => `<tr><td>${t}</td><td>${p}</td><td class="num">${v}</td><td><span class="chip ${c}">${e}</span></td></tr>`).join('')}</tbody></table></div></details>
+      <div class="cab" style="margin:6px 0 10px"><h3>Más indicadores</h3><button class="btn sec mini" id="agregarIndicador">+ Elegir indicadores</button></div>
+      <div class="rej r3">${[['🆕', 'Clientes nuevos', '24', 'WhatsApp 11 · Instagram 8 · Messenger 5'], ['✅', 'Citas cumplidas', '18 de 21', '3 no vinieron'], ['💼', 'Ventas por vendedor', 'Christian 6 · Luis 2', 'Araceli 4'], ['⚠️', 'Alertas abiertas', '5', '2 por vencer · 2 por reponer · 1 por pagar'], ['⏱️', 'Conversaciones sin cerrar', '7', 'más de 24 h: 2'], ['⭐', 'Encuestas', '4.7 / 5', '58 respuestas este mes']].map(([i, t, v, s]) => `<div class="caja kp" style="--c1:#1e40af;--c2:#1e40af"><div class="bola">${i}</div><div style="min-width:0"><small>${t}</small><b class="num">${v}</b><span class="sub">${s}</span></div></div>`).join('')}</div>`;
   V.reportes = () => {
-    const CATS = [['redes', 'Redes sociales (mensajes por canal)'], ['crm', 'Embudo del CRM'], ['ventas', 'Ventas y cotizaciones'], ['inventario', 'Inventario y vencimientos'], ['compras', 'Compras'], ['gastos', 'Gastos y nómina'], ['impuestos', 'Impuestos'], ['equipo', 'Rendimiento del equipo']];
-    const graf = { redes: [['WhatsApp', 14], ['Instagram', 9], ['Messenger', 6], ['Web', 4]], crm: [['Mensajes', 186], ['Interesados', 31], ['Cotización', 15], ['Vendidos', 12]], ventas: [['Diciembre', 1030], ['Noviembre', 1680], ['Octubre', 1210]], inventario: [['OK', 3], ['Por reponer', 1], ['Por vencer', 1]], compras: [['Diciembre', 346], ['Noviembre', 126]], gastos: [['Fijos', 630], ['Proveedores', 422], ['Nómina', 2200], ['Otros', 240]], impuestos: [['IGV ventas', 157], ['IGV compras', 72]], equipo: [['Araceli', 71], ['Christian', 64], ['Luis', 51], ['Zaida', 33]] };
+    const CATS = [['redes', 'Redes sociales (mensajes por canal)'], ['crm', 'Embudo del CRM'], ['ventas', 'Ventas y cotizaciones'], ['inventario', 'Inventario y vencimientos'], ['compras', 'Compras'], ['gastos', 'Gastos y nómina'], ['impuestos', 'Fiscal: impuestos y comprobantes'], ['equipo', 'Rendimiento del equipo'], ['nuevos', 'Clientes nuevos por canal'], ['citas', 'Citas: cumplidas y faltas'], ['top', 'Productos más vendidos'], ['cobranza', 'Cobranza y abonos'], ['proveedores', 'Proveedores por pagar'], ['vence', 'Vencimientos del mes'], ['encuestas', 'Encuestas de satisfacción']];
+    const graf = { redes: [['WhatsApp', 14], ['Instagram', 9], ['Messenger', 6], ['Web', 4]], crm: [['Mensajes', 186], ['Interesados', 31], ['Cotización', 15], ['Vendidos', 12]], ventas: [['Diciembre', 1030], ['Noviembre', 1680], ['Octubre', 1210]], inventario: [['OK', 3], ['Por reponer', 1], ['Por vencer', 1]], compras: [['Diciembre', 346], ['Noviembre', 126]], gastos: [['Fijos', 630], ['Proveedores', 422], ['Nómina', 2200], ['Otros', 240]], impuestos: [['IGV ventas', 157], ['IGV compras', 72]], equipo: [['Araceli', 71], ['Christian', 64], ['Luis', 51], ['Zaida', 33]], nuevos: [['WhatsApp', 11], ['Instagram', 8], ['Messenger', 5], ['Web', 3]], citas: [['Cumplidas', 18], ['Reprogramadas', 2], ['No vinieron', 3]], top: [['Licencia panel', 9], ['Instalación', 6], ['Tokens IA', 4]], cobranza: [['Cobrado', 1030], ['Abonos', 300], ['Por cobrar', 300]], proveedores: [['TecnoImport', 346], ['Distribuidora', 76]], vence: [['Esta semana', 2], ['Este mes', 3]], encuestas: [['5 estrellas', 41], ['4 estrellas', 12], ['3 o menos', 5]] };
     return `<div class="cab"><div><h1>Reportes</h1><p>Marca lo que quieres ver y descárgalo en Excel o PDF, con el logo de la empresa.</p></div><div class="acciones">${btnExp('Reporte')}</div></div>
       <div class="caja" style="margin-bottom:12px"><div class="chk" id="repCats">${CATS.map(([k, n]) => `<label><input type="checkbox" value="${k}" ${S.repCat.includes(k) ? 'checked' : ''}> ${n}</label>`).join('')}</div></div>
       <div class="rej r2">${CATS.filter(([k]) => S.repCat.includes(k)).map(([k, n]) => { const d = graf[k], mx = Math.max(...d.map(x => x[1])); return `<div class="caja"><h3 style="margin-bottom:10px">${n}</h3><div class="rej" style="gap:8px">${d.map(([a, v]) => `<div style="display:grid;grid-template-columns:110px minmax(0,1fr) 60px;gap:8px;align-items:center"><span>${a}</span><div class="barra"><i style="width:${Math.round(100 * v / mx)}%"></i></div><b class="num" style="text-align:right">${v}</b></div>`).join('')}</div></div>`; }).join('') || '<div class="caja sub">Marca al menos una categoría arriba.</div>'}</div>`;
   };
   V.equipo = () => `<div class="cab"><div><h1>Equipo y permisos</h1><p>Marca lo que puede usar cada trabajador: 1 o todas las partes, sin nada fijo. El gerente y Kaizen tienen acceso a todo.</p></div><button class="btn" id="nuevoTrab">+ Trabajador</button></div>
-      <div class="caja scroll-x" style="margin-bottom:12px"><table class="tabla matriz"><thead><tr><th>Trabajador</th>${MODULOS.map(m => `<th title="${esc(m[2])}">${m[1]}</th>`).join('')}<th>Ficha</th></tr></thead><tbody>${USUARIOS.map(u => `<tr><td><div style="display:flex;gap:8px;align-items:center"><div class="av" style="background:${u.color}">${u.ini}</div><div><b>${esc(u.n)}</b><br><span class="sub">${esc(u.cargo)}</span></div></div></td>${MODULOS.map(m => `<td><input type="checkbox" data-perm="${u.id}:${m[0]}" aria-label="${esc(u.n)}: ${esc(m[2])}" ${u.rol === 'gerente' || u.mods.includes(m[0]) ? 'checked' : ''}></td>`).join('')}<td><button class="btn sec mini" data-ficha="${u.id}">Abrir</button></td></tr>`).join('')}</tbody></table>
-        <p class="sub" style="margin:8px 0 0">Pasa el ratón por cada ícono para ver qué parte es. El usuario de mantenimiento de Kaizen no aparece aquí.</p></div>`;
+      <div class="caja scroll-x" style="margin-bottom:12px"><table class="tabla matriz"><thead><tr><th>Trabajador</th>${MODULOS.map(m => `<th title="${esc(m[2])}"><span class="ic">${m[1]}</span><small>${CORTO[m[0]] || m[2]}</small></th>`).join('')}<th>Ficha</th></tr></thead><tbody>${USUARIOS.map(u => `<tr><td><div style="display:flex;gap:8px;align-items:center"><div class="av" style="background:${u.color}">${u.ini}</div><div><b>${esc(u.n)}</b><br><span class="sub">${esc(u.cargo)}</span></div></div></td>${MODULOS.map(m => `<td><input type="checkbox" data-perm="${u.id}:${m[0]}" aria-label="${esc(u.n)}: ${esc(m[2])}" ${u.rol === 'gerente' || u.mods.includes(m[0]) ? 'checked' : ''}></td>`).join('')}<td><button class="btn sec mini" data-ficha="${u.id}">Abrir</button></td></tr>`).join('')}</tbody></table>
+        <p class="sub" style="margin:8px 0 0">Marca cualquier combinación: nada es obligatorio. El usuario de mantenimiento de Kaizen no aparece aquí.</p></div>`;
   V.modelos = () => `<div class="cab"><div><h1>Modelos de negocio</h1><p>Elige el modelo de esta empresa: se encienden solas las partes que usa. Puedes crear modelos nuevos y ampliar cada uno.</p></div><button class="btn" id="nuevoModelo">+ Nuevo modelo</button></div>
       <div class="caja" style="margin-bottom:12px"><div class="herram" style="margin:0"><input class="entrada" id="qMod" placeholder="Buscar modelo…" style="flex:1;min-width:200px"><span class="sub">${MODELOS.length} modelos</span></div></div>
       <div id="listaModelos">${MODELOS.map((m, i) => `<details class="plg" data-mtxt="${esc(m.n.toLowerCase())}" ${i === S.modelo ? 'open' : ''}><summary><input type="radio" name="modelo" ${i === S.modelo ? 'checked' : ''} data-modelo="${i}" aria-label="Usar ${esc(m.n)}"> ${esc(m.n)} <span class="sub" style="font-weight:500">· ${esc(m.d)}</span>${i === S.modelo ? '<span class="chip ok">En uso</span>' : ''}</summary>
@@ -601,7 +785,8 @@ details.plg > .cuerpo { padding: 0 12px 10px; }
   }
   function nuevaCita(fecha, cliente = '') {
     ventana('Nueva cita · ' + fecha.slice(8) + '/' + fecha.slice(5, 7), `<div class="rej r2" style="gap:10px"><label class="campo">Hora<input type="time" id="cHora" value="10:00"></label><label class="campo">Color<input type="color" id="cColor" value="#1f5fbf"></label></div>
-      <label class="campo">Cliente<input id="cCli" value="${esc(cliente)}" placeholder="Busca o escribe el nombre"></label><label class="campo">Motivo<input id="cMot" value="Demostración del panel"></label>
+      <label class="campo">Cliente<input id="cCli" value="${esc(cliente)}" placeholder="Busca o escribe el nombre"></label><div class="rej r2" style="gap:10px"><label class="campo">Motivo<select id="cMot">${S.motivos.map(m => `<option>${esc(m)}</option>`).join('')}</select></label><label class="campo">Categoría<select>${['Reunión', 'Llamada', 'Visita', 'Pago', 'Entrega'].map(m => `<option>${m}</option>`).join('')}</select></label></div>
+      <div class="acciones"><input class="entrada" id="nuevoMotivo" placeholder="Nuevo motivo…" style="flex:1"><button class="btn sec mini" id="agregarMotivo">+ Agregar motivo</button><button class="btn sec mini" id="editarCats">✏️ Editar categorías</button></div>
       <label class="campo">Quién atiende<select>${USUARIOS.map(u => `<option>${esc(u.n)}</option>`).join('')}</select></label>
       <label class="campo">Recordatorio<select><option>WhatsApp al cliente 24 h antes</option><option>WhatsApp al cliente 2 h antes</option><option>Solo aviso al trabajador</option></select></label>`,
       `<button class="btn sec" data-cerrar>Cancelar</button><button class="btn" id="guardarCita" data-f="${fecha}">Guardar cita</button>`);
@@ -618,7 +803,8 @@ details.plg > .cuerpo { padding: 0 12px 10px; }
   function pintarTablaCli() {
     const q = ($('#qCli') || {}).value?.toLowerCase() || '', fe = ($('#fEtapa') || {}).value ?? '', o = ($('#oCli') || {}).value || 'f';
     const l = CLIENTES.filter(c => (!q || [c.n, c.emp, c.tel, c.mail].join(' ').toLowerCase().includes(q)) && (fe === '' || c.etapa === Number(fe))).sort((a, b) => o === 'n' ? a.n.localeCompare(b.n) : b.f.localeCompare(a.f));
-    $('#tablaCli').innerHTML = '<thead><tr><th>Cliente</th><th>Empresa</th><th>Canal</th><th>Teléfono</th><th>Etapa</th><th>Último contacto</th><th></th></tr></thead><tbody>' + l.map(c => `<tr><td><b>${esc(c.n)}</b></td><td>${esc(c.emp)}</td><td>${lg(c.c)}</td><td class="num">${esc(c.tel)}</td><td><span class="chip" style="background:${ETAPAS[c.etapa].c}">${esc(ETAPAS[c.etapa].n)}</span></td><td class="num">${c.f.slice(8)}/${c.f.slice(5, 7)}</td><td><button class="btn sec mini" data-fcli="${c.id}">Abrir</button></td></tr>`).join('') + '</tbody>';
+    $('#tablaCli').innerHTML = ETAPAS.map((et, i) => { const g = l.filter(c => c.etapa === i); if (!g.length) return '';
+      return `<details class="plg" open><summary><span class="chip" style="background:${et.c}">${esc(et.n)}</span> ${g.length} ${g.length === 1 ? 'cliente' : 'clientes'}</summary><div class="cuerpo scroll-x"><table class="tabla"><thead><tr><th>Cliente</th><th>Empresa</th><th>Canal</th><th>Teléfono</th><th>Último contacto</th><th></th></tr></thead><tbody>${g.map(c => `<tr><td><b>${esc(c.n)}</b></td><td>${esc(c.emp)}</td><td>${lg(c.c)}</td><td class="num">${esc(c.tel)}</td><td class="num">${c.f.slice(8)}/${c.f.slice(5, 7)}</td><td><button class="btn sec mini" data-fcli="${c.id}">Abrir</button></td></tr>`).join('')}</tbody></table></div></details>`; }).join('') || '<p class="sub">No hay clientes con ese filtro.</p>';
   }
 
   const C = $('#contenido');
@@ -651,11 +837,23 @@ details.plg > .cuerpo { padding: 0 12px 10px; }
     // Ventas
     if (b('#tabsVen button')) { S.tabVentas = b('#tabsVen button').dataset.t; return pintar(); }
     if (b('[data-convertir]')) { const n = b('[data-convertir]').dataset.convertir, i = COTIZ.findIndex(c => c.n === n), c = COTIZ[i];
-      return ventana('Convertir ' + n + ' en venta', `<p style="margin:0">La cotización se cierra y nace la venta <b>V-0113</b> para <b>${esc(c.cli)}</b> por <b>${dinero(c.total)}</b>.</p><div class="rej r2" style="gap:10px"><label class="campo">¿Cuánto pagó ahora?<input id="pagoAhora" value="${c.total}"></label><label class="campo">Forma de pago<select><option>Transferencia</option><option>Efectivo</option><option>Tarjeta</option><option>Yape / Plin</option></select></label><label class="campo">Banco<input value="BCP"></label><label class="campo">N.º de operación<input></label></div><p class="sub" style="margin:0">Si paga menos del total queda como <b>abono</b>: lo abonado suma al capital y el resto queda por cobrar.</p>`,
+      return ventana('Convertir ' + n + ' en venta', `<p style="margin:0">La cotización se cierra y nace la venta <b>V-0113</b> para <b>${esc(c.cli)}</b> por <b>${dinero(c.total)}</b>.</p><div class="rej r2" style="gap:10px"><label class="campo">¿Cuánto pagó ahora?<input id="pagoAhora" value="${c.total}" data-total="${c.total}"></label><label class="campo">Forma de pago<select><option>Transferencia</option><option>Efectivo</option><option>Tarjeta</option><option>Yape / Plin</option></select></label><label class="campo">Banco<input value="BCP"></label><label class="campo">N.º de operación<input></label><label class="campo">Fecha de pago<input type="date" value="2026-12-02"></label><label class="campo">Saldo<input id="resta" readonly value="Resta ${dinero(0)}"></label></div><div class="subida">🧾 Sube aquí el comprobante de pago (foto o PDF): se guarda con la venta</div><p class="sub" style="margin:0">Si paga menos del total queda como <b>abono</b>: lo abonado suma al capital y el resto queda por cobrar, con su fecha.</p>`,
         `<button class="btn sec" data-cerrar>Cancelar</button><button class="btn" id="okConvertir" data-i="${i}">Crear venta y recibo</button>`); }
     if (b('[data-recibo]')) { const v = VENTAS.find(x => x.n === b('[data-recibo]').dataset.recibo);
       return ventana('Recibo de ' + v.n, `<div class="cajita" style="font-size:13px"><b>Kaizen Consulting</b> · RUC 20600000000 · Lima<hr style="border:0;border-top:1px solid var(--line)">Recibo <b>R-${v.n.slice(2)}</b> · ${v.f.slice(8)}/${v.f.slice(5, 7)}/${v.f.slice(0, 4)}<br>Cliente: ${esc(v.cli)}<br>${esc(v.det)}<br>Total ${dinero(v.total)} · Pagado ${dinero(v.pagado)}${v.pagado < v.total ? ' · <b>Resta ' + dinero(v.total - v.pagado) + '</b>' : ''}<br>${esc(v.forma)} · ${esc(v.banco)}<hr style="border:0;border-top:1px solid var(--line)"><span class="sub">Gracias por su compra · pie de página de la empresa</span></div>`, '<button class="btn sec" data-cerrar>PDF</button><button class="btn" data-cerrar>Enviar por WhatsApp</button>'); }
     if (b('[data-abono]')) return ventana('Registrar abono', '<label class="campo">Monto<input value="150"></label><label class="campo">Forma de pago<select><option>Transferencia</option><option>Efectivo</option></select></label><p class="sub" style="margin:0">Suma al capital y descuenta del saldo por cobrar. Se genera su recibo.</p>', '<button class="btn sec" data-cerrar>Cancelar</button><button class="btn" data-cerrar>Guardar abono</button>');
+    if (t.id === 'desplegarCli' || t.id === 'contraerCli') { $$('#tablaCli details').forEach(d => { d.open = t.id === 'desplegarCli'; }); return; }
+    if (t.id === 'nuevaTarea') return ventana('Asignar tarea', `<label class="campo">Tarea<input placeholder="Ej.: Llamar a los interesados de ayer"></label><div class="rej r2" style="gap:10px"><label class="campo">Para<select>${USUARIOS.map(u => `<option>${esc(u.n)}</option>`).join('')}</select></label><label class="campo">Vence<input type="date"></label></div><label class="campo">Aviso<select><option>Notificación al trabajador</option><option>Notificación + WhatsApp</option></select></label>`, '<button class="btn sec" data-cerrar>Cancelar</button><button class="btn" data-cerrar>Asignar</button>');
+    if (t.id === 'agregarIndicador') return ventana('Elegir indicadores del gerente', '<div class="chk" style="flex-direction:column">' + ['Clientes nuevos por canal', 'Citas cumplidas y faltas', 'Ventas por vendedor', 'Alertas abiertas', 'Conversaciones sin cerrar', 'Encuestas de satisfacción', 'Cobranza del día', 'Productos más vendidos', 'Gastos que vencen esta semana', 'Metas del mes por trabajador'].map((x, i) => `<label><input type="checkbox" ${i < 6 ? 'checked' : ''}> ${x}</label>`).join('') + '</div>', '<button class="btn" data-cerrar>Listo</button>');
+    if (t.id === 'catsCodigos') return ventana('Categorías y códigos', `<p class="sub" style="margin:0">Cada categoría tiene su letra: los productos nuevos toman el código solo (F-00404 para farmacia, V-001 para vegetales…). Todo se puede cambiar.</p><table class="tabla"><thead><tr><th>Categoría</th><th>Letra</th><th>Subcategorías</th></tr></thead><tbody>${CATS.map(c => `<tr><td>${c.ico} <input class="entrada" value="${esc(c.n)}" style="width:130px"></td><td><input class="entrada" value="${c.p}" style="width:56px"></td><td><input class="entrada" placeholder="Ej.: Analgésicos, Antibióticos" style="width:100%"></td></tr>`).join('')}<tr><td>💊 <input class="entrada" value="Farmacia" style="width:130px"></td><td><input class="entrada" value="F" style="width:56px"></td><td><input class="entrada" value="Analgésicos, Antibióticos, Leche infantil" style="width:100%"></td></tr></tbody></table><button class="btn sec mini" style="align-self:flex-start">+ Nueva categoría</button>`, '<button class="btn" data-cerrar>Guardar</button>');
+    if (t.id === 'nuevoProd2') return ventana('Nuevo producto', `<div class="subida">📷 Toma una foto o súbela · ✨ o créala con IA</div><div class="rej r2" style="gap:10px"><label class="campo">Categoría<select>${CATS.map(c => `<option>${c.ico} ${esc(c.n)}</option>`).join('')}</select></label><label class="campo">Código (se arma solo)<input value="V-003"></label><label class="campo">Nombre<input placeholder="Ej.: Cebolla (kg)"></label><label class="campo">Tipo de venta<select><option>Por unidad</option><option>Por kilo</option><option>Por mayor</option><option>Por menor</option><option>Servicio (sin existencia)</option></select></label><label class="campo">Costo<input></label><label class="campo">Precio de venta<input></label><label class="campo">Existencia<input></label><label class="campo">Avisar si quedan menos de<input value="10"></label><label class="campo">Fecha de ingreso<input type="date" value="2026-12-02"></label><label class="campo">Vence (si aplica)<input type="date"></label></div>`, '<button class="btn sec" data-cerrar>Cancelar</button><button class="btn" data-cerrar>Guardar</button>');
+    if (t.id === 'catsGasto') return ventana('Categorías de gastos', '<p class="sub" style="margin:0">Crea, cambia o borra las categorías. Cada gasto se guarda con la suya.</p>' + ['Local', 'Servicios', 'Mercadería', 'Sueldo', 'Publicidad', 'Asesoría', 'Transporte'].map(x => `<div class="acciones"><input class="entrada" value="${x}" style="flex:1"><button class="btn sec mini">Borrar</button></div>`).join('') + '<button class="btn sec mini" style="align-self:flex-start">+ Nueva categoría</button>', '<button class="btn" data-cerrar>Guardar</button>');
+    if (t.id === 'nuevoTrabNomina') return ventana('Agregar a la nómina', `<label class="campo">Trabajador<select>${USUARIOS.map(u => `<option>${esc(u.n)}</option>`).join('')}<option>+ Persona sin usuario en el panel</option></select></label><div class="rej r2" style="gap:10px"><label class="campo">Sueldo<input value="650.00"></label><label class="campo">Día de pago<input value="30"></label><label class="campo">Forma de pago<select><option>Transferencia</option><option>Efectivo</option></select></label><label class="campo">Banco<input></label></div>`, '<button class="btn sec" data-cerrar>Cancelar</button><button class="btn" data-cerrar>Guardar</button>');
+    // Catálogo
+    if (b('#cats [data-cat]')) { S.cat = b('#cats [data-cat]').dataset.cat; return pintar(); }
+    if (t.id === 'nuevaCat') return ventana('Nueva categoría', '<div class="rej r2" style="gap:10px"><label class="campo">Nombre<input placeholder="Ej.: Electrodomésticos"></label><label class="campo">Letra del código<input value="D" maxlength="3"></label><label class="campo">Ícono<input value="🔌"></label><label class="campo">Color<input type="color" value="#1f5fbf"></label></div><label class="campo">Subcategorías<input placeholder="Ej.: Refrigeradoras, Lavadoras, Cocinas"></label><p class="sub" style="margin:0">Los productos nuevos de esta categoría toman el código solo: D-001, D-002…</p>', '<button class="btn sec" data-cerrar>Cancelar</button><button class="btn" data-cerrar>Crear categoría</button>');
+    if (t.id === 'iaImagen' || b('[data-iaimg]')) return ventana('✨ Crear imagen con IA', '<label class="campo">Describe la foto<textarea rows="2">Tomates frescos en una canasta de madera, fondo blanco, luz natural</textarea></label><div class="rej r4" style="gap:8px">' + ['#fca5a5,#b91c1c', '#fdba74,#c2410c', '#86efac,#15803d', '#fde68a,#b45309'].map(g => `<div style="aspect-ratio:1;border-radius:12px;display:grid;place-items:center;font-size:44px;background:linear-gradient(150deg,${g})">🍅</div>`).join('') + '</div><p class="sub" style="margin:0">La IA crea 4 opciones; eliges una y queda como foto del producto. Usa la clave de IA de la empresa.</p>', '<button class="btn sec" data-cerrar>Otra vez</button><button class="btn" data-cerrar>Usar esta foto</button>');
+    if (t.id === 'conectarFiscal') return ventana('Conectar con la entidad fiscal', '<p style="margin:0">Elige el proveedor autorizado y pon el usuario y la clave que te dio. Se guardan cifrados en el servidor de la empresa.</p><label class="campo">Proveedor autorizado<select><option>Proveedor PSE/OSE (Perú)</option><option>Otro</option></select></label><label class="campo">Usuario<input></label><label class="campo">Clave<input type="password"></label><label class="campo">Serie de boletas<input value="B001"></label>', '<button class="btn sec" data-cerrar>Cancelar</button><button class="btn" data-cerrar>Probar conexión</button>');
     // Compras
     if (b('[data-recibir]')) { COMPRAS.find(c => c.n === b('[data-recibir]').dataset.recibir).estado = 'Recibida'; return pintar(); }
     // Gastos
@@ -676,6 +874,7 @@ details.plg > .cuerpo { padding: 0 12px 10px; }
     if (t.id === 'fEtapa' || t.id === 'oCli') return pintarTablaCli();
     if (t.id === 'avisoDias') { S.avisoDias = Number(t.value); guardar('zpAvisoDias', S.avisoDias); pintarAvisos(); return pintar(); }
     if (t.id === 'pais') { S.pais = t.value; return pintar(); }
+    if (t.id === 'papel') { S.papel = t.value; return pintar(); }
     if (t.closest('#repCats')) { S.repCat = [...document.querySelectorAll('#repCats input:checked')].map(x => x.value); guardar('zpRepCat', S.repCat); return pintar(); }
     if (t.dataset.perm) { const [uid, m] = t.dataset.perm.split(':'), u = USUARIOS.find(x => x.id === uid); if (u.rol === 'gerente' && !t.checked) u.rol = 'personal'; u.mods = t.checked ? [...new Set([...u.mods, m])] : u.mods.filter(x => x !== m); if (u.id === S.yo) pintarMenu(); return; }
     if (t.dataset.rol) { const u = USUARIOS.find(x => x.id === t.dataset.rol); u.rol = t.value; u.mods = ROL_MODS[t.value].slice(); u.cargo = ROLES[t.value][0]; if (u.id === S.yo) pintarMenu(); return pintar(); }
@@ -705,18 +904,29 @@ details.plg > .cuerpo { padding: 0 12px 10px; }
   let arr = null;
   C.addEventListener('dragstart', e => { const el = e.target.closest('[draggable="true"]'); if (!el) return; arr = el; el.classList.add('arrastrando'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', el.dataset.k || el.dataset.cli || ''); } catch (er) {} });
   C.addEventListener('dragend', () => { if (arr) arr.classList.remove('arrastrando'); arr = null; $$('.sobre').forEach(x => x.classList.remove('sobre')); });
-  C.addEventListener('dragover', e => { if (!arr) return; const d = e.target.closest(arr.dataset.cli ? '.col' : '.tile'); if (d) { e.preventDefault(); $$('.sobre').forEach(x => x.classList.remove('sobre')); d.classList.add('sobre'); } });
+  C.addEventListener('dragover', e => { if (!arr) return; const d = e.target.closest(arr.dataset.cli ? '.col' : '.bloque'); if (d) { e.preventDefault(); $$('.sobre').forEach(x => x.classList.remove('sobre')); d.classList.add('sobre'); } });
   C.addEventListener('drop', e => {
     if (!arr) return; e.preventDefault();
     if (arr.dataset.cli) { const col = e.target.closest('.col'); if (col) { CLIENTES.find(c => c.id === Number(arr.dataset.cli)).etapa = Number(col.dataset.col); pintar(); } }
-    else { const dst = e.target.closest('.tile'); if (dst && dst !== arr && !S.fijas.includes(dst.dataset.k)) { const o = S.orden, a = o.indexOf(arr.dataset.k), b = o.indexOf(dst.dataset.k); o.splice(a, 1); o.splice(b, 0, arr.dataset.k); guardar('zpOrden_' + S.yo, o); pintar(); } }
+    else { const dst = e.target.closest('.bloque'); if (dst && dst !== arr && !S.fijas.includes(dst.dataset.k)) { const o = S.orden, a = o.indexOf(arr.dataset.k), b = o.indexOf(dst.dataset.k); o.splice(a, 1); o.splice(b, 0, arr.dataset.k); guardar('zpOrden_' + S.yo, o); pintar(); } }
     arr = null;
   });
 
   /* Ventanas con acciones propias */
+  $('#capa').addEventListener('input', e => { if (e.target.id === 'pagoAhora') { const t = Number(e.target.dataset.total), p = Number(e.target.value) || 0; $('#resta').value = 'Resta ' + dinero(Math.max(0, t - p)); } });
   $('#capa').addEventListener('click', e => {
     if (e.target.id === 'guardarCita') { const f = e.target.dataset.f; S.citas.push({ f, t: $('#cHora').value || '10:00', txt: `${$('#cMot').value}${$('#cCli').value ? ' · ' + $('#cCli').value : ''}`, c: $('#cColor').value }); guardar('zpCitas', S.citas); cerrarVentana(); S.mes = new Date(Number(f.slice(0, 4)), Number(f.slice(5, 7)) - 1, 1); return S.vista === 'agenda' ? pintarCal() : pintar(); }
     if (e.target.id === 'okConvertir') { const i = Number(e.target.dataset.i), c = COTIZ[i], pago = Math.min(c.total, Number($('#pagoAhora').value) || 0); COTIZ.splice(i, 1); VENTAS.unshift({ n: 'V-0113', cli: c.cli, det: c.det, total: c.total, pagado: pago, forma: 'Transferencia', banco: 'BCP', f: '2026-12-02', vend: yo().n.split(' ')[0] }); cerrarVentana(); S.tabVentas = 'ventas'; return pintar(); }
+    const ex = e.target.closest('[data-extra]');
+    if (ex) { const n = ex.dataset.extra, cuerpo = /familiar/.test(n) ? '<div class="rej r2" style="gap:8px"><label class="campo">Nombre<input></label><label class="campo">Parentesco<input placeholder="Mamá, hermano, amigo…"></label><label class="campo">Teléfono<input></label></div>' : /médicos/.test(n) ? '<div class="rej r2" style="gap:8px"><label class="campo">Tipo de sangre<input></label><label class="campo">Alergias<input></label><label class="campo">Seguro médico<input></label></div><div class="subida">📄 Certificado médico (opcional)</div>' : /Licencia/.test(n) ? '<div class="rej r2" style="gap:8px"><label class="campo">Número<input></label><label class="campo">Categoría<input placeholder="A-I, A-IIb…"></label><label class="campo">Vence<input type="date"></label></div><div class="rej r2" style="gap:8px"><div class="subida">🪪 Licencia · adelante</div><div class="subida">🪪 Licencia · atrás</div></div>' : '<label class="campo">Nombre del documento<input></label><div class="subida">📄 Subir archivo</div>';
+      $('#extrasTrab').insertAdjacentHTML('beforeend', `<div class="extra-doc"><b>${esc(n)} <button class="btn sec mini" data-quitar>Quitar</button></b>${cuerpo}</div>`); return; }
+    if (e.target.closest('[data-quitar]')) { e.target.closest('.extra-doc').remove(); return; }
+    if (e.target.id === 'agregarMotivo') { const v = $('#nuevoMotivo').value.trim(); if (!v) return; S.motivos.push(v); guardar('zpMotivos', S.motivos); $('#cMot').insertAdjacentHTML('beforeend', `<option selected>${esc(v)}</option>`); $('#nuevoMotivo').value = ''; return; }
+    if (e.target.id === 'editarCats') { $('#nuevoMotivo').placeholder = 'Nueva categoría… (Reunión, Llamada, Visita, Pago, Entrega)'; $('#nuevoMotivo').focus(); return; }
+    if (e.target.id === 'entrar') { const u = $('#lgUsuario').value.trim().toLowerCase(), x = USUARIOS.find(v => v.n.toLowerCase().startsWith(u) || v.id === u); if (!u || !x) { $('#lgError').hidden = false; return; } S.yo = x.id; guardar('zpYo', S.yo); S.orden = leer('zpOrden_' + S.yo, null); S.fijas = leer('zpFijas_' + S.yo, []); cerrarVentana(); pintarYo(); return ir('inicio'); }
+    if (e.target.closest('#btnTema')) { const r = document.documentElement, oscuro = r.dataset.theme === 'dark' || (!r.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches); r.dataset.theme = oscuro ? 'light' : 'dark'; e.target.closest('#btnTema').classList.toggle('on', !oscuro); return; }
+    const wc = e.target.closest('[data-wc]'); if (wc) { S.wchat = Number(wc.dataset.wc); return abrirChat(); }
+    if (e.target.id === 'wEnviar') { const v = $('#wTexto').value.trim(); if (!v) return; EQUIPO_CHAT[S.wchat].msgs.push(['y', v, 'ahora']); return abrirChat(); }
     if (e.target.id === 'okModelo') { const n = $('#nmN').value.trim(); if (!n) return; MODELOS.push({ n, d: $('#nmD').value.trim() || 'Modelo nuevo', mods: ['catalogo', 'ventas'] }); guardar('zpModelos', MODELOS); cerrarVentana(); return pintar(); }
   });
   function fichaTrab(u) {
@@ -725,6 +935,8 @@ details.plg > .cuerpo { padding: 0 12px 10px; }
       <label class="campo">Documento de identidad<select><option>DNI</option><option>Cédula</option><option>Carnet de extranjería</option><option>Pasaporte</option></select></label>
       <div class="rej r2" style="gap:10px"><div class="subida">🪪 Documento · cara de adelante</div><div class="subida">🪪 Documento · cara de atrás</div><div class="subida">🧾 Recibo de luz o agua (domicilio)</div><div class="subida">📄 Otro documento</div></div>
       <label class="campo">Redes sociales<input placeholder="Instagram, Facebook, TikTok…"></label>
+      <div id="extrasTrab" style="display:flex;flex-direction:column;gap:8px"></div>
+      <div><span class="sub" style="font-weight:700">+ Agregar a la ficha:</span><div class="acciones" style="margin-top:6px">${['👪 Contacto de un familiar o amigo', '🩺 Datos médicos', '🚗 Licencia de conducir', '📄 Otro documento'].map(x => `<button class="btn sec mini" data-extra="${x}">${x}</button>`).join('')}</div></div>
       <p class="sub" style="margin:0">Todo es opcional: pide solo lo que necesites. Los documentos los ven solo el gerente y el dueño, y se borran cuando la persona deja de trabajar.</p>`,
       '<button class="btn sec" data-cerrar>Cancelar</button><button class="btn" data-cerrar>Guardar</button>');
   }
@@ -741,31 +953,49 @@ details.plg > .cuerpo { padding: 0 12px 10px; }
   function pintarYo() {
     const u = yo(); $('#miNombre').textContent = u.n; $('#miCargo').textContent = u.cargo; $('#miAv').textContent = u.ini; $('#miAv').style.background = u.color;
     $('#dropYo').innerHTML = `<div class="item"><div class="av" style="width:44px;height:44px;background:${u.color}">${u.ini}</div><div><b>${esc(u.n)}</b><small>${esc(u.cargo)}</small></div></div>
-      <div class="item" role="button" tabindex="0" data-yo="perfil">🖼️ <div>Mi foto, nombre y cargo</div></div><div class="item" role="button" tabindex="0" data-yo="clave">🔑 <div>Cambiar contraseña</div></div>
-      <div class="item" role="button" tabindex="0" data-yo="tema">🌓 <div>Modo claro / oscuro</div></div><h3 style="font-size:12px;color:var(--muted)">Cambiar de usuario (maqueta)</h3>
-      ${USUARIOS.filter(x => x.id !== u.id).map(x => `<div class="item" role="button" tabindex="0" data-cambiar="${x.id}"><div class="av" style="background:${x.color};width:26px;height:26px;font-size:11px">${x.ini}</div><div>${esc(x.n)}<small>${esc(x.cargo)}</small></div></div>`).join('')}
+      <div class="item" role="button" tabindex="0" data-yo="ajustes">⚙️ <div>Ajustes<small>Foto, nombre, cargo, contraseña y modo claro u oscuro</small></div></div>
+      <div class="item" role="button" tabindex="0" data-yo="cambiar">🔁 <div>Cambiar de usuario</div></div>
       <div class="item" role="button" tabindex="0" data-yo="salir">↩ <div>Cerrar sesión</div></div>`;
   }
   $('#btnYo').addEventListener('click', e => { e.stopPropagation(); $('#dropAvisos').hidden = true; $('#dropYo').hidden = !$('#dropYo').hidden; });
   $('#dropYo').addEventListener('click', e => {
-    const c = e.target.closest('[data-cambiar]'), a = e.target.closest('[data-yo]');
-    if (c) { S.yo = c.dataset.cambiar; guardar('zpYo', S.yo); S.orden = leer('zpOrden_' + S.yo, null); S.fijas = leer('zpFijas_' + S.yo, []); $('#dropYo').hidden = true; pintarYo(); return ir(puede(S.vista) ? S.vista : 'inicio'); }
+    const a = e.target.closest('[data-yo]');
     if (!a) return; $('#dropYo').hidden = true;
-    if (a.dataset.yo === 'perfil') ventana('Mi perfil', `<div class="subida">🖼️ Sube tu foto o el logo</div><label class="campo">Nombre y apellido<input value="${esc(yo().n)}"></label><label class="campo">Cargo<input value="${esc(yo().cargo)}"></label>`, '<button class="btn sec" data-cerrar>Cancelar</button><button class="btn" data-cerrar>Guardar</button>');
-    if (a.dataset.yo === 'clave') ventana('Cambiar contraseña', '<label class="campo">Contraseña actual<input type="password"></label><label class="campo">Nueva contraseña<input type="password"></label><label class="campo">Repite la nueva<input type="password"></label>', '<button class="btn sec" data-cerrar>Cancelar</button><button class="btn" data-cerrar>Guardar contraseña</button>');
-    if (a.dataset.yo === 'tema') { const r = document.documentElement, oscuro = r.dataset.theme === 'dark' || (!r.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches); r.dataset.theme = oscuro ? 'light' : 'dark'; }
+    if (a.dataset.yo === 'ajustes') { const r = document.documentElement, oscuro = r.dataset.theme === 'dark' || (!r.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches), u = yo();
+      ventana('Ajustes', `<div style="display:flex;gap:14px;align-items:center"><div class="av" style="width:64px;height:64px;font-size:20px;background:${u.color}">${u.ini}</div><div class="subida" style="flex:1">🖼️ Sube tu foto o el logo: así te ve el equipo en el chat</div></div>
+        <div class="rej r2" style="gap:10px"><label class="campo">Nombre y apellido<input value="${esc(u.n)}"></label><label class="campo">Cargo<input value="${esc(u.cargo)}"></label></div>
+        <div class="fila-sw" style="border-top:1px solid var(--line)">${TEMA.replace('class="tema-switch"', 'class="tema-switch' + (oscuro ? ' on' : '') + '"')}<div><b>Modo claro / oscuro</b><small>Toca el sol o la luna</small></div></div>
+        <details class="plg"><summary>🔑 Cambiar contraseña</summary><div class="cuerpo" style="display:flex;flex-direction:column;gap:8px"><label class="campo">Contraseña actual<input type="password"></label><label class="campo">Nueva contraseña<input type="password"></label><label class="campo">Repite la nueva<input type="password"></label></div></details>`,
+        '<button class="btn sec" data-cerrar>Cancelar</button><button class="btn" data-cerrar>Guardar</button>'); }
+    if (a.dataset.yo === 'cambiar') { $('#capa').innerHTML = `<div class="fondo" data-fondo><div class="modal login" role="dialog" aria-modal="true" aria-label="Entrar"><div class="logo">Z</div><h3 style="text-align:center;font-size:19px">Zentralia Desk</h3><p class="sub" style="text-align:center;margin:0">Kaizen Consulting · entra con tu usuario</p><label class="campo">Usuario<input id="lgUsuario" placeholder="Ej.: zaida" autocomplete="off"></label><label class="campo">Contraseña<input type="password" value="••••••••"></label><p class="sub" id="lgError" hidden style="color:var(--bad);margin:0">Usuario o contraseña incorrectos.</p><button class="btn" id="entrar" style="padding:10px">Entrar</button><p class="sub" style="text-align:center;margin:0">¿Olvidaste tu contraseña? Pídesela a tu gerente.</p></div></div>`; $('#lgUsuario').focus(); }
     if (a.dataset.yo === 'salir') ventana('Cerrar sesión', '<p style="margin:0">En el panel real te lleva a la pantalla de entrada de tu empresa (tu subdominio).</p>');
   });
   document.addEventListener('click', e => { if (!e.target.closest('.drop') && !e.target.closest('#btnYo') && !e.target.closest('#btnAvisos')) { $('#dropAvisos').hidden = true; $('#dropYo').hidden = true; } if (!e.target.closest('.rapidas') && $('#menuRapidas')) $('#menuRapidas').hidden = true; });
 
+  const TEMA = `<button class="tema-switch" id="btnTema" type="button" aria-label="Cambiar entre modo claro y oscuro"><span class="ts-pista ts-sol"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span><span class="ts-pista ts-luna"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></span><span class="ts-bola"><span class="ico-sol"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span><span class="ico-luna"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></span></span></button>`;
   /* Chat del equipo (igual al del panel de correo) */
-  const EQUIPO_CHAT = [['Zaida Paredes', 'ZP', '#0e7490', '¿Confirmo la demo de Rosa para mañana?', '10:12', true], ['Araceli Ruiz', 'AR', '#be185d', 'Ya respondí a Carlos Mena 👍', '09:59', true], ['Luis Pérez', 'LP', '#15803d', 'Llegó la orden OC-018', 'ayer', false]];
-  $('#btnChatInt').addEventListener('click', () => {
-    $('#capa').innerHTML = `<div class="fondo" data-fondo style="background:rgba(8,15,28,.25);place-items:stretch end;padding:0"><div class="panel-chat"><div class="pc-cab"><b style="font-size:15px">Chat del equipo</b><button class="btn sec mini" data-cerrar style="margin-left:auto">Cerrar</button></div>
-      <div style="overflow-y:auto;flex:1">${EQUIPO_CHAT.map(([n, i, c, m, h, nuevo]) => `<div class="item" style="border-bottom:1px solid var(--line);border-radius:0"><div class="av" style="background:${c}">${i}</div><div style="min-width:0;flex:1"><b>${n}</b> ${nuevo ? '<span class="chip warn">nuevo</span>' : ''}<small>${esc(m)}</small></div><small>${h}</small></div>`).join('')}</div>
-      <div style="padding:10px;border-top:1px solid var(--line);display:flex;gap:6px"><input class="entrada" style="flex:1" placeholder="Escribe al equipo…"><button class="btn mini">Enviar</button></div></div></div>`;
-    $('#ctChat').textContent = '0';
-  });
+  const EQUIPO_CHAT = [
+    { n: 'Zaida Paredes', i: 'ZP', c: '#0e7490', h: '10:12', nuevo: 2, msgs: [['o', '¿Confirmo la demo de Rosa para mañana?', '10:10'], ['o', 'voz:0:14', '10:12']] },
+    { n: 'Araceli Ruiz', i: 'AR', c: '#be185d', h: '09:59', nuevo: 1, msgs: [['o', 'Ya respondí a Carlos Mena 👍', '09:58'], ['o', 'foto:Historia de diciembre', '09:59']] },
+    { n: 'Luis Pérez', i: 'LP', c: '#15803d', h: 'ayer', nuevo: 0, msgs: [['o', 'Llegó la orden OC-018', 'ayer 17:02'], ['y', 'Gracias Luis, márcala como recibida', 'ayer 17:05'], ['o', 'doc:Factura F001-2291.pdf', 'ayer 17:06']] },
+    { n: 'Grupo · Todo el equipo', i: '👥', c: '#f08a1c', h: 'lun', nuevo: 0, msgs: [['o', 'Reunión el lunes 9:00 📅', 'lun 08:30']] }
+  ];
+  function burbuja([q, t, h]) {
+    const cuerpo = t.startsWith('voz:') ? `<div class="voz"><span class="pl">▶</span><span class="ond"></span><span>${t.slice(4)}</span></div>` : t.startsWith('foto:') ? `<div class="foto">🖼️</div>${esc(t.slice(5))}` : t.startsWith('doc:') ? `<div class="doc">📄 <b>${esc(t.slice(4))}</b></div>` : esc(t);
+    return `<div class="wb ${q === 'y' ? 'mio' : ''}">${cuerpo}<small>${esc(h)}${q === 'y' ? ' ✓✓' : ''}</small></div>`;
+  }
+  function abrirChat() {
+    const k = S.wchat ?? 0, ch = EQUIPO_CHAT[k]; ch.nuevo = 0;
+    $('#capa').innerHTML = `<div class="fondo" data-fondo style="background:rgba(8,15,28,.25);place-items:stretch end;padding:0"><div class="wchat" role="dialog" aria-label="Chat del equipo">
+      <div class="wl"><div class="pc-cab" style="display:flex;align-items:center;gap:8px;padding:12px;border-bottom:1px solid var(--line)"><b style="font-size:15px">Chat del equipo</b></div><div style="padding:8px"><input class="entrada" placeholder="Buscar…" style="width:100%"></div>
+        <div style="overflow-y:auto;flex:1">${EQUIPO_CHAT.map((x, j) => { const u = x.msgs[x.msgs.length - 1][1]; return `<div class="item ${j === k ? 'on' : ''}" data-wc="${j}"><div class="av" style="background:${x.c};width:40px;height:40px">${x.i}</div><div style="min-width:0;flex:1"><b>${esc(x.n)}</b><small style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(u.startsWith('voz:') ? '🎤 Nota de voz' : u.startsWith('foto:') ? '📷 Foto' : u.startsWith('doc:') ? '📄 Documento' : u)}</small></div><div style="text-align:right"><small>${x.h}</small>${x.nuevo ? `<span class="ct" style="background:#25a35a;color:#fff;border-radius:999px;font-size:11px;padding:0 6px">${x.nuevo}</span>` : ''}</div></div>`; }).join('')}</div></div>
+      <div class="wc"><div class="wcab"><div class="av" style="background:${ch.c}">${ch.i}</div><div><b>${esc(ch.n)}</b><br><small class="sub">en línea</small></div><button class="btn sec mini" data-cerrar style="margin-left:auto">Cerrar</button></div>
+        <div class="wmsgs" id="wmsgs">${ch.msgs.map(burbuja).join('')}</div>
+        <div class="wbar"><button class="clip" title="Adjuntar documento">📎</button><button class="clip" title="Enviar foto">📷</button><input id="wTexto" placeholder="Escribe un mensaje"><button class="redondo" id="wEnviar" title="Enviar">➤</button><button class="redondo" title="Grabar nota de voz">🎤</button></div></div></div></div>`;
+    $('#wmsgs').scrollTop = 1e6; $('#ctChat').textContent = EQUIPO_CHAT.reduce((t, x) => t + x.nuevo, 0);
+  }
+  $('#btnChatInt').addEventListener('click', abrirChat);
+  $('#capa').addEventListener('keydown', e => { if (e.target.id === 'wTexto' && e.key === 'Enter') $('#wEnviar').click(); if (e.target.id === 'lgUsuario' && e.key === 'Enter') $('#entrar').click(); });
 
   /* Aviso tipo Windows cuando entra un mensaje */
   function toast() {

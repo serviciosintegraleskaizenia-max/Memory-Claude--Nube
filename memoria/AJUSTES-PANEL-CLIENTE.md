@@ -87,3 +87,73 @@ Publicada en el mismo enlace (versión 2). 26 fotos enviadas al dueño (todas la
 - **Entrega: todo de una vez (F1–F27) en un solo paquete**, en el mismo repositorio (Claude advirtió que por bloques
   se prueba antes y es más fácil encontrar fallas; el dueño eligió todo junto).
 - **Tiene más ajustes** antes de programar: esperar su nota de voz, anotarlos aquí y recién programar.
+
+## Feedback de las fotos de la v2 (2 dic, por voz) — F28 en adelante
+Numeración del dueño = orden en que recibió las fotos (1 Inicio, 2 Bandeja, 3 CRM, 4 Todos los clientes, 5 Ficha del cliente,
+6 Calendario, 7 Nueva cita, 8 Negocio, 9 Catálogo, 10 Ventas, 11 Convertir cotización, 12 Inventario, 13 Compras, 14 Gastos, 15 Impuestos…).
+- Le gustaron tal cual: **Bandeja (2)**, **CRM por etapas (3)**, **agregar más campos en la ficha del cliente (5)**, **Calendario (6)**,
+  ventas separadas de cotizaciones y el recibo (10), alertas del inventario y el «∞» para servicios (12).
+- **F28. Inicio (1) mucho más presentable**: le gustó la barra de avisos, «Orden original» y mover/fijar tarjetas, pero cada tarjeta
+  tiene que ser **bonita, llamativa, más 3D, con fondo/imagen propia**. Si el trabajador solo tiene 2 partes (ej. Bandeja y CRM),
+  no pueden quedar «dos cuadritos tristes»: se agrandan y muestran contenido. Es la portada del programa.
+- **F29. Todos los clientes (4)**: lista larga → **plegable con flechita** (agrupada, desplegar/contraer).
+- **F30. Nueva cita (7)**: siempre poder **editar y crear** motivos, categorías y opciones (nada fijo).
+- **F31. Negocio (8) = Inicio del negocio**: más llamativo, **financiero, empresarial, elegante, 3D**, con fondo y una imagen distinta
+  en cada tarjeta según su ícono. Pidió **fotos** de cómo quedan Inicio y Negocio.
+- **F32. Catálogo (9) por categorías** creadas por el usuario (computadoras, comida, electrodomésticos, vegetales, servicios…):
+  dentro de cada categoría sus productos/servicios (ej. Vegetales → tomate, papa; Servicios → instalación de computadora).
+  **Precio muy visible** («la gente compra con los ojos»). **IA para crear y diseñar las imágenes** del catálogo.
+- **F33. Recibo con el logo y los datos de la EMPRESA cliente** (no el de Zentralia Desk).
+- **F34. Facturación electrónica oficial (opcional)**: enlazar con SUNAT (y la entidad de cada país) para que las boletas/facturas
+  salgan legales desde el panel y se envíen solas; base de datos propia de comprobantes que sirva para la contabilidad.
+  Si no se conecta, queda como administración interna.
+- **F35. Impresoras de tickets**: imprimir en ticketeras pequeñas (58 mm, 80 mm) hasta A4/carta; **diseñador del ticket** editable
+  (dónde va el número, logo, datos, etc.), en Ajustes/Herramientas.
+- **F36. Abonos (11)**: total 1 900, abona 900, **resta 1 000**; guardar **fecha de pago**, **número de operación** y el
+  **comprobante de pago (foto/PDF)** en la base de datos.
+- **F37. Inventario (12)**: la existencia **se descuenta sola al vender**; todo editable (producto, tipo, categoría, código);
+  **códigos con prefijo por categoría** creados por el usuario (S = servicios, F = farmacia → F00404, V = vegetales…);
+  subcategorías (ej. medicamentos); venta por mayor/menor; **alerta de stock mínimo** junto con la de vencimiento
+  («quedan menos de 10: compra»).
+- **F38. Compras y proveedores (13)**: registrar proveedores; **fecha de entrega** de la mercancía; **fecha de pago** cuando se paga
+  después (crédito) con **aviso** «por pagar»; mercancía en **consignación**; marcar **materia prima** vs **producto final**
+  (la materia prima se descuenta al producir).
+- **F39. Gastos y nómina (14)**: registrar trabajadores en nómina; gastos con **categorías creadas por el usuario**; todo editable.
+- **F40. Impuestos (15) → cambiar el nombre** a algo fiscal (propuesta: **«Fiscal y facturación»**): aquí van el enlace con la
+  entidad de cada país, la facturación, la base de comprobantes y la **IA fiscal** que ayuda con cualquier trámite
+  (se alimenta con documentos).
+
+- **F41. Panel del gerente (16)**: le gustó; **agregar más indicadores** que el gerente pueda elegir (tareas del equipo, clientes
+  nuevos, citas cumplidas, ventas por vendedor, alertas…), y que se vea bien **desde el teléfono**.
+- **F42. Reportes (17)**: le gustó el checklist por tipo; **agregar más categorías** de reporte.
+- **F43. Equipo y permisos (18)**: debajo de **cada iconito** de la tabla, su **nombre pequeño** (tipo Excel), para saber qué es cada uno.
+- **F44. Ficha del trabajador (19)**: botón **«+ Agregar»** para sumar más secciones/documentos: contacto de un **familiar o amigo**,
+  **datos médicos**, **licencia de conducir** (choferes) u **otro documento**; cada uno crea un cuadro nuevo.
+- **F45. Modelos de negocio (20) SALE del panel de la empresa → va a OFICINA**: el dueño lo elige al crear el negocio
+  («Nuevo negocio»: software, agencia de viajes, farmacia, ferretería, hotel, supermercado, restaurante, clínica…) y puede crear
+  modelos nuevos. Más adelante cada modelo trae un **pre-inventario/catálogo base por rubro SIN precio ni cantidad**
+  (ej. agencia: traslados y tours como Somos Viajes; farmacia: base de medicamentos, leche infantil…; ferretería, hotel, súper,
+  restaurante, clínica), para que el cliente solo ponga **precio y cantidad**.
+- **F46. IA (21)**: queda así (IA por parte); el **entrenamiento especializado** de cada parte y la carga de archivos van **dentro**.
+- **F47. Notificaciones (22)**: perfecto.
+- **F48. Menú del usuario (23)**: en vez de «Mi foto, nombre y cargo» → **«Ajustes»** (foto, nombre, cargo, **cambiar contraseña** y
+  **modo claro/oscuro con el mismo interruptor sol/luna del panel de correo**). Quitar la lista de usuarios de la maqueta: solo un
+  botón **«Cambiar de usuario»** que lleva a la pantalla de **usuario y contraseña**.
+- **F49. Chat del equipo (24) = el MISMO chat del panel de correo** (estilo WhatsApp: notas de voz, adjuntar documentos, fotos).
+- **F50. Inicio con pocas partes (25)** más bonito, llamativo y elegante (ver F28). **Celular (26)**: mejorarlo, más cómodo en el teléfono.
+
+- **F51. Inicio y Negocio más ELEGANTES** (después de ver la v3 a colores): los colores fuertes y los dibujos se veían
+  «infantiles». Pidió algo **más elegante, financiero y empresarial**, con mejor calidad de imagen. Hecho en la maqueta v3:
+  azul marino con detalles dorados, tarjetas blancas con una línea de color arriba e **íconos de línea fina** (también en el menú),
+  gráficos en dorado y azul. Fotos reales de internet: la red de este entorno bloquea Unsplash. En el panel real **cada empresa puede
+  subir su propia foto de fondo**, o el dueño manda fotos o se generan con IA.
+- Aclaración: las fotos de «crear demo para clientes del socio» y «Mi contraseña» son de **Oficina** (ya entregadas antes);
+  las del panel de correo eran del arreglo de la barra en «Editar datos». No son parte de Zentralia Desk.
+
+### Notas de Claude (para programar)
+- F34: en Perú se emite electrónicamente por SUNAT con un **PSE/OSE autorizado** (proveedor intermedio con API) o
+  como «sistema del contribuyente» (homologación, más largo). Lo realista: **conectar con un proveedor autorizado por país**
+  (Perú: PSE/OSE; RD: e-CF de la DGII; México: PAC del SAT; Colombia: proveedor de la DIAN). Cada empresa pone sus credenciales
+  en el panel (nunca en el repositorio). Hay que confirmar costos y requisitos con el proveedor antes de prometer fechas.
+- F35: no hace falta una base de datos de todas las impresoras: se imprime desde el navegador a cualquier impresora instalada,
+  con **formatos de papel** (58 mm, 80 mm, A4, carta). Para corte automático/cajón de dinero se usa ESC/POS más adelante.
