@@ -55,3 +55,22 @@ en n8n, se le pone el nombre del cliente y se cambian los textos que dicen **CAM
 - Recibe los mensajes de Chatwoot (webhook), deja pasar solo los mensajes entrantes del cliente
   y los prepara. El último nodo es un marcador: la respuesta automática todavía no está conectada.
 - No tiene claves. Las credenciales se asignan en n8n, nunca en el archivo.
+
+## Contactos de Outlook (`contactos-outlook.json`)
+
+Trae a la libreta del panel de correo los **contactos guardados** de cada buzón de Microsoft 365 y las
+**direcciones a las que se escribió** (últimos correos de Elementos enviados). Los llama el panel
+una vez al día (desde las 5 a. m.) y con el botón **Traer ahora** (Herramientas → Empresa → Contactos).
+
+```
+POST http://localhost:5678/webhook/contactos-outlook   { "buzon": "operaciones@…", "top": 1000 }
+Pedido del panel → Microsoft 365: contactos → Microsoft 365: enviados → Respuesta al panel
+```
+
+- El panel usa la misma dirección de los otros flujos, cambiando el final por `contactos-outlook`
+  (o `n8n.contactosOutlook` en config.js si se quiere otra).
+- En los dos nodos de Microsoft 365 se elige **la misma credencial** que usa «Correo completo».
+- Para los contactos hace falta el permiso **Contacts.Read** (o **Contacts.Read.Shared** para buzones
+  compartidos). Si la credencial no lo tiene, el flujo trae igual las direcciones de Enviados y el panel
+  muestra el aviso; para agregarlo se suma el permiso a la credencial (y a la app de Azure) y se vuelve a conectar.
+- Solo lee. Código del último nodo: `nodos/contactos-outlook-respuesta.js`.

@@ -20,6 +20,54 @@ Agradecemos su colaboración y quedamos atentos a cualquier duda o requerimiento
 
 Saludos cordiales.`;
 const POR_DEFECTO = [{ nombre: '📎 Entrega de documentos', texto: TEXTO_ENTREGA }];
+// Plantillas que pidió el dueño (2 dic, tarde): se agregan una sola vez si no existe una con el mismo nombre.
+// {empresa}, {agencia} y {pasajero} se llenan solos al pegar (con lo que diga la reserva abierta).
+const MAS_PLANTILLAS = [
+  { nombre: '👋 Saludo', texto: `Estimados colegas,
+
+Reciban un cordial saludo de parte del equipo de {empresa}.
+
+
+
+Quedamos atentos a cualquier duda o requerimiento adicional.
+
+Saludos cordiales.` },
+  { nombre: '🧾 Pedir datos de pasajeros (PAX)', texto: `Estimados colegas,
+
+Reciban un cordial saludo de parte del equipo de {empresa}.
+
+Para completar la reserva a nombre de {pasajero}, les agradecemos enviarnos los siguientes datos:
+
+• Nombre completo de cada pasajero
+• Cantidad de adultos, niños (con sus edades) e infantes
+• Número de contacto (WhatsApp) del pasajero titular
+• Hotel o alojamiento
+
+Quedamos atentos para confirmar su solicitud.
+
+Saludos cordiales.` },
+  { nombre: '✈️ Pedir datos de vuelo', texto: `Estimados colegas,
+
+Reciban un cordial saludo de parte del equipo de {empresa}.
+
+Para coordinar los traslados de {pasajero}, les agradecemos enviarnos los datos de vuelo:
+
+• Llegada: aerolínea, número de vuelo, fecha y hora
+• Salida: aerolínea, número de vuelo, fecha y hora
+
+Con esta información programamos la recepción y la recogida a tiempo.
+
+Saludos cordiales.` },
+  { nombre: '✅ Reserva recibida', texto: `Estimados colegas,
+
+Reciban un cordial saludo de parte del equipo de {empresa}.
+
+Confirmamos que hemos recibido su solicitud de reserva a nombre de {pasajero}. Nuestro equipo la está procesando y en breve les enviaremos la confirmación y la proforma correspondiente.
+
+Agradecemos su confianza.
+
+Saludos cordiales.` }
+];
 const MAX_TEXTOS = 20, MAX_CONTACTOS = 20000;
 const correoValido = c => /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(c);
 const texto = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
@@ -39,6 +87,12 @@ function crearCorreoExtras({ client, registrar }) {
         for (const [i, t] of POR_DEFECTO.entries()) await client.query('INSERT INTO textos_rapidos (nombre, texto, orden) VALUES ($1, $2, $3)', [t.nombre, t.texto, i]);
       }
       await client.query("INSERT INTO correo_extras_config (clave, valor) VALUES ('textos_sembrados', '1') ON CONFLICT (clave) DO NOTHING");
+    }
+    if (!(await client.query("SELECT 1 FROM correo_extras_config WHERE clave = 'plantillas_2'")).rowCount) {
+      const ya = new Set((await client.query('SELECT nombre FROM textos_rapidos')).rows.map(r => r.nombre));
+      let orden = Number((await client.query('SELECT COALESCE(MAX(orden), -1) AS m FROM textos_rapidos')).rows[0].m);
+      for (const t of MAS_PLANTILLAS) if (!ya.has(t.nombre)) await client.query('INSERT INTO textos_rapidos (nombre, texto, orden) VALUES ($1, $2, $3)', [t.nombre, t.texto, ++orden]);
+      await client.query("INSERT INTO correo_extras_config (clave, valor) VALUES ('plantillas_2', '1') ON CONFLICT (clave) DO NOTHING");
     }
     listo = true;
   }
@@ -62,6 +116,19 @@ function crearCorreoExtras({ client, registrar }) {
     return { ok: true, textos: await textos() };
   }
 
+  // Guardar lo que alguien escribió como plantilla nueva (desde la ventana de responder).
+  async function agregarTexto(f, u) {
+    await preparar();
+    const nombre = texto(f && f.nombre, 60), cuerpo = String((f && f.texto) == null ? '' : f.texto).slice(0, 5000).trim();
+    if (!nombre || !cuerpo) throw Object.assign(new Error('La plantilla necesita nombre y texto.'), { codigo: 400 });
+    const n = Number((await client.query('SELECT COUNT(*) AS n FROM textos_rapidos')).rows[0].n);
+    if (n >= MAX_TEXTOS) throw Object.assign(new Error(`Máximo ${MAX_TEXTOS} plantillas. Quita alguna en Herramientas → Empresa.`), { codigo: 400 });
+    if ((await client.query('SELECT 1 FROM textos_rapidos WHERE lower(nombre) = lower($1)', [nombre])).rowCount) throw Object.assign(new Error('Ya hay una plantilla con ese nombre.'), { codigo: 400 });
+    await client.query('INSERT INTO textos_rapidos (nombre, texto, orden) VALUES ($1, $2, (SELECT COALESCE(MAX(orden), -1) + 1 FROM textos_rapidos))', [nombre, cuerpo]);
+    await registrar(u, 'textos_rapidos', 'empresa', '', '', nombre, 'plantilla nueva').catch(() => {});
+    return { ok: true, textos: await textos() };
+  }
+
   // «Nombre <correo>» → { nombre, correo }
   function partir(v) {
     const s = String(v || '').trim();
@@ -82,7 +149,7 @@ function crearCorreoExtras({ client, registrar }) {
       if (!correoValido(p.correo) || ya.has(p.correo) || /no-?reply|mailer-daemon|postmaster/i.test(p.correo)) continue;
       ya.add(p.correo); extra.push({ c: p.correo, n: p.nombre, e: '', visto: true });
     }
-    return { contactos: [...propios, ...extra], importados: propios.length };
+    return { contactos: [...propios, ...extra], importados: propios.length, outlook: await estadoOutlook() };
   }
   async function importar(lista, u) {
     await preparar();
@@ -110,6 +177,59 @@ function crearCorreoExtras({ client, registrar }) {
     for (const c of correos) nuevos += (await client.query("INSERT INTO contactos_correo (correo, origen) VALUES ($1, 'escrito') ON CONFLICT (correo) DO NOTHING", [c])).rowCount;
     return nuevos;
   }
+  // ---------- Contactos traídos solos de Microsoft 365 (decisión del dueño, 2 dic) ----------
+  // n8n (flujo «Contactos de Outlook», la misma credencial que lee los correos) devuelve, por buzón, los contactos guardados
+  // y las direcciones a las que se escribió (Elementos enviados). Una vez al día y con el botón «Traer ahora».
+  async function estadoOutlook() {
+    await preparar();
+    const f = (await client.query("SELECT valor FROM correo_extras_config WHERE clave = 'outlook_ultima'")).rows[0];
+    try { return f ? JSON.parse(f.valor) : null; } catch (e) { return null; }
+  }
+  async function guardarEstadoOutlook(e) {
+    await client.query("INSERT INTO correo_extras_config (clave, valor) VALUES ('outlook_ultima', $1) ON CONFLICT (clave) DO UPDATE SET valor = $1", [JSON.stringify(e)]);
+  }
+  async function guardarUno(correo, nombre, empresa, origen) {
+    correo = texto(correo, 200).toLowerCase();
+    if (!correoValido(correo) || /no-?reply|mailer-daemon|postmaster/i.test(correo)) return null;
+    nombre = texto(nombre, 120); empresa = texto(empresa, 120);
+    if (nombre.toLowerCase() === correo) nombre = '';
+    // Lo que viene de la libreta de Outlook actualiza nombre y empresa; lo de Enviados solo llena si estaba vacío.
+    const r = await client.query(`INSERT INTO contactos_correo (correo, nombre, empresa, origen) VALUES ($1, $2, $3, $4)
+      ON CONFLICT (correo) DO UPDATE SET
+        nombre = CASE WHEN EXCLUDED.nombre <> '' AND (contactos_correo.nombre = '' OR $4 = 'outlook') THEN EXCLUDED.nombre ELSE contactos_correo.nombre END,
+        empresa = CASE WHEN EXCLUDED.empresa <> '' AND (contactos_correo.empresa = '' OR $4 = 'outlook') THEN EXCLUDED.empresa ELSE contactos_correo.empresa END
+      RETURNING (xmax = 0) AS nuevo`, [correo, nombre, empresa, origen]);
+    return r.rows[0].nuevo;
+  }
+  async function traerDeOutlook({ url, buzones, u, fetch: traer = fetch }) {
+    await preparar();
+    if (!url) throw Object.assign(new Error('Falta la dirección de n8n (config.js → n8n).'), { codigo: 400 });
+    if (!buzones.length) throw Object.assign(new Error('No hay buzones de Microsoft 365 configurados.'), { codigo: 400 });
+    const propios = new Set(buzones.map(b => b.toLowerCase()));
+    const res = { fecha: new Date().toISOString(), buzones: [], nuevos: 0, revisados: 0, ok: true };
+    for (const buzon of buzones) {
+      const b = { buzon, contactos: 0, enviados: 0, avisos: [] };
+      try {
+        const control = new AbortController(), reloj = setTimeout(() => control.abort(), 120 * 1000);
+        let r;
+        try { r = await traer(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ buzon, top: 1000 }), signal: control.signal }); }
+        finally { clearTimeout(reloj); }
+        if (!r.ok) throw new Error(r.status === 404 ? 'n8n no tiene el flujo «Contactos de Outlook» activo.' : 'n8n respondió ' + r.status + '.');
+        const d = await r.json();
+        if (!d || d.ok !== true) throw new Error((d && d.error) || 'El flujo «Contactos de Outlook» no respondió bien.');
+        for (const x of (d.contactos || []).slice(0, MAX_CONTACTOS)) { if (propios.has(String(x.correo || '').toLowerCase())) continue; const n = await guardarUno(x.correo, x.nombre, x.empresa, 'outlook'); if (n !== null) { b.contactos++; res.revisados++; if (n) res.nuevos++; } }
+        for (const x of (d.enviados || []).slice(0, MAX_CONTACTOS)) { if (propios.has(String(x.correo || '').toLowerCase())) continue; const n = await guardarUno(x.correo, x.nombre, '', 'enviado'); if (n !== null) { b.enviados++; res.revisados++; if (n) res.nuevos++; } }
+        b.avisos = (d.avisos || []).map(a => String(a).slice(0, 300)).slice(0, 5);
+      } catch (e) {
+        b.error = e.name === 'AbortError' ? 'Microsoft 365 tardó demasiado.' : (e.cause && e.cause.code === 'ECONNREFUSED') ? 'No se pudo conectar con n8n.' : e.message;
+        res.ok = false;
+      }
+      res.buzones.push(b);
+    }
+    await guardarEstadoOutlook(res);
+    if (u) await registrar(u, 'contactos_outlook', 'empresa', '', '', '', `${res.nuevos} nuevos de ${res.revisados}`).catch(() => {});
+    return res;
+  }
   async function vaciar(u) {
     await preparar();
     const r = await client.query('DELETE FROM contactos_correo');
@@ -117,7 +237,7 @@ function crearCorreoExtras({ client, registrar }) {
     return { ok: true, borrados: r.rowCount };
   }
 
-  async function manejar(req, res, url, u, { json, leerCuerpo, puede }) {
+  async function manejar(req, res, url, u, { json, leerCuerpo, puede, outlook }) {
     const configura = puede('configurar_empresa') || puede('administrar_usuarios');
     try {
       if (url === '/api/textos-rapidos' && req.method === 'GET') return json(res, 200, { textos: await textos(), puede_editar: configura });
@@ -125,10 +245,19 @@ function crearCorreoExtras({ client, registrar }) {
         if (!configura) return json(res, 403, { error: 'No tienes permiso para cambiar los textos de la empresa.' });
         return json(res, 200, await guardarTextos(((await leerCuerpo(req)) || {}).textos, u));
       }
+      if (url === '/api/textos-rapidos/agregar' && req.method === 'POST') {
+        if (!configura) return json(res, 403, { error: 'No tienes permiso para agregar plantillas.' });
+        return json(res, 200, await agregarTexto(await leerCuerpo(req), u));
+      }
       if (url === '/api/contactos' && req.method === 'GET') return json(res, 200, await contactos());
       if (url === '/api/contactos/importar' && req.method === 'POST') {
         if (!configura) return json(res, 403, { error: 'No tienes permiso para importar contactos.' });
         return json(res, 200, await importar(((await leerCuerpo(req)) || {}).contactos, u));
+      }
+      if (url === '/api/contactos/outlook' && req.method === 'POST') {
+        if (!configura) return json(res, 403, { error: 'No tienes permiso para traer contactos.' });
+        if (!outlook) return json(res, 400, { error: 'Este panel no tiene n8n con Microsoft 365.' });
+        return json(res, 200, await traerDeOutlook({ ...outlook(), u }));
       }
       if (url === '/api/contactos/vaciar' && req.method === 'POST') {
         if (!configura) return json(res, 403, { error: 'No tienes permiso.' });
@@ -137,7 +266,7 @@ function crearCorreoExtras({ client, registrar }) {
       return json(res, 404, { error: 'No existe esa ruta.' });
     } catch (e) { return json(res, e.codigo || 500, { error: e.codigo ? e.message : 'No se pudo completar: ' + e.message }); }
   }
-  return { manejar, textos, contactos, importar, guardarTextos, recordar, _probar: { partir, correoValido } };
+  return { manejar, textos, contactos, importar, guardarTextos, agregarTexto, recordar, traerDeOutlook, estadoOutlook, _probar: { partir, correoValido } };
 }
 
 module.exports = { crearCorreoExtras, TEXTO_ENTREGA };

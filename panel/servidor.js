@@ -49,6 +49,22 @@ const fueraHorario = require('./plataforma/fuera-horario').crearFueraHorario({
 });
 // Textos rápidos para responder y contactos de Outlook (pedido del dueño, 2 dic).
 const correoExtras = require('./plataforma/correo-extras').crearCorreoExtras({ client, registrar: (...a) => registrar(...a) });
+// Contactos de Outlook (flujo de n8n «Contactos de Outlook», webhook contactos-outlook): misma dirección que los otros flujos.
+const outlookContactos = () => ({
+  url: (config.n8n && (config.n8n.contactosOutlook || String(config.n8n.enviarCorreo || config.n8n.correoCompleto || '').replace(/[^/]+\/?$/, 'contactos-outlook'))) || '',
+  buzones: (config.n8n && config.n8n.buzonesMicrosoft) || []
+});
+// Una vez al día (desde las 5 a. m. de Punta Cana), si el panel usa Microsoft 365.
+async function contactosOutlookDiario() {
+  const o = outlookContactos();
+  if (config.demo || !o.url || !o.buzones.length) return;
+  const horaPC = (new Date().getUTCHours() + 24 - 4) % 24;
+  if (horaPC < 5) return;
+  const ultima = await correoExtras.estadoOutlook().catch(() => null);
+  if (ultima && Date.now() - new Date(ultima.fecha).getTime() < 20 * 3600 * 1000) return;
+  const r = await correoExtras.traerDeOutlook(o);
+  console.log('Contactos de Outlook:', r.ok ? `${r.nuevos} nuevos de ${r.revisados}` : r.buzones.map(b => b.buzon + ': ' + (b.error || 'ok')).join(' · '));
+}
 const PERMISOS = ['ver_reservas', 'cambiar_estado', 'responder_correo', 'enviar_correo', 'editar_reservas', 'ver_todas_empresas', 'administrar_usuarios', 'ver_auditoria', 'usar_chat', 'exportar_datos', 'ver_correo_completo', 'mostrar_imagenes', 'descargar_adjuntos', 'guardar_copia', 'recibir_reservas', 'supervisar', 'ver_control', 'configurar_empresa', 'probar_asistente', 'editar_ia', 'ver_crm', 'entrenar_ia', 'aprobar_ia', 'ver_entrenamiento', 'oficina_demo', 'oficina_gastos_editar', 'oficina_admin_kaizen', 'oficina_admin_centralia',
   // Operaciones (reservas → choferes), en construcción: mientras no se publica solo lo ve el Programador.
   'ver_operaciones', 'asignar_servicios', 'imprimir_operativo', 'ver_choferes_vivo', 'crear_reservas', 'crear_paquetes', 'ver_precios', 'ver_reportes_op', 'configurar_operaciones',
@@ -429,6 +445,8 @@ client.connect()
     setInterval(procesarModificaciones, 30 * 1000);
     setTimeout(mantenerCache, 60 * 1000);
     setInterval(mantenerCache, 10 * 60 * 1000);
+    setInterval(() => contactosOutlookDiario().catch(e => console.log('Contactos de Outlook:', e.message)), 60 * 60 * 1000);
+    setTimeout(() => contactosOutlookDiario().catch(e => console.log('Contactos de Outlook:', e.message)), 5 * 60 * 1000);
     setInterval(revisarTiempos, 30 * 1000);
     setInterval(repartir, 10 * 1000);
     setInterval(importarHistorico, 20 * 1000);
@@ -2126,7 +2144,7 @@ http.createServer(async (req, res) => {
     if (url.startsWith('/api/facturas')) return facturas.manejarFacturas(req, res, url, u, { json, leerCuerpo, puede, client, operaciones, motor: motorCorreo });
     if (url.startsWith('/api/op/')) return operaciones.manejar(req, res, url, u, { json, leerCuerpo, puede });
 
-    if (url === '/api/textos-rapidos' || url === '/api/contactos' || url.startsWith('/api/contactos/')) return correoExtras.manejar(req, res, url, u, { json, leerCuerpo, puede });
+    if (url === '/api/textos-rapidos' || url === '/api/textos-rapidos/agregar' || url === '/api/contactos' || url.startsWith('/api/contactos/')) return correoExtras.manejar(req, res, url, u, { json, leerCuerpo, puede, outlook: outlookContactos });
     // Herramientas → Empresa: respuesta automática fuera de horario (operaciones@).
     if (url === '/api/fuera-horario') {
       if (!puede('configurar_empresa') && !puede('administrar_usuarios')) return json(res, 403, { error: 'No tienes permiso para configurar la empresa.' });

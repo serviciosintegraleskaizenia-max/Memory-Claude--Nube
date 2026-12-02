@@ -1,0 +1,121 @@
+{
+  "name": "Contactos de Outlook",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "contactos-outlook",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "cb0f709a-c74e-4374-a742-6489f9df66db",
+      "name": "Pedido del panel",
+      "webhookId": "7eb417b7-e704-4662-9a3c-bf489be75160",
+      "notes": "Lo llama el panel de correo una vez al día y con el botón «Traer ahora» (Herramientas → Empresa → Contactos). Manda { buzon, top }."
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://graph.microsoft.com/v1.0/users/' + $json.body.buzon + '/contacts?$top=999&$select=displayName,companyName,emailAddresses' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "options": {
+          "timeout": 90000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        0
+      ],
+      "id": "8dca6145-5fea-4ca4-b646-cf09ebcebc49",
+      "name": "Microsoft 365: contactos",
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true,
+      "notes": "Solo lee. Usa la misma credencial de Microsoft 365 (OAuth2) que «Correo completo». Necesita el permiso Contacts.Read (o Contacts.Read.Shared para buzones compartidos)."
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://graph.microsoft.com/v1.0/users/' + $('Pedido del panel').first().json.body.buzon + '/mailFolders/sentitems/messages?$top=' + Math.min(Number($('Pedido del panel').first().json.body.top) || 500, 1000) + '&$select=toRecipients,ccRecipients,bccRecipients&$orderby=sentDateTime%20desc' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "options": {
+          "timeout": 90000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        480,
+        0
+      ],
+      "id": "dd842688-f7a1-440b-9109-45a930f29af5",
+      "name": "Microsoft 365: enviados",
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true,
+      "notes": "Solo lee. Las direcciones a las que se escribió desde este buzón (últimos correos enviados).",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Nodo «Respuesta al panel» del flujo «Contactos de Outlook».\n// Junta los contactos guardados del buzón y las direcciones a las que se escribió (Elementos enviados).\nconst pedido = $('Pedido del panel').first().json.body || {};\nconst c = $('Microsoft 365: contactos').first().json;\nconst e = $input.first().json;\nconst avisos = [];\nconst detalle = x => typeof x.error === 'string' ? x.error : (x.error && (x.error.message || JSON.stringify(x.error))) || 'error';\n\nconst contactos = [];\nif (c.error) {\n  avisos.push('Contactos: ' + detalle(c) + ' (si dice 403 o Access denied, a la credencial de Microsoft le falta el permiso Contacts.Read o Contacts.Read.Shared)');\n} else {\n  for (const x of c.value || []) {\n    for (const m of x.emailAddresses || []) {\n      if (m && m.address) contactos.push({ correo: m.address, nombre: x.displayName || m.name || '', empresa: x.companyName || '' });\n    }\n  }\n  if (c['@odata.nextLink']) avisos.push('El buzón tiene más de 999 contactos: se trajeron los primeros 999.');\n}\n\nconst vistos = new Map();\nif (e.error) {\n  avisos.push('Enviados: ' + detalle(e));\n} else {\n  for (const msg of e.value || []) {\n    for (const k of ['toRecipients', 'ccRecipients', 'bccRecipients']) {\n      for (const r of msg[k] || []) {\n        const a = (r && r.emailAddress) || {};\n        if (!a.address) continue;\n        const clave = a.address.toLowerCase();\n        if (!vistos.has(clave)) vistos.set(clave, { correo: a.address, nombre: a.name && a.name.toLowerCase() !== clave ? a.name : '' });\n      }\n    }\n  }\n}\n\nif (c.error && e.error) return [{ json: { ok: false, error: avisos.join(' · ') } }];\nreturn [{ json: { ok: true, v: 1, buzon: pedido.buzon || '', contactos, enviados: [...vistos.values()], avisos } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ],
+      "id": "b2c00e30-22ec-4b33-b324-d29908eaaa72",
+      "name": "Respuesta al panel",
+      "executeOnce": true
+    }
+  ],
+  "connections": {
+    "Pedido del panel": {
+      "main": [
+        [
+          {
+            "node": "Microsoft 365: contactos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Microsoft 365: contactos": {
+      "main": [
+        [
+          {
+            "node": "Microsoft 365: enviados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Microsoft 365: enviados": {
+      "main": [
+        [
+          {
+            "node": "Respuesta al panel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}
