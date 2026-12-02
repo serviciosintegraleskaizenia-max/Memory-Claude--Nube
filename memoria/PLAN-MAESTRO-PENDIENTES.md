@@ -26,8 +26,15 @@ Lo tachado ya está hecho. El detalle de cada punto sigue más abajo (bloques A,
 - [x] ~~1. Pasar Messenger de Chatwoot a la app Zentralia WB y subir la versión a v22.0~~ (2 dic, 3 a. m.: webhook «Page» → `https://redes.kaizenia.app/bot` con 5 campos; SDK de JavaScript con `https://redes.kaizenia.app/`; Chatwoot con App ID 3276465299213121 y v22.0; bandeja «Facebook Messenger Kaizen Consulting» borrada y creada de nuevo con la app nueva. **Prueba real de mensaje: cuando se publique la app.** Falta saber si Somos Viajes tiene bandeja de Messenger: si tiene, hay que reconectarla igual.)
 - [x] ~~2. Crear el usuario revisor en Oficina (solo «Demo de ventas»)~~ (2 dic: «Meta Review», grupo sin permisos, lista cerrada Demo, Redes sociales; probado por el dueño)
 - [x] ~~3. Revisar los accesos de socio de los clientes~~ (2 dic: el dueño confirma que ya tiene acceso a todo)
-- [ ] 4. Anuncios: crear un anuncio en pausa con «publicación existente» para resolver el error de «creatividad»
+- [ ] 4. Anuncios en pausa (en curso, 2 dic): (a) ~~Mensajes + publicación existente~~ → Meta: «no compatible con el objetivo» (ya avisa Oficina); (b) ~~Interacción + publicación existente~~ → Meta: esa publicación (hecha por la app) «no se puede promocionar»; **(c) el dueño hace una publicación A MANO en Facebook (página Kaizen) → Interacción en pausa con esa**; (d) después Mensajes (Messenger) + 🖼 Imagen para ver si el modo desarrollo bloquea los anuncios nuevos.
 - [ ] 5. Catálogo: crear el catálogo de Kaizen y un producto de prueba
+
+**Pendientes cortos del 2 dic (dueño)**
+- [ ] Instalar el último paquete (barra visible en «Editar datos», accesos de la demo del socio, Mi contraseña, anuncios) y probar con Ctrl + F5
+- [ ] Decir si Somos Viajes tiene bandeja de Messenger en Chatwoot (si tiene: reconectarla con la app nueva, como la de Kaizen)
+- [ ] Panel de correo → Herramientas → Empresa → 📇 Contactos → «Traer ahora» y mandar foto (si falta Contacts.Read, agregarlo a la credencial)
+- [ ] Fuera de horario: poner Abre 9:00 y Cierra 18:00 para que cuadre con el texto
+- [ ] Socio: crear un acceso de prueba a la demo y probar «Mi contraseña»
 
 **El dueño solo**
 - [ ] Mirar cada 2–3 días en Meta (Casos de uso → anuncios) el número de «Marketing API Access Tier» (113 de 500 el 2 dic)
