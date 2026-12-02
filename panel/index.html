@@ -922,9 +922,21 @@ body.oscuro .k-card{background:linear-gradient(155deg,#16284a,#0f1c33)}
   #fondoModal .estado-seg button[data-estado="registrada"] { background: #ecfdf3; border-color: #16a34a; color: #15803d; font-weight: 700; }
   #fondoModal .estado-seg button[data-estado="registrada"]:hover:not(:disabled) { background: #dcfce7; }
   #fondoModal .estado-seg button[data-estado="registrada"].on { background: #16a34a; border-color: #16a34a; color: #fff; }
-  .emp-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; padding-bottom: 10px; border-bottom: 1px solid var(--borde); position: sticky; top: 0; background: var(--tarjeta, #fff); z-index: 2; }
-  .emp-tabs button { border: 1px solid #cbd5e1; background: #fff; color: #0f1f38; border-radius: 999px; padding: 6px 14px; font: 600 13.5px inherit; cursor: pointer; }
-  .emp-tabs button.on { background: #1e40af; border-color: #1e40af; color: #fff; }
+  details.plegable { border: 1px solid var(--borde); border-radius: 10px; margin: 6px 0; background: var(--tarjeta, #fff); }
+  details.plegable > summary { cursor: pointer; padding: 8px 12px; font-size: 13.5px; list-style: none; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  details.plegable > summary::-webkit-details-marker { display: none; }
+  details.plegable > summary::before { content: '▸'; font-size: 13px; color: #1e40af; transition: transform .15s; display: inline-block; width: 12px; }
+  details.plegable[open] > summary::before { transform: rotate(90deg); }
+  details.plegable > summary:hover { background: rgba(30, 64, 175, .05); border-radius: 10px; }
+  details.plegable > .plegable-cuerpo { padding: 2px 12px 10px; }
+  details.plegable details.plegable { margin: 4px 0; }
+  .aud-rapidos { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .aud-rapidos .btn-sec { width: auto; padding: 5px 12px; font-size: 13px; }
+  .aud-dia { max-height: 420px; overflow: auto; }
+  .aud-dia td { vertical-align: top; }
+  .emp-subtabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; padding-bottom: 10px; border-bottom: 1px solid var(--borde); position: sticky; top: 0; background: var(--tarjeta, #fff); z-index: 2; }
+  .emp-subtabs button { border: 1px solid #cbd5e1; background: #fff; color: #0f1f38; border-radius: 999px; padding: 6px 14px; font: 600 13.5px inherit; cursor: pointer; }
+  .emp-subtabs button.on { background: #1e40af; border-color: #1e40af; color: #fff; }
   [data-emp-sec][hidden] { display: none !important; }
   /* Opción A (decisión del dueño, 2 dic): la barra de estados y acciones va ARRIBA, debajo del título; abajo queda libre.
      Al responder, la columna izquierda tiene dos pestañas fijas (📋 Datos / ✉️ Responder) y el correo queda fijo a la derecha. */
@@ -3685,6 +3697,22 @@ function iconoSalud(estado) {
     : '<span class="salud-sin">— Sin datos</span>';
 }
 
+// Secciones que se abren y cierran con una flechita (pedido del dueño, 2 dic: menos scroll en Estado del sistema y Auditoría).
+const plegable = (titulo, contenido, abierto, extra = '') => `<details class="plegable"${abierto ? ' open' : ''}${extra}><summary>${titulo}</summary><div class="plegable-cuerpo">${contenido}</div></details>`;
+const diaClave = f => { const d = new Date(f); return isNaN(d) ? '' : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+function diaTexto(clave) {
+  const hoy = diaClave(new Date()), ayer = diaClave(Date.now() - 86400000);
+  if (clave === hoy) return 'Hoy';
+  if (clave === ayer) return 'Ayer';
+  const d = new Date(clave + 'T12:00:00');
+  return d.toLocaleDateString('es-DO', { weekday: 'long', day: 'numeric', month: 'long', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }).replace(/^./, c => c.toUpperCase());
+}
+// Agrupa una lista por día (el más reciente arriba).
+function porDia(lista, fecha) {
+  const m = new Map();
+  for (const x of lista) { const k = diaClave(fecha(x)); if (!m.has(k)) m.set(k, []); m.get(k).push(x); }
+  return [...m.entries()].sort((a, b) => b[0].localeCompare(a[0]));
+}
 async function cargarEstadoSistema(revisar) {
   const box = document.getElementById('panelEstado');
   if (!box) return;
@@ -3705,12 +3733,14 @@ async function cargarEstadoSistema(revisar) {
     </table></div>
     <p class="etiqueta-sec">Última revisión: ${d.revisado ? esc(fechaHora(d.revisado)) : 'pendiente'} · Saldo mínimo: US$ ${esc(d.saldoMinimo)} · Alerta si n8n no lee correos en ${esc(d.minutosSinFlujo)} min.</p>
     <div class="pie-acciones"><button class="btn" data-accion="salud-revisar">Revisar ahora</button></div>
-    <div class="titulo-seccion">Últimas alertas</div>
-    ${d.historial.length ? `<div class="tabla-wrap tabla-chica"><table>
-      <thead><tr><th>Desde</th><th>Hasta</th><th>Qué pasó</th><th>Correo</th></tr></thead>
-      <tbody>${d.historial.map(a => `<tr><td>${esc(fechaHora(a.creada))}</td><td>${a.resuelta ? esc(fechaHora(a.resuelta)) : '<span class="salud-falla">Sigue</span>'}</td>
-        <td style="white-space:normal">${esc(a.texto)}</td><td style="white-space:normal">${esc(a.correo)}</td></tr>`).join('')}</tbody>
-    </table></div>` : '<div class="vacio-total">No ha habido fallas.</div>'}
+    <div class="titulo-seccion">Últimas alertas <span class="etiqueta-sec" style="text-transform:none;letter-spacing:0">(por día; toca la flechita para abrir)</span></div>
+    ${d.historial.length ? porDia(d.historial, a => a.creada).map(([dia, l], i) => {
+      const siguen = l.filter(a => !a.resuelta).length;
+      return plegable(`<b>${esc(diaTexto(dia))}</b> · ${l.length} alerta${l.length > 1 ? 's' : ''}${siguen ? ` · <span class="salud-falla">${siguen} sigue${siguen > 1 ? 'n' : ''}</span>` : ' · resueltas'}`,
+        `<div class="tabla-wrap tabla-chica"><table><thead><tr><th>Desde</th><th>Hasta</th><th>Qué pasó</th><th>Correo</th></tr></thead>
+        <tbody>${l.map(a => `<tr><td>${esc(fechaHora(a.creada))}</td><td>${a.resuelta ? esc(fechaHora(a.resuelta)) : '<span class="salud-falla">Sigue</span>'}</td>
+          <td style="white-space:normal">${esc(a.texto)}</td><td style="white-space:normal">${esc(a.correo)}</td></tr>`).join('')}</tbody></table></div>`, i === 0 || siguen > 0);
+    }).join('') : '<div class="vacio-total">No ha habido fallas.</div>'}
     <div id="panelMotor"></div>`;
   cargarAlertasSistema();
   pintarMotor();
@@ -3733,18 +3763,19 @@ async function pintarMotor() {
   const e = r.data.estado;
   const c = r.data.comparacion;
   if (!e.activo && !c.total) {
-    caja.innerHTML = '<div class="titulo-seccion">Motor de correo</div><p class="etiqueta-sec">Apagado. Se enciende en config.js (motor.activo).</p>' + cajaRecuperar(e);
+    caja.innerHTML = plegable('<b>Motor de correo</b> · apagado', '<p class="etiqueta-sec">Apagado. Se enciende en config.js (motor.activo).</p>' + cajaRecuperar(e), e.recuperacion && e.recuperacion.estado === 'corriendo');
     if (e.recuperacion && e.recuperacion.estado === 'corriendo') setTimeout(pintarMotor, 5000);
     return;
   }
   const pct = (a, b) => b ? Math.round(100 * a / b) + ' %' : '—';
   if (e.recuperacion && e.recuperacion.estado === 'corriendo') setTimeout(pintarMotor, 5000);
-  caja.innerHTML = `
-    <div class="titulo-seccion">Motor de correo ${e.sombra ? '(modo sombra: compara con n8n, no guarda reservas)' : '(lee los correos del panel)'}</div>
+  const dif = c.correos.filter(x => x.diferencias.length);
+  caja.innerHTML = plegable(`<b>Motor de correo</b> · ${e.sombra ? 'modo sombra' : 'activo'}${e.sombra && c.comparables ? ` · ${pct(c.iguales, c.comparables)} igual a n8n` : ''}${c.conErrorIA ? ` · <span class="salud-falla">${c.conErrorIA} con error</span>` : ''}`, `
+    <div class="etiqueta-sec" style="margin:0 0 6px">${e.sombra ? 'Modo sombra: compara con n8n, no guarda reservas.' : 'Lee los correos del panel.'}</div>
     <p>${esc(e.mensaje || 'Todavía no ha corrido.')}<br>
       <span class="etiqueta-sec">Última vuelta: ${e.fin ? esc(fechaHora(e.fin)) : '—'} · cada ${esc(e.intervaloMinutos)} min · ${esc((e.buzones || []).join(', '))}${e.corriendo ? ' · trabajando ahora…' : ''}</span></p>
     <div class="pie-acciones" style="margin-bottom:14px"><button class="btn-sec" data-accion="motor-ciclo">Leer correos ahora</button></div>
-    ${cajaRecuperar(e)}
+    ${plegable('Recuperar correos a la bandeja', cajaRecuperar(e), e.recuperacion && e.recuperacion.estado === 'corriendo')}
     ${e.sombra ? `
       <div class="tarjetas">
         <div class="tarjeta t-total"><div class="etiqueta">Correos analizados por el motor</div><div class="numero">${c.total}</div></div>
@@ -3752,13 +3783,11 @@ async function pintarMotor() {
         <div class="tarjeta t-registradas"><div class="etiqueta">Misma intención (categoría)</div><div class="numero">${pct(c.categoriaIgual, c.comparables)}</div></div>
         <div class="tarjeta t-pendientes"><div class="etiqueta">Todos los datos iguales</div><div class="numero">${pct(c.iguales, c.comparables)}</div></div>
       </div>
-      ${c.conErrorIA ? `<p class="etiqueta-sec">⚠ ${c.conErrorIA} correo(s) con error de la IA en el motor (se reintentan solos): ${c.correos.filter(x => x.errorIA).slice(0, 5).map(x => esc(x.asunto || x.message_id)).join(' · ')}</p>` : ''}
+      ${c.conErrorIA ? plegable(`⚠ ${c.conErrorIA} correo(s) con error de la IA (se reintentan solos)`, `<ul style="margin:4px 0 4px 18px;font-size:13px">${c.correos.filter(x => x.errorIA).slice(0, 30).map(x => `<li>${esc(x.asunto || x.message_id)}</li>`).join('')}</ul>`) : ''}
       <p class="etiqueta-sec">La IA no responde siempre igual: diferencias pequeñas (mayúsculas, "Hotel" delante del nombre) son normales. Lo importante es la intención, las fechas, horas, vuelos y PAX.</p>
-      ${c.correos.filter(x => x.diferencias.length).length ? `<div class="tabla-wrap tabla-chica"><table>
-        <thead><tr><th>Correo</th><th>Servicio</th><th>Dato</th><th>n8n</th><th>Motor</th></tr></thead>
-        <tbody>${c.correos.filter(x => x.diferencias.length).slice(0, 30).flatMap(x => x.diferencias.map(d =>
-          `<tr><td style="white-space:normal">${esc(x.asunto)}</td><td>${d.servicio}</td><td>${esc(d.campo)}</td><td style="white-space:normal">${esc(d.n8n)}</td><td style="white-space:normal">${esc(d.motor)}</td></tr>`)).join('')}</tbody>
-      </table></div>` : '<div class="vacio-total">Sin diferencias por ahora.</div>'}` : ''}`;
+      ${dif.length ? plegable(`Ver diferencias con n8n (${dif.length} correo${dif.length > 1 ? 's' : ''})`, dif.slice(0, 30).map(x => plegable(esc(x.asunto || x.message_id) + ` · ${x.diferencias.length} dato${x.diferencias.length > 1 ? 's' : ''}`,
+        `<div class="tabla-wrap tabla-chica"><table><thead><tr><th>Servicio</th><th>Dato</th><th>n8n</th><th>Motor</th></tr></thead>
+        <tbody>${x.diferencias.map(d => `<tr><td>${d.servicio}</td><td>${esc(d.campo)}</td><td style="white-space:normal">${esc(d.n8n)}</td><td style="white-space:normal">${esc(d.motor)}</td></tr>`).join('')}</tbody></table></div>`)).join('')) : '<div class="vacio-total">Sin diferencias por ahora.</div>'}` : ''}`, false);
 }
 
 function iniciarLatido() {
@@ -6536,7 +6565,7 @@ function formEmpresa() {
   const sec = (k) => `data-emp-sec="${k}" ${t === k ? '' : 'hidden'}`;
   const guardar = '<div class="pie-acciones"><button class="btn" data-accion="guardar-empresa">Guardar datos de la empresa</button></div>';
   return `
-    <div class="emp-tabs">${EMP_TABS.map(([k, n]) => `<button type="button" data-emp-tab="${k}" class="${t === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+    <div class="emp-subtabs">${EMP_TABS.map(([k, n]) => `<button type="button" data-emp-tab="${k}" class="${t === k ? 'on' : ''}">${n}</button>`).join('')}</div>
     <div ${sec('empresa')}>
     <div class="form-fila">
       <label>Nombre de la empresa<input id="eNombre" maxlength="120" value="${esc(e.nombre)}"></label>
@@ -6824,13 +6853,19 @@ async function quitarBloqueo(id) {
 
 /* ---------- Auditoría ---------- */
 
+// Auditoría corta (pedido del dueño, 2 dic): por defecto los últimos 7 días, botones rápidos de fecha, filtro por acción
+// y agrupada por día (cada día se abre con su flechita y tiene su propia barra para bajar).
+const fechaISO = d => diaClave(d);
 function formAuditoria() {
+  const hoy = new Date();
   return `
+    <div class="aud-rapidos">${[['hoy', 'Hoy'], ['ayer', 'Ayer'], ['7', 'Últimos 7 días'], ['30', 'Últimos 30 días']].map(([k, n]) => `<button type="button" class="btn-sec" data-aud-rango="${k}">${n}</button>`).join('')}</div>
     <div class="form-fila">
       <label>Usuario o nombre<input id="aUsuario"></label>
       <label>Número de reserva (ID)<input id="aReserva" type="number"></label>
-      <label>Desde<input id="aDesde" type="date"></label>
-      <label>Hasta<input id="aHasta" type="date"></label>
+      <label>Desde<input id="aDesde" type="date" value="${fechaISO(hoy.getTime() - 6 * 86400000)}"></label>
+      <label>Hasta<input id="aHasta" type="date" value="${fechaISO(hoy)}"></label>
+      <label>Qué se hizo<select id="aAccion"><option value="">Todo</option></select></label>
     </div>
     <div class="pie-acciones">
       <button class="btn" data-accion="buscar-auditoria">Buscar</button>
@@ -6849,12 +6884,47 @@ async function buscarAuditoria() {
   if (reserva) qs.set('reserva_id', reserva);
   if (desde) qs.set('desde', desde);
   if (hasta) qs.set('hasta', hasta);
-  qs.set('limit', '500');
+  qs.set('limit', '2000');
+  const caja = document.getElementById('tablaAuditoria'); if (caja) caja.innerHTML = '<p class="etiqueta-sec">Buscando…</p>';
   const r = await api('/api/auditoria?' + qs.toString());
   if (!r.ok) return mostrarAviso(r.data.error || 'No se pudo cargar la auditoría.', false);
-  auditoriaActual = r.data;
-  document.getElementById('tablaAuditoria').innerHTML = tablaAuditoria(r.data);
+  auditoriaCompleta = r.data;
+  // Lista de acciones para el filtro (con cuántas hay), sin perder la que estaba elegida.
+  const sel = document.getElementById('aAccion'), elegida = sel ? sel.value : '';
+  if (sel) {
+    const cuenta = new Map(); for (const x of r.data) cuenta.set(x.accion, (cuenta.get(x.accion) || 0) + 1);
+    sel.innerHTML = '<option value="">Todo</option>' + [...cuenta.entries()].sort((a, b) => nombreAccion(a[0]).localeCompare(nombreAccion(b[0]))).map(([k, n]) => `<option value="${esc(k)}" ${k === elegida ? 'selected' : ''}>${esc(nombreAccion(k))} (${n})</option>`).join('');
+  }
+  pintarAuditoria();
 }
+let auditoriaCompleta = [];
+// «responder_correo» → «Responder correo»
+const nombreAccion = a => { const t = String(a || '').replace(/_/g, ' ').trim(); return t ? t[0].toUpperCase() + t.slice(1) : '—'; };
+function pintarAuditoria() {
+  const caja = document.getElementById('tablaAuditoria'); if (!caja) return;
+  const acc = (document.getElementById('aAccion') || {}).value || '';
+  const lista = acc ? auditoriaCompleta.filter(x => x.accion === acc) : auditoriaCompleta;
+  auditoriaActual = lista;
+  if (!lista.length) { caja.innerHTML = '<div class="vacio-total">Sin registros en esas fechas.</div>'; return; }
+  const usuarios = new Set(lista.map(x => x.nombre || x.usuario)).size;
+  const corto = (t, n = 90) => { const x = String(t ?? ''); return x.length > n ? `<span title="${esc(x)}">${esc(x.slice(0, n))}…</span>` : esc(x); };
+  caja.innerHTML = `<p class="etiqueta-sec">${lista.length} registro${lista.length > 1 ? 's' : ''} · ${usuarios} usuario${usuarios > 1 ? 's' : ''}${auditoriaCompleta.length >= 2000 ? ' · se muestran los 2000 más recientes: acorta las fechas para ver más atrás' : ''}. Pasa el ratón sobre un texto cortado para leerlo completo.</p>`
+    + porDia(lista, x => x.fecha).map(([dia, l], i) => {
+      const quien = [...new Set(l.map(x => x.nombre || x.usuario))];
+      return plegable(`<b>${esc(diaTexto(dia))}</b> · ${l.length} registro${l.length > 1 ? 's' : ''} · ${esc(quien.slice(0, 4).join(', '))}${quien.length > 4 ? ' y ' + (quien.length - 4) + ' más' : ''}`,
+        `<div class="tabla-wrap tabla-chica aud-dia"><table><thead><tr><th>Hora</th><th>Usuario</th><th>Qué hizo</th><th>Sobre</th><th>Antes</th><th>Después</th><th>Detalle</th></tr></thead><tbody>${l.map(r => `<tr>
+          <td>${esc(new Date(r.fecha).toLocaleTimeString('es-DO', { hour: '2-digit', minute: '2-digit' }))}</td><td>${esc(r.nombre || r.usuario)}</td><td>${esc(nombreAccion(r.accion))}</td>
+          <td>${esc(r.entidad)} ${esc(r.entidad_id)}</td><td>${corto(r.anterior, 60)}</td><td>${corto(r.nuevo, 60)}</td><td>${corto(r.detalle)}</td></tr>`).join('')}</tbody></table></div>`, i === 0);
+    }).join('');
+}
+function rangoAuditoria(k) {
+  const hoy = new Date(), dia = n => fechaISO(hoy.getTime() - n * 86400000);
+  const [d, h] = k === 'hoy' ? [dia(0), dia(0)] : k === 'ayer' ? [dia(1), dia(1)] : [dia(Number(k) - 1), dia(0)];
+  document.getElementById('aDesde').value = d; document.getElementById('aHasta').value = h;
+  return buscarAuditoria();
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-aud-rango]'); if (b) { e.preventDefault(); rangoAuditoria(b.dataset.audRango); } });
+document.addEventListener('change', e => { if (e.target && e.target.id === 'aAccion') pintarAuditoria(); });
 
 /* ---------- Usuarios ---------- */
 
