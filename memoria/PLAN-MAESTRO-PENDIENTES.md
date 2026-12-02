@@ -93,7 +93,7 @@ y WhatsApp **simulados**: falta probar con los reales (bloque B).
 - **Importante al instalar:** la conexión de anuncios ahora pide también `catalog_management` → pulsar otra vez «Continuar con Facebook · anuncios».
 
 ## B. Lo que hacemos juntos (en este orden)
-1. [ ] **Instalar el paquete unificado** (comando de siempre) y pegar en n8n lo que esté pendiente («Enviar correo» v2,
+1. [x] (2 dic: instalado, 3 nodos de n8n pegados, «Continuar con Facebook · anuncios» hecho, n8n → panel comprobado `{"lecciones":[]}`; anuncios 411 llamadas, 98 %) **Instalar el paquete unificado** (comando de siempre) y pegar en n8n lo que esté pendiente («Enviar correo» v2,
        «Limpiar texto» nuevo: prueba las direcciones del servidor vistas desde Docker). Después: Oficina → Redes sociales → Conexiones →
        «Continuar con Facebook · anuncios» otra vez (permiso nuevo del catálogo). Comprobar n8n → panel con
        `ssh zentralia "docker exec n8n wget -qO- 'http://172.17.0.1:3001/api/ia/lecciones?remitente=prueba@ejemplo.com'"` (debe responder `{"lecciones":[]}`).
