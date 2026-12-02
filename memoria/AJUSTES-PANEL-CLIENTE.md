@@ -15,5 +15,17 @@ Aquí se anota TODO lo que pida el dueño sobre este panel, en orden, antes de p
    y `/api/op/tiempos-reserva` en `panel/plataforma/operaciones.js`.
 3. Todo se anota aquí antes de programar. ✔
 
-## Feedback detallado (pendiente: llega por nota de voz)
-- …
+## Feedback detallado (2 dic, por voz, viendo la maqueta)
+- **F1. Botón «Inicio» (Home) arriba de Bandeja**: resumen de TODO en tarjetas («burbujas cuadradas») que se pueden **mover y
+  dejar fijas** donde uno quiera. Una por cada parte: Bandeja, Clientes (CRM), Calendario, Ventas, Inventario, Compras y
+  proveedores, Gastos/pagos/capital, Impuestos, Panel del gerente, Reportes, Equipo y permisos, Módulos del negocio, IA.
+  Parecido al Inicio de Oficina pero **mejor** (el de Oficina no funciona muy bien).
+- **F2. Notificaciones arriba** (campanita): le gustó; ahí se ven avisos, comentarios y todo lo que llega.
+- **F3. Menú del usuario** (donde dice «Christian Mundaray · Gerente»): cambiar **foto o logo**, **nombre**, **cargo**,
+  **cambiar contraseña**, **cerrar sesión** y **cambiar de usuario**.
+- **F4. Chat interno entre trabajadores**: botón al lado de la campanita, **igual al chat del panel de correo** (Somos Viajes).
+- **F5. Filtros de canal con el logotipo de cada red** (WhatsApp, Instagram, Messenger, Web).
+- **F6. En cada conversación, un botón para encender o apagar la IA** (que responda la IA o pasar a un humano).
+- **F7. «Abrir cliente»**: editar todos los datos del cliente y **agregar más** (dirección, etc.): CRM más amplio.
+- **F8. Nuevo módulo «Catálogo»**: los productos o servicios que vende, editarlos y **subir o tomar foto** de cada uno.
+- Le gustó: la parte de arriba, el chat, respuestas rápidas, sugerencia de la IA, la ficha al lado para crear citas.
