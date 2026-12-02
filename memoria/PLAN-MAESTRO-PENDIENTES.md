@@ -22,6 +22,18 @@ Lo tachado ya está hecho. El detalle de cada punto sigue más abajo (bloques A,
 - ~~Meta: dirección de vuelta de Chatwoot + webhook de Instagram suscrito~~
 - ~~Bandeja «Instagram kaizenconsultor.ia» creada en Chatwoot~~
 
+**⭐ PRIORIDAD (decisión del dueño, 2 dic): «Bandeja Zentralia» = la pantalla principal de cada cliente**
+- Cada cliente entra por **su subdominio**, con **usuario y contraseña por trabajador**, a **nuestra pantalla** (logo, marca,
+  políticas y condiciones de Zentralia). Ahí ve **todas sus conversaciones** (WhatsApp, Instagram, Facebook, web; TikTok después),
+  responde, ve la ficha del cliente (CRM), la IA y los reportes. **Chatwoot queda escondido detrás como motor**: el cliente nunca entra a Chatwoot.
+- Hoy: en Oficina existe la Bandeja con ficha (para Kaizen); en el panel del cliente la pestaña «Conversaciones» todavía
+  dice «Sin conexión» → falta construirla para los clientes.
+- **Se puede hacer ANTES de la aprobación de Meta:** se prueba con canales de Chatwoot que no dependen de Meta (canal API /
+  chat de la web) y con Messenger/Instagram de Kaizen; cuando Meta apruebe, los canales reales aparecen solos.
+- Estimado (aproximado, se ajusta con las maquetas): fase 1 (bandeja usable) 3–4 días de trabajo; fase 2 (ficha, IA,
+  plantillas de WhatsApp, avisos, celular) 2–3 días más; con pruebas e instalaciones, 1–2 semanas de calendario.
+- Antes de empezar: preguntas al dueño y maquetas para aprobar.
+
 **Ahora, juntos (no dependen de Meta)**
 - [x] ~~1. Pasar Messenger de Chatwoot a la app Zentralia WB y subir la versión a v22.0~~ (2 dic, 3 a. m.: webhook «Page» → `https://redes.kaizenia.app/bot` con 5 campos; SDK de JavaScript con `https://redes.kaizenia.app/`; Chatwoot con App ID 3276465299213121 y v22.0; bandeja «Facebook Messenger Kaizen Consulting» borrada y creada de nuevo con la app nueva. **Prueba real de mensaje: cuando se publique la app.** Falta saber si Somos Viajes tiene bandeja de Messenger: si tiene, hay que reconectarla igual.)
 - [x] ~~2. Crear el usuario revisor en Oficina (solo «Demo de ventas»)~~ (2 dic: «Meta Review», grupo sin permisos, lista cerrada Demo, Redes sociales; probado por el dueño)
@@ -41,6 +53,12 @@ Lo tachado ya está hecho. El detalle de cada punto sigue más abajo (bloques A,
 - [ ] Completar los [COMPLETAR] de `documentos/Servicios-Kaizen-para-el-asistente.docx` (precios y plazos reales)
 - [ ] Mandar la guía de acceso de socio (`documentos/guia-clientes-acceso-socio.md`) a los clientes que falten
 - [ ] Pruebas: reenviar un correo a tu propio Gmail desde el panel de correo; comentar una publicación de Instagram desde otra cuenta
+
+**Qué cubre cada solicitud a Meta (no viene todo junto con WhatsApp)**
+- 1.ª (enviada, ~16 dic): WhatsApp (`whatsapp_business_messaging`, `whatsapp_business_management`) + `business_management`.
+- 2.ª: Facebook Messenger (`pages_messaging`…), Instagram (`instagram_basic`, `instagram_manage_messages`, comentarios), Human Agent, comentarios de la página.
+- 3.ª: anuncios (`ads_management`, `ads_read`), clientes potenciales (`leads_retrieval`), catálogo (`catalog_management`); pide antes las 500 llamadas.
+- Hasta que cada una se apruebe, eso funciona solo con las cuentas de Kaizen (las de quien tiene rol en la app), no con las de los clientes.
 
 **Esperar a Meta**
 - [ ] Respuesta de la 1.ª solicitud (WhatsApp + `business_management`), ~16 dic
