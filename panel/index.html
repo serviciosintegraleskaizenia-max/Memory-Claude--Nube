@@ -5837,7 +5837,7 @@ function pintarDesk(d) {
   const k = d.estado.desk;
   if (!k) return '';
   const cws = d.chatwoot_empresas || [];
-  const entrar = k.activo ? `<div class="pie-acciones" style="margin:4px 0 8px"><button class="btn" data-accion="pc-desk-entrar">🖥️ Entrar a su Desk (como Kaizen)</button><span class="etiqueta-sec" style="align-self:center">Dirección para todos: <b>${esc(d.desk_url || '')}</b> · cada empresa entra con su usuario y ve solo lo suyo.</span></div>` : '';
+  const entrar = k.activo ? `<div class="pie-acciones" style="margin:4px 0 8px"><button class="btn" data-accion="pc-desk-entrar">🖥️ Entrar a su Desk (como Kaizen)</button><button class="btn-sec" data-accion="pc-desk-correo" title="Pone el botón «🖥️ Zentralia Desk» en su panel de correo (en lugar del CRM)">🔗 Botón del Desk en su panel de correo</button><span class="etiqueta-sec" style="align-self:center">Dirección para todos: <b>${esc(d.desk_url || '')}</b> · cada empresa entra con su usuario y ve solo lo suyo.</span></div>` : '';
   return `<div class="titulo-seccion">Zentralia Desk · panel de la empresa por trabajador</div>${entrar}
     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 8px">
       <span class="chip ${k.activo ? 'chip-verde' : 'chip-gris'}">${k.activo ? 'Encendido' : 'Apagado'}</span>
@@ -5931,6 +5931,7 @@ async function accionPanelCliente(a, b) {
     if (r.ok) { if (ventana) ventana.location.href = r.data.url; else window.open(r.data.url, '_blank'); return; }
     if (ventana) ventana.close();
   }
+  else if (a === 'pc-desk-correo') r = await api('/api/central/panel-cliente/desk-correo', { slug });
   else if (a === 'pc-woo') {
     const modo = b.dataset.woo;
     if (modo === 'apagar' && !confirm('¿Apagar la tienda? Los pedidos dejarán de llegar al Desk (lo que ya llegó se queda).')) return;
@@ -5946,7 +5947,7 @@ async function accionPanelCliente(a, b) {
     'pc-enviar': 'Enviado a su panel.' + (r.data.ia_con_clave ? '' : ' Ojo: no hay clave de OpenRouter, la IA no responde todavía.'),
     'pc-servicio': 'Estado del servicio actualizado.', 'pc-pl-aprobar': 'Plantilla aprobada. El cliente recibe el aviso.', 'pc-pl-rechazar': 'Plantilla rechazada. El cliente ve el motivo.',
     'pc-recibo': 'Recibo enviado. El cliente ve la franja de pago y el aviso.', 'pc-pagado': 'Recibo marcado como pagado.', 'pc-anuncio': 'Anuncio enviado.',
-    'pc-desk': 'Zentralia Desk actualizado.', 'pc-maestro': 'Prompt maestro guardado: la IA ya lo usa.', 'pc-woo': 'Tienda WooCommerce actualizada.', 'pc-desk-mant': 'Usuario de mantenimiento listo.' };
+    'pc-desk': 'Zentralia Desk actualizado.' + (r.data.correo ? ' ' + r.data.correo : ''), 'pc-desk-correo': 'Listo: el panel de correo de ' + (r.data.empresa || 'la empresa') + ' ya muestra el botón «🖥️ Zentralia Desk» (en lugar del CRM). Que recarguen la página.', 'pc-maestro': 'Prompt maestro guardado: la IA ya lo usa.', 'pc-woo': 'Tienda WooCommerce actualizada.', 'pc-desk-mant': 'Usuario de mantenimiento listo.' };
   if (mensajes[a]) mostrarAviso(mensajes[a], true);
   if (a === 'pc-chat') { document.getElementById('pcChatTexto').value = ''; return cargarChatPanelCliente(); }
   await cargarPanelCliente();

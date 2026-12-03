@@ -1237,6 +1237,27 @@ module.exports = function crearCentral({ client, config, registrar, CARPETA }) {
     const r = await puente.deskEntrar(d.slug, { tipo: 'correo', usuario: u.usuario, nombre: u.nombre || u.usuario, gerente: ['Gerente', 'Programador'].includes(u.grupo) });
     return deskBase() + r.ruta;
   }
+  // Botón «🖥️ Zentralia Desk» en el panel de correo de la empresa (sirve para cualquier panel, también los externos como Somos Viajes):
+  // se guarda en la base de ese panel la dirección del Desk, la cuenta y una clave para firmar el enlace de entrada.
+  async function vincularDeskCorreo(c) {
+    const fila = (await client.query('SELECT empresa_id FROM automatizacion_clientes WHERE id = $1', [c.id])).rows[0];
+    const e = fila && fila.empresa_id && (await client.query('SELECT * FROM empresas WHERE id = $1', [fila.empresa_id])).rows[0];
+    if (!e) return { ok: false, motivo: 'Este cliente no está unido a una empresa con panel de correo.' };
+    if (e.sin_panel || !e.base_datos) return { ok: false, motivo: 'Esta empresa no tiene panel de correo.' };
+    const r = await puente.deskCorreoClave(c.slug);
+    const valor = JSON.stringify({ url: deskBase(), cuenta: c.slug, clave: r.clave });
+    await conEmpresa(e, async db => {
+      await db.query("CREATE TABLE IF NOT EXISTS zentralia_ajustes (clave TEXT PRIMARY KEY, valor TEXT NOT NULL DEFAULT '')");
+      await db.query("INSERT INTO zentralia_ajustes (clave, valor) VALUES ('desk_vinculo', $1) ON CONFLICT (clave) DO UPDATE SET valor = EXCLUDED.valor", [valor]);
+    });
+    return { ok: true, empresa: e.nombre };
+  }
+  async function desvincularDeskCorreo(c) {
+    const fila = (await client.query('SELECT empresa_id FROM automatizacion_clientes WHERE id = $1', [c.id])).rows[0];
+    const e = fila && fila.empresa_id && (await client.query('SELECT * FROM empresas WHERE id = $1', [fila.empresa_id])).rows[0];
+    if (!e || e.sin_panel || !e.base_datos) return;
+    await conEmpresa(e, db => db.query("DELETE FROM zentralia_ajustes WHERE clave = 'desk_vinculo'")).catch(() => {});
+  }
   async function clienteAuto(slug) {
     const fila = (await client.query('SELECT id, slug, nombre, perfil FROM automatizacion_clientes WHERE slug = $1', [texto(slug, 30).toLowerCase()])).rows[0];
     if (!fila) throw Object.assign(new Error('No existe ese cliente de automatización.'), { codigo: 404 });
@@ -1374,7 +1395,18 @@ module.exports = function crearCentral({ client, config, registrar, CARPETA }) {
       const clave = descifrarAuto(ia.clave_openrouter_enc) || await claveIAGeneral();
       const r = await puente.configurar({ usuario: c.slug, nombre: c.nombre, desk, ...(desk.activo && clave ? { ia: { clave } } : {}) });
       await registrar(u, 'panel_cliente_desk', 'automatizacion', c.slug, '', desk.activo ? 'encendido · ' + desk.modelo : 'apagado', desk.chatwoot ? 'con Bandeja' : '');
-      return json(res, 200, { ok: true, estado: r.estado });
+      // El botón del panel de correo se pone (o se quita) solo.
+      let correo = '';
+      try { if (desk.activo) { const v = await vincularDeskCorreo(c); correo = v.ok ? 'Botón del Desk puesto en el panel de correo de ' + v.empresa + '.' : ''; } else await desvincularDeskCorreo(c); }
+      catch (err) { correo = 'No se pudo poner el botón en su panel de correo (¿está encendido?): ' + err.message; }
+      return json(res, 200, { ok: true, estado: r.estado, correo });
+    }
+    // Conectar el Desk con el panel de correo de la empresa (botón que reemplaza al CRM).
+    if (accion === 'desk-correo') {
+      const v = await vincularDeskCorreo(c);
+      if (!v.ok) return json(res, 400, { error: v.motivo });
+      await registrar(u, 'panel_cliente_desk_correo', 'automatizacion', c.slug, '', v.empresa, 'botón del Desk en su panel de correo');
+      return json(res, 200, { ok: true, empresa: v.empresa });
     }
     // «Entrar a su Desk» (Programador): enlace de un solo uso, sin contraseña, con el usuario oculto de Kaizen.
     if (accion === 'desk-entrar') {

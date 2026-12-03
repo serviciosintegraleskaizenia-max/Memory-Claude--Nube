@@ -472,3 +472,14 @@ Cuando termine todo lo de Meta y WhatsApp, recordarle al dueño: **chat de las p
 - Arreglo: «Tus ajustes» hasta **200.000** caracteres (si pasa, avisa en vez de cortar), bienvenida hasta 2.000, base de Kaizen hasta 60.000;
   casilla más alta y contador de caracteres. Prueba `panel-cliente/prompt-largo.prueba.js` 4/4.
 - Ojo: el prompt que se guardó antes quedó cortado; hay que **volver a pegarlo completo** después de instalar.
+
+## 3 dic (noche, 4) · El botón del Desk no salía en el panel de correo de Somos Viajes
+- Causa: el botón solo se encendía si el panel de correo era el mismo programa que la Oficina central; Somos Viajes es un panel
+  **aparte** (Externa · base correos, puerto 3001). Error de suposición de Claude.
+- Arreglo (sirve para cualquier panel de correo): Oficina guarda en la base de ese panel (`zentralia_ajustes.desk_vinculo`) la dirección del
+  Desk, la cuenta y una clave; el panel firma el enlace (HMAC, 2 minutos, una sola vez) y el Desk lo comprueba en `/desk/correo`.
+  Se pone solo al encender o guardar el Desk, o con el botón «🔗 Botón del Desk en su panel de correo» (ficha → Panel del cliente).
+  Con el Desk conectado, el botón «👥 CRM» se esconde y sale «🖥️ Zentralia Desk».
+- Prueba `panel/plataforma/desk-entrar.prueba.js` 19/19 (enlace alterado y repetido se rechazan).
+- Cómo se separan las empresas en el Desk: cada empresa es una **cuenta** del panel del cliente; todo (clientes, ventas, inventario,
+  usuarios, IA) se guarda con su cuenta; cada usuario pertenece a una sola cuenta; la dirección es la misma para todas.

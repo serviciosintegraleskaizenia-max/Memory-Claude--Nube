@@ -943,6 +943,15 @@ ruta('POST', '/api/interno/configurar', async (req, res) => {
   const actual = await cuentaPorUsuario(c.usuario);
   json(res, 200, { ok: true, estado: await resumenCuenta(actual), ...(wooSecreto ? { woo_secreto: wooSecreto } : {}) });
 });
+// Oficina pide la clave para el botón del Desk del panel de correo de la empresa (se genera una nueva cada vez).
+ruta('POST', '/api/interno/desk-correo-clave', async (req, res) => {
+  const f = await leerCuerpo(req);
+  const c = await cuentaInterna(req, res, f.usuario); if (!c) return;
+  if (!c.desk) return json(res, 400, { error: 'Primero enciende Zentralia Desk para esta empresa.' });
+  const clave = crypto.randomBytes(32).toString('base64url');
+  await pool.query('UPDATE cuentas SET desk_correo_clave = $2 WHERE id = $1', [c.id, cifrar(clave)]);
+  json(res, 200, { ok: true, clave });
+});
 // Oficina pide un enlace de entrada al Desk de una cuenta (Kaizen, o una persona del panel de correo de esa empresa).
 ruta('POST', '/api/interno/desk-entrar', async (req, res) => {
   const f = await leerCuerpo(req);
@@ -1125,6 +1134,25 @@ const servidor = http.createServer(async (req, res) => {
         r.setHeader('Set-Cookie', [...(previa ? [].concat(previa) : []), `pc_sesion=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${DURACION_SESION_MS / 1000}${SEGURO ? '; Secure' : ''}`]);
       });
       if (!u) { res.writeHead(410, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end('<!doctype html><meta charset="utf-8"><body style="font-family:sans-serif;padding:40px">Este enlace ya se usó o venció (dura 2 minutos). Vuelve a pulsar el botón para entrar. <a href="/">Ir a Zentralia Desk</a></body>'); }
+      res.writeHead(302, { Location: '/desk' }); return res.end();
+    }
+    // Botón «🖥️ Zentralia Desk» del panel de correo: enlace firmado (HMAC) por ese panel, vale 2 minutos y una sola vez.
+    if (req.method === 'GET' && url.pathname === '/desk/correo') {
+      const q = url.searchParams, c = await cuentaPorUsuario(texto(q.get('c'), 60).toLowerCase());
+      const clave = c && descifrar(c.desk_correo_clave || '');
+      const datos = ['c', 'u', 'n', 'g', 't'].map(k => q.get(k) || '').join('|');
+      const esperada = clave ? crypto.createHmac('sha256', clave).update(datos).digest('hex') : '';
+      const firma = String(q.get('f') || '');
+      const vigente = Math.abs(Date.now() - Number(q.get('t'))) < 2 * 60 * 1000;
+      const malo = msg => { res.writeHead(403, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end(`<!doctype html><meta charset="utf-8"><body style="font-family:sans-serif;padding:40px">${msg} <a href="/">Ir a Zentralia Desk</a></body>`); };
+      if (!esperada || firma.length !== esperada.length || !crypto.timingSafeEqual(Buffer.from(firma), Buffer.from(esperada)) || !vigente) return malo('Este enlace no es válido o venció (dura 2 minutos). Vuelve a pulsar el botón en tu panel de correo.');
+      await pool.query('DELETE FROM desk_firmas_usadas WHERE expira < now()');
+      const usada = await pool.query("INSERT INTO desk_firmas_usadas (firma_hash, expira) VALUES ($1, now() + interval '5 minutes') ON CONFLICT DO NOTHING", [crypto.createHash('sha256').update(firma).digest('hex')]);
+      if (!usada.rowCount) return malo('Este enlace ya se usó. Vuelve a pulsar el botón en tu panel de correo.');
+      try {
+        const token = await desk.crearEntrada(c, { tipo: 'correo', usuario: q.get('u'), nombre: q.get('n'), gerente: q.get('g') === '1' });
+        if (!await desk.usarEntrada(token, res)) return malo('No se pudo entrar.');
+      } catch (e) { return malo(e.message); }
       res.writeHead(302, { Location: '/desk' }); return res.end();
     }
     if (req.method === 'GET' && (url.pathname === '/desk' || url.pathname === '/desk.html')) {

@@ -1590,6 +1590,14 @@ async function cuentaImapGuardada() {
     return c && c.buzon && c.imap ? { proveedor: 'imap', buzon: c.buzon, imap: c.imap } : null;
   } catch (e) { return null; }
 }
+// Botón «🖥️ Zentralia Desk»: lo conecta Oficina guardando aquí la dirección del Desk, la cuenta y la clave para firmar el enlace.
+async function vinculoDesk() {
+  try {
+    const r = await client.query("SELECT valor FROM zentralia_ajustes WHERE clave = 'desk_vinculo'");
+    const v = r.rows[0] && JSON.parse(r.rows[0].valor || 'null');
+    return v && v.url && v.cuenta && v.clave ? v : null;
+  } catch (e) { return null; }
+}
 // Clave de OpenRouter que mandó Oficina (tabla zentralia_ajustes). Si no hay, se usa config.js.
 async function claveIAGuardada() {
   try { const r = await client.query("SELECT valor FROM zentralia_ajustes WHERE clave = 'ia_clave'"); return r.rows[0] ? r.rows[0].valor : ''; } catch (e) { return ''; }
@@ -2072,7 +2080,7 @@ http.createServer(async (req, res) => {
         operaciones: await operaciones.estadoPublico(u).catch(() => null),
         crm: await crm.estadoPublico(u).catch(() => null),
         // Botón «🖥️ Zentralia Desk» (reemplaza al CRM cuando la empresa tiene el Desk encendido).
-        desk: central.activo && (['Gerente', 'Programador'].includes(u.grupo) || ((await crm.estadoPublico(u).catch(() => null)) || {}).puedeVer) ? Boolean(await central.deskDelCorreo().catch(() => null)) : false,
+        desk: (['Gerente', 'Programador'].includes(u.grupo) || ((await crm.estadoPublico(u).catch(() => null)) || {}).puedeVer) ? Boolean(await vinculoDesk()) : false,
         dos_pasos: necesitaDosPasos(u) ? (u.email ? 'activa' : 'sin_correo') : 'no'
       });
     }
@@ -2084,15 +2092,16 @@ http.createServer(async (req, res) => {
     }
 
     if (req.method === 'POST' && url === '/api/desk-entrar') {
-      if (!central.activo) return json(res, 404, { error: 'Zentralia Desk no está disponible aquí.' });
       if (u.debe_cambiar) return json(res, 403, { error: 'Debes cambiar tu contraseña antes de continuar.', debe_cambiar: true });
       const puedeCrm = ((await crm.estadoPublico(u).catch(() => null)) || {}).puedeVer;
       if (!['Gerente', 'Programador'].includes(u.grupo) && !puedeCrm) return json(res, 403, { error: 'No tienes acceso a Zentralia Desk. Pídeselo a tu gerente.' });
-      try {
-        const destino = await central.deskEntrarCorreo(u);
-        await registrar(u, 'desk_entrar', 'desk', u.usuario, '', '', 'Entró a Zentralia Desk desde el panel de correo');
-        return json(res, 200, { ok: true, url: destino });
-      } catch (e) { return json(res, e.codigo || 500, { error: e.message }); }
+      const v = await vinculoDesk();
+      if (!v) return json(res, 404, { error: 'Zentralia Desk no está conectado a este panel. Kaizen lo conecta desde Oficina.' });
+      // Enlace firmado con la clave que puso Oficina: vale 2 minutos y una sola vez (el Desk lo comprueba).
+      const datos = { c: v.cuenta, u: u.usuario, n: String(u.nombre || u.usuario).slice(0, 80), g: ['Gerente', 'Programador'].includes(u.grupo) ? '1' : '0', t: String(Date.now()) };
+      const f = crypto.createHmac('sha256', v.clave).update(['c', 'u', 'n', 'g', 't'].map(k => datos[k]).join('|')).digest('hex');
+      await registrar(u, 'desk_entrar', 'desk', u.usuario, '', '', 'Entró a Zentralia Desk desde el panel de correo');
+      return json(res, 200, { ok: true, url: String(v.url).replace(/\/+$/, '') + '/desk/correo?' + new URLSearchParams({ ...datos, f }).toString() });
     }
     if (u.debe_cambiar && url !== '/api/cambiar-clave-propia') {
       return json(res, 403, { error: 'Debes cambiar tu contraseña antes de continuar.', debe_cambiar: true });

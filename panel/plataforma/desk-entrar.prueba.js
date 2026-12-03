@@ -37,30 +37,38 @@ function sesion(base) {
   ok('la pantalla de entrenamiento se puede mostrar dentro del Desk', ent.code === 200 && ent.texto.includes("solo === 'entreno'"), ent.code);
   r = await D('GET', '/api/desk/ia/respaldo');
   ok('Descargar todo: instrucciones, memoria, chats y documentos', r.code === 200 && 'ajustes' in r.d && Array.isArray(r.d.memoria) && Array.isArray(r.d.chats_de_prueba) && Array.isArray(r.d.archivos), Object.keys(r.d));
-  // Un trabajador común no descarga el entrenamiento
-  const otro = (await pc.query("SELECT u.usuario FROM desk_usuarios u JOIN cuentas c ON c.id = u.cuenta_id WHERE c.usuario = 'kaizen' AND NOT u.es_dueno AND NOT u.oculto AND u.clave_hash IS NOT NULL LIMIT 1")).rows[0];
-  if (otro) {
-    // 2) Panel de correo → botón «Zentralia Desk»
-  }
-  // 2) Panel de correo de la empresa del central → botón «🖥️ Zentralia Desk»
+  // 2) Panel de correo de la empresa (sirve también para los externos, como Somos Viajes) → botón «🖥️ Zentralia Desk»
   const base = (await of.query('SELECT current_database() AS b')).rows[0].b;
-  const antes = (await of.query("SELECT base_datos FROM empresas WHERE slug = 'kaizen'")).rows[0].base_datos;
-  await of.query("UPDATE empresas SET base_datos = $1 WHERE slug = 'kaizen'", [base]);
-  await new Promise(x => setTimeout(x, 61000)); // la Oficina guarda 1 minuto si la empresa tiene Desk
+  const antes = (await of.query("SELECT base_datos, sin_panel FROM empresas WHERE slug = 'kaizen'")).rows[0];
+  await of.query("UPDATE empresas SET base_datos = $1, sin_panel = FALSE WHERE slug = 'kaizen'", [base]);
+  await of.query("DELETE FROM zentralia_ajustes WHERE clave = 'desk_vinculo'").catch(() => {});
+  r = await O1('GET', '/api/sesion');
+  ok('sin conectar: el panel de correo muestra el CRM, no el Desk', r.d.desk === false, r.d.desk);
+  r = await O1('POST', '/api/central/panel-cliente/desk-correo', { slug: 'kaizen' });
+  ok('Oficina pone el botón del Desk en su panel de correo', r.code === 200 && r.d.empresa, r.d);
+  const vinc = JSON.parse((await of.query("SELECT valor FROM zentralia_ajustes WHERE clave = 'desk_vinculo'")).rows[0].valor);
+  ok('el panel guarda dirección, cuenta y clave', /^https:\/\/desk\./.test(vinc.url) && vinc.cuenta === 'kaizen' && vinc.clave.length > 30, { url: vinc.url, cuenta: vinc.cuenta });
   r = await O1('GET', '/api/sesion');
   ok('el panel de correo ve el botón del Desk', r.d.desk === true, r.d.desk);
   r = await O1('POST', '/api/desk-entrar', {});
-  ok('el botón da el enlace', r.code === 200 && /\/desk\/entrar\?t=/.test(r.d.url), r.d);
+  ok('el botón da el enlace firmado', r.code === 200 && /\/desk\/correo\?/.test(r.d.url), r.d);
+  const enlace = r.d.url.replace(/^https:\/\/[^/]+/, '');
+  const malo = enlace.replace(/u=[^&]+/, 'u=otro');
+  r = await sesion(P)('GET', malo);
+  ok('un enlace alterado se rechaza', r.code === 403, r.code);
   const D2 = sesion(P);
-  r = await D2('GET', r.d.url.replace(/^https:\/\/[^/]+/, ''));
-  ok('entra con su usuario del correo (sin el panel de siempre)', r.code === 302 && r.cookies.zd_sesion && !r.cookies.pc_sesion, Object.keys(r.cookies));
+  r = await D2('GET', enlace);
+  ok('entra con su usuario del correo', r.code === 302 && r.location === '/desk' && r.cookies.zd_sesion && !r.cookies.pc_sesion, { code: r.code, c: Object.keys(r.cookies) });
+  r = await sesion(P)('GET', enlace);
+  ok('el mismo enlace no sirve dos veces', r.code === 403, r.code);
   r = await D2('GET', '/api/desk/yo');
   ok('es una persona del Desk de esa empresa (gerente si es Programador o Gerente)', r.code === 200 && r.d.yo.rol === 'gerente' && r.d.empresa.usuario === 'kaizen', r.d.yo);
   r = await D2('GET', '/api/desk/ia/respaldo');
   ok('solo el dueño o Kaizen descargan el entrenamiento', r.code === 403, r.code);
   const u2 = (await pc.query("SELECT usuario, origen FROM desk_usuarios WHERE usuario = 'kaizen.prog'")).rows[0];
   ok('su usuario queda en Equipo (el gerente le cambia las partes)', u2 && u2.origen === 'correo', u2);
-  await of.query("UPDATE empresas SET base_datos = $1 WHERE slug = 'kaizen'", [antes]);
+  await of.query("DELETE FROM zentralia_ajustes WHERE clave = 'desk_vinculo'");
+  await of.query("UPDATE empresas SET base_datos = $1, sin_panel = $2 WHERE slug = 'kaizen'", [antes.base_datos, antes.sin_panel]);
   await of.end(); await pc.end();
   console.log(pasos.join('\n'));
   console.log(pasos.every(p => p.startsWith('OK')) ? 'TODO OK ' + pasos.length : 'HAY FALLAS');

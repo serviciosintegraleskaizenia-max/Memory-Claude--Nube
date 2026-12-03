@@ -47,5 +47,6 @@ Se enciende en **su misma cuenta**: no se migra ni se borra nada. Pasos, uno por
    ruta vacía, URL del servicio **`http://localhost:3110`**. (Las rutas de cada empresa, como `pexsolutions.kaizenia.app`, se pueden dejar.)
 2. Cada empresa entra en `https://desk.kaizenia.app` con su usuario; ve solo lo suyo.
 3. Tú (Programador): Oficina → la empresa → Panel del cliente → **🖥️ Entrar a su Desk (como Kaizen)**. No hace falta contraseña.
-4. Somos Viajes: en su panel de correo el botón «👥 CRM» ahora es **«🖥️ Zentralia Desk»** (aparece cuando su Desk está encendido).
+4. Somos Viajes (y cualquier empresa con panel de correo): Oficina → la empresa → Panel del cliente → **«🔗 Botón del Desk en su panel de correo»**
+   (o «Guardar cambios del Desk»). En su panel el botón «👥 CRM» pasa a ser **«🖥️ Zentralia Desk»** (recargar la página).
 5. PEX: Desk → IA del negocio → **🧠 Entrenamiento** (la pantalla de siempre) y **⬇️ Descargar todo**.

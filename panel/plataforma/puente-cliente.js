@@ -54,6 +54,7 @@ function crearPuente(config = {}) {
     cuentas: () => pedir('GET', '/api/interno/cuentas'),
     estado: usuario => pedir('GET', '/api/interno/estado' + q(usuario)),
     deskEntrar: (usuario, como) => pedir('POST', '/api/interno/desk-entrar', { usuario, como }),
+    deskCorreoClave: usuario => pedir('POST', '/api/interno/desk-correo-clave', { usuario }),
     crearCuenta: (usuario, claveCliente, nombre) => pedir('POST', '/api/interno/cuenta', { usuario, clave: claveCliente, nombre }),
     configurar: datos => pedir('POST', '/api/interno/configurar', datos),
     deskModelos: () => pedir('GET', '/api/interno/desk-modelos'),

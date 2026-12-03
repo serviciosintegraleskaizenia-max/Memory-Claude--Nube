@@ -354,3 +354,8 @@ CREATE TABLE IF NOT EXISTS desk_entradas (
   expira TIMESTAMPTZ NOT NULL
 );
 ALTER TABLE desk_usuarios ADD COLUMN IF NOT EXISTS origen TEXT NOT NULL DEFAULT '';
+
+-- Botón «Zentralia Desk» en el panel de correo de la empresa (3 dic): el panel firma el enlace con esta clave (cifrada aquí;
+-- Oficina se la pasa al panel de correo). Cada firma sirve una sola vez.
+ALTER TABLE cuentas ADD COLUMN IF NOT EXISTS desk_correo_clave TEXT NOT NULL DEFAULT '';
+CREATE TABLE IF NOT EXISTS desk_firmas_usadas (firma_hash TEXT PRIMARY KEY, expira TIMESTAMPTZ NOT NULL);
