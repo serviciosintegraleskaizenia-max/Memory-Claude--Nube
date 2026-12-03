@@ -40,3 +40,17 @@ Maqueta: `maquetas/oficina-v2.html` (14 pantallas, datos y precios de ejemplo). 
 - **Precios:** **catálogo con precio base** (mensual e instalación) por programa, **editable por empresa** (descuentos).
 - **Apps:** se **queda en el menú** (no va a Herramientas).
 - Falta: que apruebe las fotos para empezar a programar (o diga ajustes).
+
+## Pedidos nuevos del dueño (3 dic, después de aprobar las fotos con «sí»)
+- **Redes sociales: no se toca** (Meta se conecta directo a Oficina; se está probando).
+- **Base del asistente** (documentos subidos, entrenamiento del chatbot, aprobaciones de lo que el equipo enseñó por el chat) y la
+  **configuración del correo de lectura (Yahoo…)**: sacarlas de la Oficina y llevarlas al **panel de cada empresa → Herramientas,
+  solo para el usuario Programador** («cuando yo ponga empresa tenga acceso a Somos Viajes y vea la aprobación»). Que no afecte al
+  chatbot ya entrenado. Propuesta de Claude: mudar la PANTALLA, no los datos (el chatbot sigue leyendo de donde lee hoy), con una
+  conexión segura panel↔Oficina limitada a su empresa; en Oficina solo queda el aviso «por aprobar» en Inicio. **Falta su «sí».**
+- **PEX Solution:** solo usó su panel para alimentar la IA. Quiere respaldar ese entrenamiento, pasarlo a **Zentralia Desk** en su
+  dominio (él dijo «petsolution.kaizen.app»; en la memoria figura pex-solution.kaizenia.app: **confirmar**) y borrar el panel viejo.
+  Propuesta: como el Desk vive en la misma cuenta, NO migrar ni borrar la base: respaldo + encender el Desk + que la IA del Desk use su
+  entrenamiento + esconder el panel viejo. Modelo propuesto: crear «Construcción y obras».
+- **PEX pasó un «prompt maestro»** para su empresa: que la IA lo use siempre, con **más memoria y retención**, que trabaje mejor con
+  prompts y documentos, que **lea todos los documentos completos** y sea más inteligente. Falta que el dueño mande el texto del prompt.
