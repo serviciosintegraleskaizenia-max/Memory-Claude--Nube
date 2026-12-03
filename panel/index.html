@@ -5756,6 +5756,7 @@ function pintarPanelCliente(d) {
     </div>
     <div style="font-size:13px;color:#64748b;margin:2px 0 8px">Usuario: <strong>${esc(d.usuario)}</strong> · Último ingreso: ${esc(e.visto ? pcHora(e.visto) : 'nunca')}${e.motivo ? ' · Motivo: ' + esc(e.motivo) : ''}</div>
     ${pintarDesk(d)}
+    ${pintarWoo(d)}
     <div class="titulo-seccion">🧠 Prompt maestro de la empresa</div>
     <p class="etiqueta-sec">Las instrucciones que manda el dueño de la empresa. La IA las usa <b>siempre primero</b>, por encima de todo: en su chat de prueba, en las respuestas y en Zentralia Desk. No se borran al cambiar los documentos.</p>
     <textarea id="pcMaestro" rows="8" maxlength="60000" style="width:100%" placeholder="Pega aquí el prompt maestro que te mandó la empresa">${esc(d.estado.prompt_maestro || '')}</textarea>
@@ -5811,6 +5812,24 @@ function pintarPanelCliente(d) {
     <div class="pie-acciones"><button class="btn-sec" data-accion="pc-cuenta">Cambiar contraseña</button></div>`;
 }
 // Zentralia Desk (2 dic): el panel de la empresa por trabajador, sobre el mismo panel del cliente.
+// Tienda WooCommerce → Zentralia Desk (pedidos, clientes, productos y stock llegan solos por webhook).
+let WOO_SECRETO = null;
+function pintarWoo(d) {
+  const w = d.estado.woo; if (!w || !d.estado.desk || !d.estado.desk.activo) return '';
+  const url = `https://${d.dominio}${w.ruta}`;
+  const fila = (n, v) => `<div style="display:flex;gap:8px;align-items:center;margin:4px 0"><b style="min-width:150px">${n}</b><code style="flex:1;overflow-wrap:anywhere;background:var(--fondo,#f1f5f9);padding:4px 8px;border-radius:6px">${esc(v)}</code><button class="btn-sec" type="button" onclick="navigator.clipboard.writeText(${esc(JSON.stringify(v))}).then(()=>mostrarAviso('Copiado.', true))">Copiar</button></div>`;
+  return `<div class="titulo-seccion">🛒 Tienda WooCommerce → Zentralia Desk</div>
+    <p class="etiqueta-sec">Los pedidos de su tienda entran solos al Desk: el cliente (se busca por correo o teléfono), la venta «WEB-n.º» con su estado (pagado, completado, cancelado…) y los productos con su precio y stock. Sin plugins de pago: usa los webhooks que trae WooCommerce.</p>
+    <div class="form-fila"><label>Dirección de la tienda<input id="pcWooTienda" value="${esc(w.tienda || '')}" placeholder="https://tienda-del-cliente.com"></label></div>
+    <p class="etiqueta-sec">${w.activo ? `<span class="chip chip-verde">Encendida</span> · ${w.recibidos} aviso(s) recibidos${w.ultimo ? ' · último ' + esc(String(w.ultimo).slice(0, 16).replace('T', ' ')) + ' (' + esc(w.ultimo_tema) + ')' : ' · todavía no llegó ninguno'} · ${w.ventas} pedido(s) y ${w.productos} producto(s) en el Desk` : 'Apagada.'}</p>
+    ${w.error ? `<p class="etiqueta-sec" style="color:#dc2626">⚠️ ${esc(w.error)}</p>` : ''}
+    ${w.activo ? `<div class="titulo-seccion" style="font-size:13px">Pegar en WooCommerce → Ajustes → Avanzado → Webhooks → Añadir webhook (uno por cada tema)</div>
+      ${fila('URL de entrega', url)}
+      ${WOO_SECRETO ? fila('Secreto', WOO_SECRETO) + '<p class="etiqueta-sec" style="color:#b45309">Copia el secreto ahora: no se vuelve a mostrar. Si lo pierdes, genera uno nuevo y cámbialo en los 5 webhooks.</p>' : '<p class="etiqueta-sec">Secreto: guardado (no se vuelve a mostrar). Si lo perdiste, usa «Generar clave nueva».</p>'}
+      <p class="etiqueta-sec">Temas (un webhook por cada uno, todos con la misma URL y el mismo secreto, versión de API v3, estado «Activo»): «Pedido creado», «Pedido actualizado», «Producto creado», «Producto actualizado» y «Producto eliminado».<br>
+      Para traer los productos que ya existen: en WordPress → Productos → marcar todos → Acciones en lote «Editar» → «Actualizar» (cada producto avisa al Desk).</p>` : ''}
+    <div class="pie-acciones">${w.activo ? '<button class="btn" data-accion="pc-woo" data-woo="guardar">Guardar dirección</button><button class="btn-sec" data-accion="pc-woo" data-woo="clave">Generar clave nueva</button><button class="btn-sec" data-accion="pc-woo" data-woo="apagar" style="color:#dc2626">Apagar</button>' : '<button class="btn" data-accion="pc-woo" data-woo="encender">Encender y generar la clave</button>'}</div>`;
+}
 function pintarDesk(d) {
   const k = d.estado.desk;
   if (!k) return '';
@@ -5902,6 +5921,13 @@ async function accionPanelCliente(a, b) {
   else if (a === 'pc-modelo-guardar') { const m = leerModeloForm(); r = await api('/api/central/panel-cliente/desk-modelo-guardar', { modelo: m }); if (r.ok) { mostrarAviso('Modelo guardado.', true); return abrirModelos(r.data.clave); } }
   else if (a === 'pc-modelo-borrar') { if (!confirm('¿Borrar este modelo? Si es de fábrica, vuelve a su versión original.')) return; r = await api('/api/central/panel-cliente/desk-modelo-borrar', { clave: v('pcModSel') }); if (r.ok) { mostrarAviso('Modelo borrado.', true); return abrirModelos(''); } }
   else if (a === 'pc-catalogo-base') { r = await api('/api/central/panel-cliente/desk-catalogo-base', { slug }); if (r.ok) return mostrarAviso(r.data.nuevos ? `Listo: se agregaron ${r.data.nuevos} categorías o productos base.` : 'Ya tenía todo el catálogo base de su modelo.', true); }
+  else if (a === 'pc-woo') {
+    const modo = b.dataset.woo;
+    if (modo === 'apagar' && !confirm('¿Apagar la tienda? Los pedidos dejarán de llegar al Desk (lo que ya llegó se queda).')) return;
+    if (modo === 'clave' && !confirm('¿Generar una clave nueva? Tendrás que cambiarla en los 5 webhooks de WooCommerce.')) return;
+    r = await api('/api/central/panel-cliente/woocommerce', { slug, activo: modo !== 'apagar', tienda: v('pcWooTienda'), nuevo_secreto: modo === 'clave' });
+    if (r.ok) WOO_SECRETO = r.data.secreto || (modo === 'apagar' ? null : WOO_SECRETO);
+  }
   else if (a === 'pc-maestro') r = await api('/api/central/panel-cliente/prompt-maestro', { slug, texto: v('pcMaestro') });
   else if (a === 'pc-desk-mant') r = await api('/api/central/panel-cliente/desk-mantenimiento', { slug, mant_usuario: v('pcMantUsuario'), clave: v('pcMantClave') });
   else return;
@@ -5910,7 +5936,7 @@ async function accionPanelCliente(a, b) {
     'pc-enviar': 'Enviado a su panel.' + (r.data.ia_con_clave ? '' : ' Ojo: no hay clave de OpenRouter, la IA no responde todavía.'),
     'pc-servicio': 'Estado del servicio actualizado.', 'pc-pl-aprobar': 'Plantilla aprobada. El cliente recibe el aviso.', 'pc-pl-rechazar': 'Plantilla rechazada. El cliente ve el motivo.',
     'pc-recibo': 'Recibo enviado. El cliente ve la franja de pago y el aviso.', 'pc-pagado': 'Recibo marcado como pagado.', 'pc-anuncio': 'Anuncio enviado.',
-    'pc-desk': 'Zentralia Desk actualizado.', 'pc-maestro': 'Prompt maestro guardado: la IA ya lo usa.', 'pc-desk-mant': 'Usuario de mantenimiento listo.' };
+    'pc-desk': 'Zentralia Desk actualizado.', 'pc-maestro': 'Prompt maestro guardado: la IA ya lo usa.', 'pc-woo': 'Tienda WooCommerce actualizada.', 'pc-desk-mant': 'Usuario de mantenimiento listo.' };
   if (mensajes[a]) mostrarAviso(mensajes[a], true);
   if (a === 'pc-chat') { document.getElementById('pcChatTexto').value = ''; return cargarChatPanelCliente(); }
   await cargarPanelCliente();

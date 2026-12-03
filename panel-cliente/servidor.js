@@ -846,7 +846,8 @@ async function resumenCuenta(c) {
     mensajes_sin_leer: await n("SELECT count(*)::int AS n FROM mensajes_kaizen WHERE cuenta_id = $1 AND de = 'cliente' AND leido = FALSE"),
     recibos_por_pagar: await n("SELECT count(*)::int AS n FROM recibos WHERE cuenta_id = $1 AND estado <> 'Pagado'"),
     desk: await desk.estadoInterno(c),
-    prompt_maestro: (await ajustesDe(c.id)).prompt_maestro || ''
+    prompt_maestro: (await ajustesDe(c.id)).prompt_maestro || '',
+    woo: await woo.estado(c)
   };
 }
 
@@ -917,8 +918,10 @@ ruta('POST', '/api/interno/configurar', async (req, res) => {
     }
   }
   if (f.desk && typeof f.desk === 'object') await desk.configurar(c, f.desk);
+  // Tienda WooCommerce → Desk: la clave secreta nueva se devuelve una sola vez (para pegarla en el webhook).
+  const wooSecreto = f.woocommerce && typeof f.woocommerce === 'object' ? await woo.configurar(c, f.woocommerce) : '';
   const actual = await cuentaPorUsuario(c.usuario);
-  json(res, 200, { ok: true, estado: await resumenCuenta(actual) });
+  json(res, 200, { ok: true, estado: await resumenCuenta(actual), ...(wooSecreto ? { woo_secreto: wooSecreto } : {}) });
 });
 ruta('GET', '/api/interno/plantillas', async (req, res, _p, url) => {
   const c = await cuentaInterna(req, res, url.searchParams.get('usuario')); if (!c) return;
@@ -1052,6 +1055,7 @@ ruta('POST', '/api/interno/avisos/leidos', async (req, res) => {
 });
 
 // ---------- Zentralia Desk ----------
+const woo = require('./woocommerce')({ ruta, pool, json, texto, cifrar, descifrar });
 const desk = require('./desk')({ ruta, pool, json, leerCuerpo, texto, cookies, hashClave, claveCorrecta, cifrar, descifrar, SEGURO, llamarIA, ajustesDe, OPENROUTER, leerArchivo, contextoAprendido, bloqueMaestro });
 ruta('GET', '/api/interno/desk-modelos', async (req, res) => {
   if (!internoOk(req, res)) return;

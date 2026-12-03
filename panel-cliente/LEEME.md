@@ -54,3 +54,7 @@ con su usuario de siempre y va a `/desk`; el panel de antes sigue en `/?clasico=
 - Paquete 2 (3 dic): modelos de negocio de Oficina (`/api/interno/desk-modelos`), documentos de la IA por parte (`/api/desk/ia/docs`),
   avisos de la mañana (`desk_avisos`, revisión cada 5 min; `PANEL_CLIENTE_ZONA` o `empresa.zona` para la hora), encuestas públicas
   en `/encuesta/<usuario>`. Pruebas: `desk2.prueba.js` y `desk2-pantalla.prueba.js` (después de las del paquete 1).
+
+
+**Tienda WooCommerce (3 dic):** `woocommerce.js` recibe los webhooks de WooCommerce en `/api/woocommerce/<usuario>` (firma HMAC-SHA256 con la clave
+que genera Oficina, guardada cifrada en `desk_woo`). Pedidos → clientes + ventas «WEB-n.º»; productos → catálogo con precio y stock. Prueba: `woocommerce.prueba.js`.

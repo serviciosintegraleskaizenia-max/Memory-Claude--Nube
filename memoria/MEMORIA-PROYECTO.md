@@ -440,3 +440,11 @@ Cuando termine todo lo de Meta y WhatsApp, recordarle al dueño: **chat de las p
   IA por empresa; catálogo con precio base editable; Apps queda en el menú; **Redes sociales no se toca**.
 - Programado y probado todo (detalle en `memoria/PLAN-OFICINA-V2.md` → «Hecho (3 dic, noche)»).
 - Pendiente del dueño: poner los precios del catálogo; pegar el prompt maestro de PEX; seguir los pasos de PEX en `memoria/INSTALAR-PANEL.md`.
+
+## 3 dic (noche) · Tienda WooCommerce → Zentralia Desk
+- Pedido del dueño: conectar la tienda WooCommerce de un cliente a Zentralia (cliente: **The Organic Caribbean**, según el enlace de Instagram que mandó; confirmar el nombre y su subdominio).
+- Respuestas: destino **Zentralia Desk**; traer **pedido nuevo, cambios de estado y productos/stock**; la tienda ya existe y hay acceso de administrador.
+- Hecho: `panel-cliente/woocommerce.js` (webhooks nativos de WooCommerce, firmados con clave secreta; sin plugins de pago). Pedido → cliente (por correo o teléfono) + venta «WEB-n.º» con el estado de la tienda (cancelado/devuelto/fallido no suman ni quedan por cobrar). Producto → catálogo con precio y stock de la tienda (el costo del Desk se respeta). Tabla `desk_woo`.
+- Oficina → ficha → Panel del cliente → «🛒 Tienda WooCommerce» (con el Desk encendido): Encender y generar la clave → copiar URL y secreto → crear 5 webhooks en WooCommerce. Pasos en `memoria/INSTALAR-PANEL.md`.
+- Arreglos en el Desk: la numeración de ventas «V-» ya no se mueve con los pedidos «WEB-»; la lista de ventas muestra el estado de la tienda (🛒) y no ofrece «+ Abono» en pedidos de la tienda.
+- Prueba `panel-cliente/woocommerce.prueba.js` 18/18 (firma falsa, clave vieja, apagada, sin duplicados, devuelto, borrado).

@@ -1352,6 +1352,13 @@ module.exports = function crearCentral({ client, config, registrar, CARPETA }) {
       await registrar(u, 'panel_cliente_desk', 'automatizacion', c.slug, '', desk.activo ? 'encendido · ' + desk.modelo : 'apagado', desk.chatwoot ? 'con Bandeja' : '');
       return json(res, 200, { ok: true, estado: r.estado });
     }
+    // Tienda WooCommerce → Zentralia Desk: encender/apagar, dirección de la tienda y clave secreta del webhook (se muestra una vez).
+    if (accion === 'woocommerce') {
+      const w = { activo: f.activo === true, tienda: String(f.tienda || ''), nuevo_secreto: f.nuevo_secreto === true };
+      const r = await puente.configurar({ usuario: c.slug, woocommerce: w });
+      await registrar(u, 'panel_cliente_woocommerce', 'automatizacion', c.slug, '', w.activo ? 'encendida' : 'apagada', w.nuevo_secreto ? 'clave nueva' : '');
+      return json(res, 200, { ok: true, estado: r.estado, secreto: r.woo_secreto || '', url: `https://${dominioDe(c.slug)}/api/woocommerce/${c.slug}` });
+    }
     // Prompt maestro de la empresa: la IA lo usa siempre primero (chat, Desk y respuestas). Lo manda el dueño de la empresa a Kaizen.
     if (accion === 'prompt-maestro') {
       const t = String(f.texto || '').slice(0, 60000);

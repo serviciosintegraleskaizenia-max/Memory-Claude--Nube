@@ -33,3 +33,11 @@ Se enciende en **su misma cuenta**: no se migra ni se borra nada. Pasos, uno por
 4. Cloudflare → túnel → ruta **pexsolutions.kaizenia.app** hacia `http://127.0.0.1:3110` (si no está).
 5. PEX entra con su usuario y clave de siempre: abre Zentralia Desk. Su panel viejo sigue en `/?clasico` (escondido, no borrado).
 
+
+## Tienda WooCommerce de un cliente → Zentralia Desk (paquete del 3 dic, noche)
+1. El cliente debe tener **Zentralia Desk encendido** y su subdominio en Cloudflare hacia `http://127.0.0.1:3110`.
+2. Oficina → Empresas y programas → el cliente → Panel del cliente → **🛒 Tienda WooCommerce** → escribir la dirección de la tienda → **Encender y generar la clave**.
+3. Copiar la **URL de entrega** y el **Secreto** (el secreto se ve una sola vez).
+4. En WordPress del cliente → WooCommerce → Ajustes → Avanzado → Webhooks → **Añadir webhook**, uno por tema: «Pedido creado», «Pedido actualizado», «Producto creado», «Producto actualizado», «Producto eliminado». En cada uno: estado Activo, la misma URL, el mismo secreto, API v3.
+5. Para traer los productos que ya existen: Productos → marcar todos → Acciones en lote «Editar» → «Actualizar».
+6. Revisar en el recuadro de Oficina que suben los «avisos recibidos» y que no hay mensaje rojo.
