@@ -224,7 +224,11 @@ ruta('GET', '/api/prompt', async (req, res) => {
 ruta('POST', '/api/prompt', async (req, res) => {
   const c = await cuentaDe(req, res); if (!c) return;
   const f = await leerCuerpo(req);
-  const prompt = texto(f.prompt, 12000), bienvenida = texto(f.bienvenida, 500);
+  // Sin recortes escondidos (3 dic): el prompt del cliente puede ser largo (PEX ~48 mil caracteres). Si pasa el límite, se avisa.
+  const MAX_PROMPT = 200000, MAX_BIENVENIDA = 2000;
+  if (String(f.prompt || '').trim().length > MAX_PROMPT) return json(res, 400, { error: `Las instrucciones tienen más de ${MAX_PROMPT.toLocaleString('es')} caracteres. Pasa lo más largo (listas de precios, fichas técnicas) a «Archivos de entrenamiento».` });
+  if (String(f.bienvenida || '').trim().length > MAX_BIENVENIDA) return json(res, 400, { error: `El mensaje de bienvenida tiene más de ${MAX_BIENVENIDA.toLocaleString('es')} caracteres.` });
+  const prompt = texto(f.prompt, MAX_PROMPT), bienvenida = texto(f.bienvenida, MAX_BIENVENIDA);
   const a = await ajustesDe(c.id);
   if (!prompt && !a.prompt_base) return json(res, 400, { error: 'Escribe las instrucciones.' });
   await pool.query('UPDATE ajustes SET prompt = $2, bienvenida = $3 WHERE cuenta_id = $1', [c.id, prompt, bienvenida]);
@@ -924,7 +928,7 @@ ruta('POST', '/api/interno/configurar', async (req, res) => {
   }
   if (f.ia && typeof f.ia === 'object') {
     await ajustesDe(c.id);
-    if (typeof f.ia.prompt_base === 'string') await pool.query('UPDATE ajustes SET prompt_base = $2 WHERE cuenta_id = $1', [c.id, texto(f.ia.prompt_base, 12000)]);
+    if (typeof f.ia.prompt_base === 'string') await pool.query('UPDATE ajustes SET prompt_base = $2 WHERE cuenta_id = $1', [c.id, texto(f.ia.prompt_base, 60000)]);
     if (typeof f.ia.bienvenida_base === 'string') await pool.query('UPDATE ajustes SET bienvenida_base = $2 WHERE cuenta_id = $1', [c.id, texto(f.ia.bienvenida_base, 500)]);
     if (typeof f.ia.prompt_maestro === 'string') await pool.query('UPDATE ajustes SET prompt_maestro = $2 WHERE cuenta_id = $1', [c.id, texto(f.ia.prompt_maestro, 60000)]);
     if (typeof f.ia.modelo === 'string') await pool.query('UPDATE ajustes SET ia_modelo = $2 WHERE cuenta_id = $1', [c.id, texto(f.ia.modelo, 100)]);

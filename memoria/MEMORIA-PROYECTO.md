@@ -465,3 +465,10 @@ Cuando termine todo lo de Meta y WhatsApp, recordarle al dueño: **chat de las p
 - Pruebas: `panel/plataforma/desk-entrar.prueba.js` 14/14 · woocommerce 18/18 · oficina-v2 24/24 · desk3 4/4 · navegador (clic en 🧠 Asistente,
   pestaña Entrenamiento, Otro país).
 - Pendiente del dueño: la ruta `desk.kaizenia.app` en Cloudflare (la estaba creando); instalar el paquete.
+
+## 3 dic (noche, 3) · El prompt largo no entraba
+- El dueño pegó el prompt de PEX en «Tus ajustes» (Entrenamiento) y no entraba completo: el servidor lo cortaba **a escondidas a 12.000 caracteres**
+  (el documento de PEX tiene ~6.800 palabras ≈ 45 mil caracteres).
+- Arreglo: «Tus ajustes» hasta **200.000** caracteres (si pasa, avisa en vez de cortar), bienvenida hasta 2.000, base de Kaizen hasta 60.000;
+  casilla más alta y contador de caracteres. Prueba `panel-cliente/prompt-largo.prueba.js` 4/4.
+- Ojo: el prompt que se guardó antes quedó cortado; hay que **volver a pegarlo completo** después de instalar.

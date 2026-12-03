@@ -340,8 +340,8 @@
           <h3>Cómo responde tu asistente</h3>
           <label>Base que puso Kaizen (no se borra)</label>
           <div class="base-ia" id="baseIA">Kaizen todavía no cargó la base.</div>
-          <div class="campo"><label for="prompt">Tus ajustes (se suman a la base)</label><textarea id="prompt"></textarea></div>
-          <div class="campo"><label for="bienvenida">Mensaje de bienvenida</label><input id="bienvenida"></div>
+          <div class="campo"><label for="prompt">Tus ajustes (se suman a la base)</label><textarea id="prompt" style="min-height:420px"></textarea><small id="cuentaPrompt" style="color:#64748b">0 caracteres · caben hasta 200.000</small></div>
+          <div class="campo"><label for="bienvenida">Mensaje de bienvenida</label><textarea id="bienvenida" style="min-height:70px" maxlength="2000"></textarea></div>
           <button class="btn primario" id="btnGuardarPrompt">Guardar cambios</button>
           <div class="aviso" id="avisoPrompt">Cada cambio queda en el historial. Puedes volver a una versión anterior.</div>
         </div>
@@ -708,9 +708,12 @@ document.querySelectorAll('#tabsEntreno button').forEach(b => b.addEventListener
 }));
 async function cargarPrompt() {
   const r = await api('GET', '/api/prompt').catch(() => ({ prompt: '', bienvenida: '' }));
-  $('prompt').value = r.prompt || ''; $('bienvenida').value = r.bienvenida || '';
+  $('prompt').value = r.prompt || ''; $('bienvenida').value = r.bienvenida || ''; contarPrompt();
   $('baseIA').textContent = [r.prompt_base, r.bienvenida_base ? 'Bienvenida: ' + r.bienvenida_base : ''].filter(Boolean).join('\n\n') || 'Kaizen todavía no cargó la base.';
 }
+// Contador para ver que el texto entra completo.
+function contarPrompt() { const n = $('prompt').value.length; $('cuentaPrompt').textContent = n.toLocaleString('es') + ' caracteres · caben hasta 200.000'; $('cuentaPrompt').style.color = n > 200000 ? '#dc2626' : '#64748b'; }
+$('prompt').addEventListener('input', contarPrompt);
 $('btnGuardarPrompt').addEventListener('click', async () => {
   try { await api('POST', '/api/prompt', { prompt: $('prompt').value, bienvenida: $('bienvenida').value }); avisar('Cambios guardados'); cargarVersiones(); }
   catch (e) { avisar(e.message); }
