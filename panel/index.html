@@ -504,6 +504,22 @@
   .chat-barra-herr > button { background: var(--hover); border: 1px solid var(--borde); border-radius: 8px; padding: 4px 9px; font-size: 16px; cursor: pointer; }
   .emoji-panel { position: absolute; bottom: 40px; left: 10px; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 10px; padding: 8px; display: none; grid-template-columns: repeat(8, 1fr); gap: 2px; box-shadow: 0 8px 20px rgba(0,0,0,0.2); z-index: 5; }
   .emoji-panel.abierto { display: grid; }
+  /* Nueva empresa por pasos */
+  .ne-pasos { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
+  .ne-paso { display:flex; align-items:center; gap:6px; padding:7px 12px; border-radius:999px; border:1px solid var(--borde); background:var(--tarjeta); color:var(--texto); cursor:pointer; font-size:13px; }
+  .ne-paso span { display:inline-grid; place-items:center; width:20px; height:20px; border-radius:50%; background:var(--borde); font-size:11px; font-weight:700; }
+  .ne-paso.on { background:#2563eb; border-color:#2563eb; color:#fff; } .ne-paso.on span { background:#fff; color:#2563eb; }
+  .ne-paso.hecho span { background:#16a34a; color:#fff; }
+  .ne-progs { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:10px; }
+  .ne-prog { display:flex !important; flex-direction:column; gap:4px; border:2px solid var(--borde); border-radius:12px; padding:12px; cursor:pointer; position:relative; }
+  .ne-prog:has(input:checked) { border-color:#2563eb; background:rgba(37,99,235,.06); }
+  .ne-prog input { position:absolute; top:10px; right:10px; width:18px; height:18px; }
+  .ne-prog .ic { font-size:26px; } .ne-prog small { color:var(--suave, #64748b); white-space:normal; }
+  .ne-prog .ne-precio { color:var(--texto); font-weight:600; } .ne-prog .ne-req { color:#b45309; }
+  .ne-cobro { width:100%; border-collapse:collapse; } .ne-cobro td, .ne-cobro th { padding:6px; border-bottom:1px solid var(--borde); text-align:left; } .ne-cobro input { width:120px; }
+  .ne [hidden] { display:none !important; }
+  .doc-chat { display:flex; align-items:center; gap:8px; padding:8px 10px; margin-bottom:4px; border-radius:8px; background:rgba(0,0,0,.06); color:inherit; text-decoration:none; }
+  .doc-chat b { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .doc-chat span { font-size:12px; color:var(--azul, #2563eb); }
   .emoji-panel button { background: none; border: none; font-size: 20px; cursor: pointer; padding: 2px 4px; }
   .preview-imagen { padding: 6px 10px 0; display: none; align-items: center; gap: 8px; font-size: 12px; color: var(--texto-suave); }
   .preview-imagen.abierto { display: flex; }
@@ -1223,8 +1239,8 @@ body.oscuro .k-card{background:linear-gradient(155deg,#16284a,#0f1c33)}
         </div>
         <div class="chat-enviar wa-pie">
           <button type="button" class="wa-ico" id="btnEmoji" title="Emojis"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M9.153 11.603c.795 0 1.439-.879 1.439-1.962s-.644-1.962-1.439-1.962-1.439.879-1.439 1.962.644 1.962 1.439 1.962zm-3.204 1.362c-.026-.307-.131 5.218 6.063 5.551 6.066-.25 6.066-5.551 6.066-5.551-6.078 1.416-12.129 0-12.129 0zm11.363 1.108s-.669 1.959-5.051 1.959c-3.505 0-5.388-1.164-5.607-1.959 0 0 5.912 1.055 10.658 0zM11.804 1.011C5.609 1.011.978 6.033.978 12.228s4.826 10.761 11.021 10.761S23.02 18.423 23.02 12.228c.001-6.195-5.021-11.217-11.216-11.217zM12 21.354c-5.273 0-9.381-3.886-9.381-9.159s3.942-9.548 9.215-9.548 9.548 4.275 9.548 9.548-4.239 9.159-9.382 9.159zm3.108-9.751c.795 0 1.439-.879 1.439-1.962s-.644-1.962-1.439-1.962-1.439.879-1.439 1.962.644 1.962 1.439 1.962z"/></svg></button>
-          <button type="button" class="wa-ico" id="btnAdjuntar" title="Adjuntar imagen o captura"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M1.816 15.556v.002c0 1.502.584 2.912 1.646 3.972s2.472 1.647 3.974 1.647a5.58 5.58 0 0 0 3.972-1.645l9.547-9.548c.769-.768 1.147-1.767 1.058-2.817-.079-.968-.548-1.927-1.319-2.698-1.594-1.592-4.068-1.711-5.517-.262l-7.916 7.915c-.881.882-.792 2.25.214 3.261.959.958 2.423 1.053 3.263.215l5.511-5.512c.28-.28.267-.722.053-.936l-.244-.244c-.191-.191-.567-.349-.957.04l-5.506 5.506c-.18.18-.635.127-.976-.214-.098-.097-.576-.613-.213-.973l7.915-7.917c.818-.817 2.267-.699 3.23.262.5.501.802 1.1.849 1.685.051.641-.194 1.258-.691 1.755l-9.547 9.547c-.875.876-2.25 1.069-3.203.214z"/></svg></button>
-          <input type="file" id="archivoChat" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none;">
+          <button type="button" class="wa-ico" id="btnAdjuntar" title="Adjuntar imagen, captura o documento"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M1.816 15.556v.002c0 1.502.584 2.912 1.646 3.972s2.472 1.647 3.974 1.647a5.58 5.58 0 0 0 3.972-1.645l9.547-9.548c.769-.768 1.147-1.767 1.058-2.817-.079-.968-.548-1.927-1.319-2.698-1.594-1.592-4.068-1.711-5.517-.262l-7.916 7.915c-.881.882-.792 2.25.214 3.261.959.958 2.423 1.053 3.263.215l5.511-5.512c.28-.28.267-.722.053-.936l-.244-.244c-.191-.191-.567-.349-.957.04l-5.506 5.506c-.18.18-.635.127-.976-.214-.098-.097-.576-.613-.213-.973l7.915-7.917c.818-.817 2.267-.699 3.23.262.5.501.802 1.1.849 1.685.051.641-.194 1.258-.691 1.755l-9.547 9.547c-.875.876-2.25 1.069-3.203.214z"/></svg></button>
+          <input type="file" id="archivoChat" accept="image/png,image/jpeg,image/webp,image/gif,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip" style="display:none;">
           <div class="emoji-panel" id="emojiPanel"></div>
           <input id="chatTexto" maxlength="1000" placeholder="Escribe un mensaje" autocomplete="off">
           <button type="button" class="wa-ico" id="btnVozChat" title="Nota de voz: pulsa para grabar y otra vez para enviar"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M11.999 14.942c2.001 0 3.531-1.53 3.531-3.531V4.35c0-2.001-1.53-3.531-3.531-3.531S8.469 2.349 8.469 4.35v7.061c0 2.001 1.53 3.531 3.53 3.531zm6.238-3.53c0 3.531-2.942 6.002-6.237 6.002s-6.237-2.471-6.237-6.002H3.761c0 4.001 3.178 7.297 7.061 7.862v4.159h2.939v-4.159c3.883-.565 7.061-3.861 7.061-7.862h-1.945z"/></svg></button>
@@ -1571,7 +1587,7 @@ function mostrarApp(s) {
     document.getElementById('pantallaLogin').style.display = 'none';
     document.getElementById('pantallaClave').style.display = 'none';
     document.body.classList.add('incrustado', 'incrustado-' + INCRUSTADO);
-    abrirHerramientas(INCRUSTADO === 'empresas' ? 'empresas' : 'usuarios');
+    abrirHerramientas(INCRUSTADO === 'empresas' ? 'empresas' : (new URLSearchParams(location.search).get('tab') || 'usuarios'));
     return;
   }
   document.getElementById('pantallaLogin').style.display = 'none';
@@ -4132,9 +4148,14 @@ function avatarHtml(usuario, nombre, tam) {
   return `<span class="av av-ini" style="width:${tam}px;height:${tam}px;background:${colorDe(usuario)};font-size:${Math.round(tam * 0.42)}px">${ini}</span>`;
 }
 function etiquetaEstado(estado) { return ({ 'en linea': 'En línea', ausente: 'Ausente' })[estado] || 'Desconectado'; }
+// Los enlaces del texto se pueden tocar (como en WhatsApp). Recibe el texto ya escapado.
+// El tipo del documento sale de su extensión (Windows a veces no lo informa o pone otro).
+const MIME_DOC = { pdf: 'application/pdf', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xls: 'application/vnd.ms-excel', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', ppt: 'application/vnd.ms-powerpoint', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', txt: 'text/plain', csv: 'text/csv', zip: 'application/zip' };
+function dataUrlDoc(dataUrl, nombre) { const ext = String(nombre).split('.').pop().toLowerCase(); return 'data:' + (MIME_DOC[ext] || 'application/octet-stream') + ';base64,' + String(dataUrl).split(',')[1]; }
+function enlazarTexto(t) { return t.replace(/\bhttps?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)]/g, u => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`); }
 function htmlMensaje(m) {
   const mia = m.de === sesionActual.usuario;
-  const cuerpo = `${m.tieneImagen ? `<img class='adjunta' src='/api/chat/imagen?id=${m.id}' alt='Imagen' onclick='window.open(this.src)'>` : ''}${m.tieneAudio ? htmlNota(m) : ''}${m.texto ? esc(m.texto) : ''}<small>${fechaHora(m.fecha)}</small>`;
+  const cuerpo = `${m.tieneImagen ? `<img class='adjunta' src='/api/chat/imagen?id=${m.id}' alt='Imagen' onclick='window.open(this.src)'>` : ''}${m.tieneAudio ? htmlNota(m) : ''}${m.tieneArchivo ? `<a class="doc-chat" href="/api/chat/archivo?id=${m.id}" download>📄 <b>${esc(m.archivoNombre || 'documento')}</b><span>Descargar</span></a>` : ''}${m.texto ? enlazarTexto(esc(m.texto)) : ''}<small>${fechaHora(m.fecha)}</small>`;
   return `<div class="fila ${mia ? 'mia' : 'otra'}">${mia ? '' : avatarHtml(m.de, nombresCon.get(m.de) || m.de, 28)}<div class="burbuja ${mia ? 'mia' : 'otra'}">${cuerpo}</div></div>`;
 }
 async function cargarMiPerfil() {
@@ -4206,8 +4227,8 @@ document.addEventListener('change', e => {
 async function enviarChat() {
   const input = document.getElementById('chatTexto');
   const texto = input.value.trim();
-  if (!contactoChat || (!texto && !imagenPendiente)) return;
-  const r = await api('/api/chat/enviar', { para: contactoChat, texto, imagen: imagenPendiente });
+  if (!contactoChat || (!texto && !imagenPendiente && !docPendiente)) return;
+  const r = await api('/api/chat/enviar', { para: contactoChat, texto, imagen: imagenPendiente, archivo: docPendiente && docPendiente.datos, archivoNombre: docPendiente && docPendiente.nombre });
   if (!r.ok) return alert(r.data.error || 'No se pudo enviar el mensaje.');
   input.value = '';
   quitarImagenPendiente();
@@ -4216,7 +4237,7 @@ async function enviarChat() {
 }
 
 const EMOJIS = ['😀','😃','😄','😁','😊','😉','😍','🥰','😎','🤔','😅','😂','🤣','😢','😭','😡','👍','👎','👏','🙏','🙌','💪','🎉','✅','❌','⚠️','📌','📅','✈️','🏨','🚐','🏖️','🌴','📞','📧','📷','🕐','💬','❤️','🔥','🙂','👌'];
-let imagenPendiente = null;
+let imagenPendiente = null, docPendiente = null;
 
 function insertarEnChat(texto) {
   const input = document.getElementById('chatTexto');
@@ -4228,7 +4249,8 @@ function insertarEnChat(texto) {
 }
 
 function quitarImagenPendiente() {
-  imagenPendiente = null;
+  imagenPendiente = null; docPendiente = null;
+  document.getElementById('imgPreview').style.display = '';
   document.getElementById('previewImagen').classList.remove('abierto');
   document.getElementById('imgPreview').src = '';
   document.getElementById('archivoChat').value = '';
@@ -4237,11 +4259,26 @@ function quitarImagenPendiente() {
 function cargarImagenDe(archivo) {
   if (!archivo) return;
   const tipos = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
-  if (!tipos.includes(archivo.type)) return alert('Solo se pueden enviar imágenes PNG, JPG, WEBP o GIF.');
+  if (!tipos.includes(archivo.type)) {
+    // Documento (PDF, Word, Excel…): se manda como archivo para descargar.
+    if (!/\.(pdf|docx?|xlsx?|pptx?|txt|csv|zip)$/i.test(archivo.name || '')) return alert('Puedes enviar imágenes o documentos PDF, Word, Excel, PowerPoint, texto, CSV o ZIP.');
+    if (archivo.size > 10 * 1024 * 1024) return alert('El documento es muy grande (máximo 10 MB).');
+    const lectorDoc = new FileReader();
+    lectorDoc.onload = () => {
+      imagenPendiente = null;
+      docPendiente = { datos: dataUrlDoc(lectorDoc.result, archivo.name), nombre: archivo.name };
+      document.getElementById('imgPreview').style.display = 'none';
+      document.getElementById('nombrePreview').textContent = '📄 ' + archivo.name;
+      document.getElementById('previewImagen').classList.add('abierto');
+    };
+    lectorDoc.readAsDataURL(archivo);
+    return;
+  }
   if (archivo.size > 2 * 1024 * 1024) return alert('La imagen es muy grande (máximo 2 MB).');
   const lector = new FileReader();
   lector.onload = () => {
-    imagenPendiente = lector.result;
+    imagenPendiente = lector.result; docPendiente = null;
+    document.getElementById('imgPreview').style.display = '';
     document.getElementById('imgPreview').src = imagenPendiente;
     document.getElementById('nombrePreview').textContent = archivo.name || 'Captura';
     document.getElementById('previewImagen').classList.add('abierto');
@@ -4745,6 +4782,8 @@ async function abrirHerramientas(tab = 'usuarios', aviso = '') {
   if (tab === 'reinicio') return marco('reinicio', aviso);
   if (tab === 'extras') return marco('extras', aviso);
   if (tab === 'empresas') return marco('empresas', aviso);
+  // 🧠 Asistente: Base del asistente (documentos, entrenamiento, aprobaciones, correo de lectura). Solo Programador, en el central.
+  if (tab === 'asistente' && sesionActual.grupo === 'Programador' && sesionActual.central) return marco('asistente', aviso);
   const configura = puede('configurar_empresa') || puede('administrar_usuarios');
   if (configura && tab === 'empresa') return marco('empresa', aviso);
   if (configura && tab === 'cache') return marco('cache', aviso);
@@ -4779,6 +4818,7 @@ function marco(tab, aviso) {
     (esProg ? boton('bloqueos', 'Bloqueos') : '') +
     (esProg ? boton('reinicio', 'Reiniciar correo') : '') +
     (audit ? boton('auditoria', 'Auditoría') : '') +
+    (esProg && sesionActual.central ? boton('asistente', '🧠 Asistente') : '') +
     '';
 
   let cuerpo;
@@ -4799,6 +4839,8 @@ function marco(tab, aviso) {
       <p class="etiqueta-sec" style="white-space:normal">Requisito: el flujo <b>"Correos - leer y clasificar"</b> de n8n debe estar apagado. Las reservas y pagos ya registrados en Operaciones no se borran.</p>
       <div class="pie-acciones"><button class="btn" data-accion="reinicio-correo">🗑️ Reiniciar correo</button></div>`;
   else if (tab === 'empresas') cuerpo = '<div id="panelEmpresas">Cargando…</div>';
+  else if (tab === 'asistente') cuerpo = `<p class="etiqueta-sec" style="white-space:normal">Base del asistente de cada empresa: documentos, entrenamiento del chatbot, aprobaciones y correo de lectura. Elige la empresa arriba a la derecha. Solo tú (Programador) lo ves.</p>
+      <iframe src="/oficina?solo=conocimiento" title="Base del asistente" style="width:100%;height:calc(100vh - 190px);min-height:520px;border:1px solid var(--borde);border-radius:10px;background:var(--tarjeta)"></iframe>`;
   else cuerpo = formAuditoria();
 
   abrirVentana(`
@@ -5060,7 +5102,7 @@ function pintarEmpresas() {
   else if (vistaEmpresas === 'demo') cuerpo = '<div id="panelDemo">Cargando…</div>';
   else cuerpo = (resultadoEmpresas || '') + listaEmpresas();
   box.innerHTML = `
-    <div class="emp-subnav">${sub('lista', 'Empresas')}${sub('nueva', '+ Nueva empresa')}${sub('existente', '+ Agregar existente')}${sub('mensajes', 'Banco de mensajes')}${sub('demo', 'Demo de ventas')}${sub('redes', 'Redes: general de Kaizen')}</div>
+    <div class="emp-subnav">${sub('lista', 'Empresas')}${sub('nueva', '+ Nueva empresa (por pasos)')}${sub('existente', '+ Agregar existente')}${sub('mensajes', 'Banco de mensajes')}${sub('demo', 'Demo de ventas')}${sub('redes', 'Redes: general de Kaizen')}</div>
     ${cuerpo}`;
   if (vistaEmpresas === 'demo') cargarDemo();
   actualizarCamposCorreo(box);
@@ -5714,6 +5756,11 @@ function pintarPanelCliente(d) {
     </div>
     <div style="font-size:13px;color:#64748b;margin:2px 0 8px">Usuario: <strong>${esc(d.usuario)}</strong> · Último ingreso: ${esc(e.visto ? pcHora(e.visto) : 'nunca')}${e.motivo ? ' · Motivo: ' + esc(e.motivo) : ''}</div>
     ${pintarDesk(d)}
+    <div class="titulo-seccion">🧠 Prompt maestro de la empresa</div>
+    <p class="etiqueta-sec">Las instrucciones que manda el dueño de la empresa. La IA las usa <b>siempre primero</b>, por encima de todo: en su chat de prueba, en las respuestas y en Zentralia Desk. No se borran al cambiar los documentos.</p>
+    <textarea id="pcMaestro" rows="8" maxlength="60000" style="width:100%" placeholder="Pega aquí el prompt maestro que te mandó la empresa">${esc(d.estado.prompt_maestro || '')}</textarea>
+    <p class="etiqueta-sec">${(d.estado.prompt_maestro || '').length ? (d.estado.prompt_maestro || '').length.toLocaleString('es') + ' caracteres guardados.' : 'Sin prompt maestro todavía.'}</p>
+    <div class="pie-acciones"><button class="btn" data-accion="pc-maestro">Guardar prompt maestro</button></div>
 
     <div class="titulo-seccion">Programas que ve en su panel</div>
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;margin:6px 0 10px">${PC_MODULOS.map(([k, n, ayuda]) => `<label style="display:flex;flex-direction:row;gap:10px;align-items:flex-start;border:1px solid #cbd5e1;border-radius:10px;padding:9px 11px;cursor:pointer;text-align:left;margin:0"><input type="checkbox" id="pcMod-${k}" style="width:auto;margin:3px 0 0;flex:0 0 auto" ${e.modulos[k] !== false ? 'checked' : ''}><span style="display:block;font-size:13.5px"><strong>${n}</strong><br><span style="font-size:12px;color:#64748b">${ayuda}</span></span></label>`).join('')}</div>
@@ -5855,6 +5902,7 @@ async function accionPanelCliente(a, b) {
   else if (a === 'pc-modelo-guardar') { const m = leerModeloForm(); r = await api('/api/central/panel-cliente/desk-modelo-guardar', { modelo: m }); if (r.ok) { mostrarAviso('Modelo guardado.', true); return abrirModelos(r.data.clave); } }
   else if (a === 'pc-modelo-borrar') { if (!confirm('¿Borrar este modelo? Si es de fábrica, vuelve a su versión original.')) return; r = await api('/api/central/panel-cliente/desk-modelo-borrar', { clave: v('pcModSel') }); if (r.ok) { mostrarAviso('Modelo borrado.', true); return abrirModelos(''); } }
   else if (a === 'pc-catalogo-base') { r = await api('/api/central/panel-cliente/desk-catalogo-base', { slug }); if (r.ok) return mostrarAviso(r.data.nuevos ? `Listo: se agregaron ${r.data.nuevos} categorías o productos base.` : 'Ya tenía todo el catálogo base de su modelo.', true); }
+  else if (a === 'pc-maestro') r = await api('/api/central/panel-cliente/prompt-maestro', { slug, texto: v('pcMaestro') });
   else if (a === 'pc-desk-mant') r = await api('/api/central/panel-cliente/desk-mantenimiento', { slug, mant_usuario: v('pcMantUsuario'), clave: v('pcMantClave') });
   else return;
   if (!r.ok) return avisoEmpresas(r.data.error || 'No se pudo completar la acción.', false);
@@ -5862,7 +5910,7 @@ async function accionPanelCliente(a, b) {
     'pc-enviar': 'Enviado a su panel.' + (r.data.ia_con_clave ? '' : ' Ojo: no hay clave de OpenRouter, la IA no responde todavía.'),
     'pc-servicio': 'Estado del servicio actualizado.', 'pc-pl-aprobar': 'Plantilla aprobada. El cliente recibe el aviso.', 'pc-pl-rechazar': 'Plantilla rechazada. El cliente ve el motivo.',
     'pc-recibo': 'Recibo enviado. El cliente ve la franja de pago y el aviso.', 'pc-pagado': 'Recibo marcado como pagado.', 'pc-anuncio': 'Anuncio enviado.',
-    'pc-desk': 'Zentralia Desk actualizado.', 'pc-desk-mant': 'Usuario de mantenimiento listo.' };
+    'pc-desk': 'Zentralia Desk actualizado.', 'pc-maestro': 'Prompt maestro guardado: la IA ya lo usa.', 'pc-desk-mant': 'Usuario de mantenimiento listo.' };
   if (mensajes[a]) mostrarAviso(mensajes[a], true);
   if (a === 'pc-chat') { document.getElementById('pcChatTexto').value = ''; return cargarChatPanelCliente(); }
   await cargarPanelCliente();
@@ -6070,48 +6118,161 @@ async function guardarAutomatizacionUI(b) {
   mostrarAviso('Automatización guardada.', true);
 }
 
+// Nueva empresa por pasos (Oficina v2, 3 dic): 1 Datos · 2 Programas · 3 Configurar lo que compró · 4 IA · 5 Cobro.
+// Todos los pasos están en la página (se muestran de a uno), así no se pierde lo escrito al ir y volver.
+let NE = { paso: 1, cat: null, modelos: null };
+async function cargarDatosNueva() {
+  const [p, m] = await Promise.all([api('/api/oficina/programas'), api('/api/central/panel-cliente/desk-modelos')]);
+  NE.cat = p.ok ? p.data.programas.filter(x => x.activo) : [];
+  NE.errorCat = p.ok ? '' : (p.data.error || 'No se pudo leer el catálogo de programas.');
+  NE.modelos = m.ok ? m.data.modelos : null;
+}
+const PASOS_NE = ['Datos', 'Programas', 'Configurar', 'IA', 'Cobro'];
+function progNE() { return [...document.querySelectorAll('[data-ne-prog]:checked')].map(c => c.dataset.neProg); }
+function configuraNE() { const sel = progNE(); return new Set((NE.cat || []).filter(x => sel.includes(x.clave)).flatMap(x => x.configura || [])); }
 function formNuevaEmpresa() {
+  if (!NE.cat) return '<p class="etiqueta-sec">Cargando el catálogo de programas…</p>';
   const modulos = Object.entries(datosEmpresas.modulos).map(([k, m]) =>
     `<label class="chk"><input type="checkbox" data-modulo="${k}" ${m.porDefecto ? 'checked' : ''}> ${esc(m.nombre)}</label>`).join('');
   const dominio = datosEmpresas.dominio;
+  const modelos = NE.modelos ? Object.entries(NE.modelos) : [];
+  const precio = (n, m) => n ? `${esc(m)} ${Number(n).toLocaleString('en-US')}` : 'sin precio';
   return `
-  <div class="emp-form">
-    <div class="titulo-seccion">1 · Datos del negocio</div>
-    <div class="form-fila">
-      <label>Nombre de la empresa<input id="nNombre" maxlength="120" placeholder="Viajes del Mar"></label>
-      <label>Subdominio (minúsculas, sin espacios)<input id="nSlug" maxlength="30" placeholder="viajes-del-mar"></label>
-      <label>Sedes u oficinas (opcional, separadas por coma)<input id="nSedes" maxlength="300" placeholder="Santo Domingo, Punta Cana"></label>
-    </div>
-    <div class="form-fila">
-      <label>Pertenece a<select id="nAdm">${administracionesEmp().map(a => `<option value="${esc(a.clave)}" ${EMP_PESTANA === a.clave ? 'selected' : ''}>${esc(a.nombre)}</option>`).join('')}</select></label>
-      <label>Gerente: nombre<input id="nAdminNombre" maxlength="100" placeholder="Pedro Marte"></label>
-      <label>Gerente: usuario para entrar<input id="nAdminUsuario" maxlength="50" placeholder="pedro"></label>
-    </div>
-    <p class="etiqueta-sec">El gerente administra sus usuarios y recibe los recordatorios de pago. Recibe una contraseña temporal que debe cambiar al entrar.</p>
+  <div class="emp-form ne">
+    <div class="ne-pasos">${PASOS_NE.map((n, i) => `<button type="button" class="ne-paso ${NE.paso === i + 1 ? 'on' : NE.paso > i + 1 ? 'hecho' : ''}" data-accion="ne-ir" data-paso="${i + 1}"><span>${NE.paso > i + 1 ? '✓' : i + 1}</span>${n}</button>`).join('')}</div>
 
-    <div class="titulo-seccion">2 · ¿Qué programas usa? (se puede cambiar después)</div>
-    <label class="chk"><input type="checkbox" id="nConPanel" checked onchange="document.getElementById('nBloquePanel').hidden = !this.checked"> <b>Correo y reservas</b> — crea su base de datos y su propio panel</label>
-    <label class="chk"><input type="checkbox" id="nConAuto" checked onchange="document.getElementById('nBloqueAuto').hidden = !this.checked"> <b>Redes, IA, CRM o panel del cliente</b> — WhatsApp, Instagram, Facebook, TikTok</label>
+    <section class="ne-sec" data-ne-paso="1" ${NE.paso === 1 ? '' : 'hidden'}>
+      <div class="titulo-seccion">1 · Datos del negocio</div>
+      <div class="form-fila">
+        <label>Nombre de la empresa<input id="nNombre" maxlength="120" placeholder="Viajes del Mar"></label>
+        <label>Subdominio (minúsculas, sin espacios)<input id="nSlug" maxlength="30" placeholder="viajes-del-mar"><small class="etiqueta-sec">${dominio ? 'Quedará en nombre.' + esc(dominio) : ''}</small></label>
+        <label>Tipo de negocio<select id="nRubro"><option value="">Elige…</option>${modelos.map(([c, x]) => `<option value="${esc(c)}">${esc(x.n)}</option>`).join('')}${modelos.length ? '' : '<option value="agencia">Agencia de viajes</option><option value="otro">Otro</option>'}</select><small class="etiqueta-sec">Si no está, créalo en la ficha → Panel del cliente → Modelos.</small></label>
+      </div>
+      <div class="form-fila">
+        <label>Pertenece a<select id="nAdm">${administracionesEmp().map(a => `<option value="${esc(a.clave)}" ${EMP_PESTANA === a.clave ? 'selected' : ''}>${esc(a.nombre)}</option>`).join('')}</select></label>
+        <label>Sedes u oficinas (opcional, separadas por coma)<input id="nSedes" maxlength="300" placeholder="Santo Domingo, Punta Cana"></label>
+      </div>
+      <div class="form-fila">
+        <label>Gerente: nombre<input id="nAdminNombre" maxlength="100" placeholder="Pedro Marte"></label>
+        <label>Gerente: usuario para entrar<input id="nAdminUsuario" maxlength="50" placeholder="pedro"></label>
+      </div>
+      <p class="etiqueta-sec">El gerente administra sus usuarios y recibe los recordatorios de pago. Recibe una contraseña temporal que debe cambiar al entrar.</p>
+    </section>
 
-    <div id="nBloquePanel">
-      <div class="titulo-seccion">3 · Correo y reservas</div>
-      <p class="etiqueta-sec">Se crea una base de datos nueva y vacía y su propio panel. ${dominio
-        ? `Quedará en <strong>nombre.${esc(dominio)}</strong>.`
-        : `Mientras no hay dominio, se abre en esta red con la IP de esta PC: <strong>http://${esc(datosEmpresas.ip)}:puerto</strong>.`}</p>
-      ${camposCorreo('n', {})}
-      <div class="titulo-seccion">Módulos del panel</div>
-      <div class="emp-checks">${modulos}</div>
-      <div class="form-fila"><label>Tu contraseña (para confirmar)<input id="nConfirmar" type="password" autocomplete="current-password"></label></div>
-    </div>
+    <section class="ne-sec" data-ne-paso="2" ${NE.paso === 2 ? '' : 'hidden'}>
+      <div class="titulo-seccion">2 · ¿Qué programas compró?</div>
+      ${NE.errorCat ? `<p class="etiqueta-sec" style="color:#dc2626">${esc(NE.errorCat)}</p>` : ''}
+      <div class="ne-progs">${NE.cat.map(x => `<label class="ne-prog"><input type="checkbox" data-ne-prog="${esc(x.clave)}" data-requiere="${esc((x.requiere || []).join(','))}">
+        <span class="ic">${esc(x.icono)}</span><b>${esc(x.nombre)}</b><small>${esc(x.descripcion)}</small>
+        <small class="ne-precio">Creación: ${precio(x.precio_creacion, x.moneda)} · Mensual: ${precio(x.precio_mensual, x.moneda)}</small>
+        ${(x.requiere || []).length ? `<small class="ne-req">Necesita: ${esc(x.requiere.map(r => (NE.cat.find(y => y.clave === r) || { nombre: r }).nombre).join(', '))}</small>` : ''}</label>`).join('')}</div>
+      <p class="etiqueta-sec">Los programas nuevos se agregan en Oficina → Herramientas → 📦 Catálogo de programas.</p>
+    </section>
 
-    <div id="nBloqueAuto">
-      <div class="titulo-seccion">4 · Redes, IA y CRM</div>
-      ${formAutomatizacion({ nueva: true })}
+    <section class="ne-sec" data-ne-paso="3" ${NE.paso === 3 ? '' : 'hidden'}>
+      <div class="titulo-seccion">3 · Configurar solo lo que compró</div>
+      <p class="etiqueta-sec" data-ne-si="nada">Estos programas no necesitan configuración: solo el cobro.</p>
+      <div data-ne-si="correo" id="nBloquePanel">
+        <div class="titulo-seccion">📧 Panel de correo</div>
+        <p class="etiqueta-sec">Se crea una base de datos nueva y vacía y su propio panel. ${dominio ? `Quedará en <strong>nombre.${esc(dominio)}</strong>.` : `Mientras no hay dominio, se abre en esta red con la IP de esta PC: <strong>http://${esc(datosEmpresas.ip)}:puerto</strong>.`}</p>
+        ${camposCorreo('n', {})}
+        <div class="titulo-seccion">Módulos del panel</div>
+        <div class="emp-checks">${modulos}</div>
+      </div>
+      <div data-ne-si="operaciones"><div class="titulo-seccion">🚐 Reservas y operaciones</div><p class="etiqueta-sec">Queda dentro de su panel de correo (servicios del día, choferes, vouchers y proformas). No hay que configurar nada más ahora.</p></div>
+      <div data-ne-si="desk"><div class="titulo-seccion">🖥️ Zentralia Desk</div>
+        <div class="form-fila"><label>Modelo de negocio del Desk<select id="nDeskModelo">${modelos.map(([c, x]) => `<option value="${esc(c)}">${esc(x.n)}</option>`).join('') || '<option value="otro">Otro</option>'}</select><small class="etiqueta-sec">Se llena solo con el tipo de negocio del paso 1. Carga las categorías y productos base (sin precios).</small></label></div>
+        <p class="etiqueta-sec">Se crea su panel del cliente con una contraseña temporal y se enciende el Desk.</p></div>
+      <div data-ne-si="redes"><div class="titulo-seccion">📲 Redes sociales (se piden una sola vez)</div>
+        <p class="etiqueta-sec">Sirven para Zentralia WB y para la Bandeja del Desk. No se escriben IDs: el cliente te agrega como «socio» en su Business Manager y, al terminar, con «Conectar sus redes» se traen de Meta sus páginas, Instagram y WhatsApp.</p>
+        <div class="form-fila"><label>ID del Business Manager del cliente (opcional)<input id="nMetaBiz" maxlength="40" placeholder="Lo ves en la invitación de socio"></label></div>
+        <div class="emp-checks"><label class="chk"><input type="checkbox" data-ne-red="whatsapp" checked> WhatsApp</label><label class="chk"><input type="checkbox" data-ne-red="instagram" checked> Instagram</label><label class="chk"><input type="checkbox" data-ne-red="facebook" checked> Facebook (Messenger)</label><label class="chk"><input type="checkbox" data-ne-red="tiktok"> TikTok (cuando lo aprueben)</label></div>
+        <label class="chk"><input type="checkbox" id="nMetaSocio"> Ya me agregaron como socio en su Business Manager</label></div>
+    </section>
+
+    <section class="ne-sec" data-ne-paso="4" ${NE.paso === 4 ? '' : 'hidden'}>
+      <div class="titulo-seccion">4 · Inteligencia artificial</div>
+      <p class="etiqueta-sec" data-ne-si="sin-ia">Ningún programa elegido usa IA. Puedes seguir al cobro.</p>
+      <div data-ne-si="ia">
+        <div class="titulo-seccion">¿Quién paga la IA?</div>
+        <label class="chk"><input type="radio" name="nIaPaga" value="kaizen" checked> Kaizen la paga (con un tope mensual)</label>
+        <label class="chk"><input type="radio" name="nIaPaga" value="empresa"> La empresa con su propia clave de OpenRouter</label>
+        <div class="form-fila">
+          <label>Tope mensual de IA (US$)<input id="nIaTope" type="number" min="0" step="1" value="10"><small class="etiqueta-sec">Si Kaizen paga: al llegar al tope, avisa en Oficina.</small></label>
+          <label>Clave de OpenRouter de la empresa<input id="aIaClave" type="password" autocomplete="new-password" placeholder="sk-or-… (solo si la paga la empresa)"><small class="etiqueta-sec">Se guarda cifrada y nunca se vuelve a mostrar.</small></label>
+        </div>
+        <div class="titulo-seccion">¿Para qué la usa?</div>
+        <div class="emp-checks"><label class="chk"><input type="checkbox" data-ne-uso="chatbot" checked> Responder redes (chatbot)</label><label class="chk"><input type="checkbox" data-ne-uso="imagenes"> Crear imágenes</label><label class="chk"><input type="checkbox" data-ne-uso="contable"> Contable y administrativa</label><label class="chk"><input type="checkbox" data-ne-uso="automatizacion"> Automatización (avisos, tareas)</label></div>
+        <div data-ne-si="redes">
+          <div class="titulo-seccion">Cómo responde el chatbot</div>
+          <div class="form-fila">
+            <label>Qué vende o qué ofrece<textarea id="aIaQue" rows="3" maxlength="600"></textarea></label>
+            <label>Zona y horario<textarea id="aIaZona" rows="3" maxlength="300"></textarea></label>
+          </div>
+          <div class="form-fila">
+            <label>Formas de pago<input id="aIaPagos" maxlength="300"></label>
+            <label>Tono de respuesta<select id="aIaTono"><option>Amable y directo</option><option>Formal</option><option>Cercano</option></select></label>
+          </div>
+          <div class="form-fila">
+            <label>Lo que la IA NO puede prometer<textarea id="aIaNo" rows="2" maxlength="600"></textarea></label>
+            <label>Cuándo pasar a una persona<textarea id="aIaPersona" rows="2" maxlength="600"></textarea></label>
+          </div>
+          <p class="etiqueta-sec">Los precios y las políticas largas se suben después como documentos en Herramientas → 🧠 Asistente.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="ne-sec" data-ne-paso="5" ${NE.paso === 5 ? '' : 'hidden'}>
+      <div class="titulo-seccion">5 · Cobro</div>
+      <p class="etiqueta-sec">Precio base del catálogo; cámbialo si a esta empresa le cobras distinto.</p>
+      <table class="ne-cobro"><thead><tr><th>Programa</th><th>Creación</th><th>Mensual</th><th>Moneda</th></tr></thead><tbody>
+      ${NE.cat.map(x => `<tr data-ne-fila="${esc(x.clave)}" hidden><td>${esc(x.icono)} ${esc(x.nombre)}</td><td><input type="number" min="0" step="0.01" data-ne-crea="${esc(x.clave)}" value="${x.precio_creacion || 0}"></td><td><input type="number" min="0" step="0.01" data-ne-mes="${esc(x.clave)}" value="${x.precio_mensual || 0}"></td><td><input maxlength="5" data-ne-mon="${esc(x.clave)}" value="${esc(x.moneda || 'US$')}" style="width:70px"></td></tr>`).join('')}
+      </tbody></table>
+      <p id="neTotal" style="font-weight:700"></p>
+      <div class="form-fila">
+        <label>Día de cobro (1 a 28)<input id="nDiaCobro" type="number" min="1" max="28" value="5"></label>
+        <label class="chk" style="align-self:end"><input type="checkbox" id="nRecordar" checked> Recordarle el pago en su panel (3 días antes)</label>
+      </div>
+      <div class="form-fila" data-ne-si="correo"><label>Tu contraseña (para confirmar)<input id="nConfirmar" type="password" autocomplete="current-password"></label></div>
+    </section>
+
+    <div class="pie-acciones" id="nePie">
+      ${NE.paso > 1 ? '<button class="btn-sec" data-accion="ne-ir" data-paso="' + (NE.paso - 1) + '">‹ Atrás</button>' : ''}
+      ${NE.paso < 5 ? '<button class="btn" data-accion="ne-ir" data-paso="' + (NE.paso + 1) + '">Siguiente ›</button>' : '<button class="btn" data-accion="emp-crear">✔ Crear empresa</button>'}
     </div>
-    <p class="etiqueta-sec">El cobro, los anuncios y el panel del cliente se ponen después, en la ficha de la empresa.</p>
-    <div class="pie-acciones"><button class="btn" data-accion="emp-crear">Crear empresa</button></div>
   </div>`;
 }
+// Muestra el paso pedido y lo que corresponde a los programas marcados (sin volver a dibujar: no se pierde lo escrito).
+function mostrarPasoNE(n) {
+  NE.paso = n;
+  const form = document.querySelector('.emp-form.ne'); if (!form) return;
+  form.querySelectorAll('[data-ne-paso]').forEach(s => { s.hidden = Number(s.dataset.nePaso) !== n; });
+  form.querySelectorAll('.ne-paso').forEach((b, i) => { b.classList.toggle('on', i + 1 === n); b.classList.toggle('hecho', i + 1 < n); b.querySelector('span').textContent = i + 1 < n ? '✓' : i + 1; });
+  const conf = configuraNE(), sel = progNE();
+  form.querySelectorAll('[data-ne-si]').forEach(x => {
+    const k = x.dataset.neSi;
+    x.hidden = k === 'nada' ? [...conf].some(c => c !== 'ia') : k === 'sin-ia' ? conf.has('ia') : !conf.has(k);
+  });
+  form.querySelectorAll('[data-ne-fila]').forEach(f => { f.hidden = !sel.includes(f.dataset.neFila); });
+  const pie = document.getElementById('nePie');
+  pie.innerHTML = (n > 1 ? `<button class="btn-sec" data-accion="ne-ir" data-paso="${n - 1}">‹ Atrás</button>` : '') + (n < 5 ? `<button class="btn" data-accion="ne-ir" data-paso="${n + 1}">Siguiente ›</button>` : '<button class="btn" data-accion="emp-crear">✔ Crear empresa</button>');
+  totalNE();
+  form.scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+function totalNE() {
+  const el = document.getElementById('neTotal'); if (!el) return;
+  const sel = progNE(), suma = {};
+  for (const c of sel) { const mon = (document.querySelector(`[data-ne-mon="${c}"]`) || {}).value || 'US$'; suma[mon] = suma[mon] || { crea: 0, mes: 0 }; suma[mon].crea += Number((document.querySelector(`[data-ne-crea="${c}"]`) || {}).value) || 0; suma[mon].mes += Number((document.querySelector(`[data-ne-mes="${c}"]`) || {}).value) || 0; }
+  el.textContent = sel.length ? 'Total: ' + Object.entries(suma).map(([m, t]) => `creación ${m} ${t.crea.toLocaleString('en-US')} · mensual ${m} ${t.mes.toLocaleString('en-US')}`).join(' | ') : 'Elige al menos un programa en el paso 2.';
+}
+document.addEventListener('change', e => {
+  const c = e.target.closest && e.target.closest('[data-ne-prog]');
+  if (c && c.checked) for (const r of (c.dataset.requiere || '').split(',').filter(Boolean)) { const req = document.querySelector(`[data-ne-prog="${r}"]`); if (req && !req.checked) { req.checked = true; mostrarAviso('Se marcó también «' + req.closest('.ne-prog').querySelector('b').textContent + '», que lo necesita.', true); } }
+  if (c && !c.checked) document.querySelectorAll('[data-ne-prog]:checked').forEach(o => { if ((o.dataset.requiere || '').split(',').includes(c.dataset.neProg)) { o.checked = false; mostrarAviso('Se quitó también «' + o.closest('.ne-prog').querySelector('b').textContent + '», que lo necesitaba.', true); } });
+  if (e.target.id === 'nRubro') { const d = document.getElementById('nDeskModelo'); if (d && [...d.options].some(o => o.value === e.target.value)) d.value = e.target.value; }
+  if (e.target.matches && e.target.matches('[data-ne-crea],[data-ne-mes],[data-ne-mon]')) totalNE();
+});
+document.addEventListener('input', e => { if (e.target.matches && e.target.matches('[data-ne-crea],[data-ne-mes]')) totalNE(); });
 
 function formExistente() {
   return `
@@ -6214,7 +6375,7 @@ async function accionEmpresas(a, b) {
   }
   if (a === 'emp-vista') {
     vistaEmpresas = b.dataset.vista; resultadoEmpresas = '';
-    if (vistaEmpresas === 'nueva') { AUTO_EDIT = null; AUTO_OCULTAS = ['datos', 'panel']; AUTO_PESTANA.clientes = 'conexiones'; }
+    if (vistaEmpresas === 'nueva') { AUTO_EDIT = null; AUTO_OCULTAS = ['datos', 'panel']; AUTO_PESTANA.clientes = 'conexiones'; NE = { paso: 1, cat: null, modelos: null }; pintarEmpresas(); await cargarDatosNueva(); }
     else { AUTO_OCULTAS = []; if (AUTO_PESTANA.clientes === 'conexiones' && !EMP_ABIERTA) AUTO_PESTANA.clientes = 'datos'; }
     if (vistaEmpresas === 'redes') return cargarAutomatizacion();
     if (vistaEmpresas === 'lista' && EMP_ABIERTA) AUTO_EDIT = AUTO_CLIENTES.find(c => c.empresa_id === EMP_ABIERTA) || null;
@@ -6295,13 +6456,26 @@ async function accionEmpresas(a, b) {
   if (a === 'emp-auto-prompt-nueva') return crearPromptUI();
   if (a === 'emp-auto-clave-ia') return guardarClaveIAUI();
 
+  if (a === 'ne-ir') {
+    const destino = Number(b.dataset.paso);
+    // Para avanzar se revisa lo mínimo de cada paso; para volver, no.
+    if (destino > NE.paso) {
+      document.querySelectorAll('.emp-form .campo-error').forEach(x => x.classList.remove('campo-error'));
+      const marcarNE = (id, texto) => { const el = document.getElementById(id); if (el) { el.classList.add('campo-error'); el.focus(); } mostrarAviso(texto, false); };
+      const slug = val('nSlug').trim().toLowerCase();
+      if (NE.paso === 1 && !val('nNombre').trim()) return marcarNE('nNombre', 'Falta el nombre de la empresa.');
+      if (NE.paso === 1 && !/^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(slug)) return marcarNE('nSlug', `Subdominio: "${slug}" no sirve. Usa de 3 a 30 letras minúsculas, números o guiones, sin espacios ni acentos (ej.: viajes-caribe).`);
+      if (NE.paso === 2 && !progNE().length) return mostrarAviso('Marca al menos un programa.', false);
+    }
+    return mostrarPasoNE(destino);
+  }
   if (a === 'emp-crear') {
-    // Revisión antes de enviar: se marca el campo con problema y se lleva la vista a él.
+    // Revisión antes de enviar: se marca el campo con problema, se abre su paso y se lleva la vista a él.
     const marcar = (id, texto) => {
       const el = document.getElementById(id);
-      el.classList.add('campo-error');
-      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      el.focus();
+      const sec = el && el.closest('[data-ne-paso]');
+      if (sec) mostrarPasoNE(Number(sec.dataset.nePaso));
+      if (el) { el.classList.add('campo-error'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.focus(); }
       mostrarAviso(texto, false);
     };
     document.querySelectorAll('.emp-form .campo-error').forEach(x => x.classList.remove('campo-error'));
@@ -6311,62 +6485,85 @@ async function accionEmpresas(a, b) {
     if (!val('nNombre').trim()) return marcar('nNombre', 'Falta el nombre de la empresa.');
     if (!/^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(slug)) return marcar('nSlug', `Subdominio: "${slug}" no sirve. Usa de 3 a 30 letras minúsculas, números o guiones, sin espacios ni acentos (ej.: viajes-caribe).`);
     if (RESERVADAS.includes(slug)) return marcar('nSlug', `Subdominio: "${slug}" es una palabra reservada. Usa otra (ej.: ${slug}-viajes).`);
-    const conPanel = document.getElementById('nConPanel').checked;
-    const conAuto = document.getElementById('nConAuto').checked;
-    if (!conPanel && !conAuto) return marcar('nConPanel', 'Marca al menos un programa: correo y reservas, o redes, IA y CRM.');
-    // Su automatización: los datos del negocio y del gerente son los mismos de arriba.
-    const guardarAuto = async empresaId => {
-      if (!conAuto) return '';
-      const pon = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
-      pon('aNombre', val('nNombre').trim()); pon('aSlug', val('nSlug').trim().toLowerCase()); pon('aSedes', val('nSedes'));
-      pon('aGerNombre', val('nAdminNombre').trim()); pon('aGerUsuario', val('nAdminUsuario').trim().toLowerCase()); pon('aEmpresa', empresaId);
-      const ra = await api('/api/central/automatizacion/guardar', leerAutomatizacion());
-      return ra.ok ? '' : ' Ojo: la automatización no se guardó (' + (ra.data.error || 'error') + '); complétala en la ficha de la empresa.';
-    };
-    const abrirNueva = id => { EMP_PESTANA = val('nAdm') || 'kaizen'; EMP_ABIERTA = id || null; AUTO_EDIT = null; AUTO_OCULTAS = []; AUTO_PESTANA.clientes = 'datos'; };
-    if (!conPanel) {
-      b.disabled = true;
-      const r = await api('/api/central/empresas/sin-panel', { nombre: val('nNombre').trim(), slug, administracion: val('nAdm') });
-      if (!r.ok) { b.disabled = false; return r.data.campo === 'slug' ? marcar('nSlug', r.data.error) : avisoEmpresas(r.data.error || 'No se pudo crear la empresa.', false); }
-      const ojo = await guardarAuto(r.data.id);
-      b.disabled = false;
-      abrirNueva(r.data.id);
-      vistaEmpresas = 'lista';
-      resultadoEmpresas = '';
-      return recargar('Empresa creada sin panel de reservas.' + ojo);
+    const sel = progNE(), conf = configuraNE();
+    if (!sel.length) { mostrarPasoNE(2); return mostrarAviso('Marca al menos un programa.', false); }
+    const conPanel = conf.has('correo'), conAuto = conf.has('redes') || conf.has('desk'), conDesk = conf.has('desk');
+    const iaPaga = (document.querySelector('[name="nIaPaga"]:checked') || {}).value || 'kaizen';
+    if (conf.has('ia') && iaPaga === 'empresa' && !val('aIaClave').trim()) return marcar('aIaClave', 'Si la IA la paga la empresa, pega su clave de OpenRouter (o elige que la paga Kaizen).');
+    if (conPanel) {
+      if (!val('nAdminNombre').trim()) return marcar('nAdminNombre', 'Falta el nombre del gerente.');
+      if (!/^[a-z0-9._-]{3,50}$/.test(val('nAdminUsuario').trim().toLowerCase())) return marcar('nAdminUsuario', 'El gerente necesita un usuario de 3 a 50 letras o números, sin espacios.');
+      if (val('nProveedor') === 'imap') {
+        const usuarioImap = val('nUsuario').trim();
+        if (usuarioImap && !usuarioImap.includes('@')) return marcar('nUsuario', 'El usuario del correo debe ser el correo completo (ej.: reservas@gmail.com), o déjalo vacío para usar el buzón.');
+        if (!val('nBuzon').includes('@')) return marcar('nBuzon', 'Escribe el buzón completo (ej.: reservas@gmail.com).');
+      }
+      if (!val('nConfirmar')) return marcar('nConfirmar', 'Escribe tu contraseña para confirmar.');
     }
-    if (!val('nAdminNombre').trim()) return marcar('nAdminNombre', 'Falta el nombre del gerente.');
-    if (!/^[a-z0-9._-]{3,50}$/.test(val('nAdminUsuario').trim().toLowerCase())) return marcar('nAdminUsuario', 'El gerente necesita un usuario de 3 a 50 letras o números, sin espacios.');
-    if (val('nProveedor') === 'imap') {
-      const usuarioImap = val('nUsuario').trim();
-      if (usuarioImap && !usuarioImap.includes('@')) return marcar('nUsuario', 'El usuario del correo debe ser el correo completo (ej.: reservas@gmail.com), o déjalo vacío para usar el buzón.');
-      if (!val('nBuzon').includes('@')) return marcar('nBuzon', 'Escribe el buzón completo (ej.: reservas@gmail.com).');
-    }
-    if (!val('nConfirmar')) return marcar('nConfirmar', 'Escribe tu contraseña para confirmar.');
-    const modulos = Object.fromEntries([...document.querySelectorAll('#nBloquePanel [data-modulo]')].map(x => [x.dataset.modulo, x.checked]));
-    const datos = {
-      nombre: val('nNombre').trim(), slug: val('nSlug').trim().toLowerCase(), sedes: val('nSedes'),
-      admin: { nombre: val('nAdminNombre').trim(), usuario: val('nAdminUsuario').trim().toLowerCase() },
-      ...leerCorreo('n'), modulos, confirmar: val('nConfirmar'), administracion: val('nAdm')
-    };
+    const adm = val('nAdm') || 'kaizen';
+    const programas = sel.map(c => ({ clave: c, precio_creacion: (document.querySelector(`[data-ne-crea="${c}"]`) || {}).value, precio_mensual: (document.querySelector(`[data-ne-mes="${c}"]`) || {}).value, moneda: (document.querySelector(`[data-ne-mon="${c}"]`) || {}).value }));
+    const iaCfg = { paga: iaPaga, tope: val('nIaTope'), usos: Object.fromEntries([...document.querySelectorAll('[data-ne-uso]')].map(x => [x.dataset.neUso, conf.has('ia') && x.checked])) };
+    const avisos = [];
     b.disabled = true;
     const textoBoton = b.textContent;
     b.textContent = 'Creando… (puede tardar hasta 1 minuto, no cierres esta ventana)';
-    mostrarAviso('Creando la empresa y encendiendo su panel…', true);
-    const r = await api('/api/central/empresas', datos);
-    b.disabled = false;
-    b.textContent = textoBoton;
-    if (!r.ok) {
-      if (r.data.campo === 'slug') return marcar('nSlug', r.data.error);
-      return avisoEmpresas(r.data.error || 'No se pudo crear la empresa.', false);
-    }
-    const bienvenida = `Hola ${datos.admin.nombre}, ya está listo el panel de reservas de ${datos.nombre}.\n\nEntra aquí: ${r.data.url}\nUsuario: ${r.data.admin.usuario}\nContraseña temporal: ${r.data.admin.clave}\n\nAl entrar te pedirá cambiar la contraseña. Equipo Kaizen IA.`;
-    const ojo = await guardarAuto(r.data.id);
-    resultadoEmpresas = `<div class="emp-resultado"><div class="titulo-seccion">✔ Empresa creada</div>
-      <p>Guarda estos datos ahora: <strong>la contraseña temporal no se vuelve a mostrar</strong>.</p>${textoCopiable(bienvenida)}</div>`;
-    abrirNueva(r.data.id);
-    vistaEmpresas = 'lista';
-    return recargar('Empresa creada.' + ojo);
+    mostrarAviso('Creando la empresa…', true);
+    try {
+      // 1) La empresa (con su panel de correo si lo compró).
+      let r, credenciales = '';
+      if (conPanel) {
+        const modulos = Object.fromEntries([...document.querySelectorAll('#nBloquePanel [data-modulo]')].map(x => [x.dataset.modulo, x.checked]));
+        const datos = { nombre: val('nNombre').trim(), slug, sedes: val('nSedes'), admin: { nombre: val('nAdminNombre').trim(), usuario: val('nAdminUsuario').trim().toLowerCase() }, ...leerCorreo('n'), modulos, confirmar: val('nConfirmar'), administracion: adm };
+        r = await api('/api/central/empresas', datos);
+        if (r.ok) credenciales = `Hola ${datos.admin.nombre}, ya está listo el panel de ${datos.nombre}.\n\nEntra aquí: ${r.data.url}\nUsuario: ${r.data.admin.usuario}\nContraseña temporal: ${r.data.admin.clave}\n\nAl entrar te pedirá cambiar la contraseña. Equipo Kaizen IA.`;
+      } else r = await api('/api/central/empresas/sin-panel', { nombre: val('nNombre').trim(), slug, administracion: adm });
+      if (!r.ok) return r.data.campo === 'slug' ? marcar('nSlug', r.data.error) : avisoEmpresas(r.data.error || 'No se pudo crear la empresa.', false);
+      const id = r.data.id;
+      // 2) Sus programas, tipo de negocio y cómo usa la IA.
+      const rp = await api('/api/oficina/empresa-programas', { empresa_id: id, programas, rubro: val('nRubro'), ia_cfg: iaCfg });
+      if (!rp.ok) avisos.push('programas: ' + (rp.data.error || 'error'));
+      // 3) Redes, IA y Desk (todo en su «automatización»; las redes se traen de Meta después).
+      if (conAuto) {
+        const redesSel = [...document.querySelectorAll('[data-ne-red]:checked')].map(x => x.dataset.neRed);
+        const auto = { id: 0, empresa_id: id, nombre: val('nNombre').trim(), slug, perfil: {
+          sedes: val('nSedes'), gerente: { nombre: val('nAdminNombre').trim(), usuario: val('nAdminUsuario').trim().toLowerCase() },
+          redes: { whatsapp: {}, instagram: {}, facebook: {}, tiktok: {}, pedidas: redesSel },
+          meta: { business_id: val('nMetaBiz').trim(), socio_agregado: (document.getElementById('nMetaSocio') || {}).checked || false },
+          ia: { modelo: '', tono: val('aIaTono'), tipo_nombre: ((NE.modelos || {})[val('nRubro')] || {}).n || '', que_ofrece: val('aIaQue'), zona_horario: val('aIaZona'), pagos: val('aIaPagos'), no_prometer: val('aIaNo'), pasar_persona: val('aIaPersona'), activa: false, clave_openrouter: iaPaga === 'empresa' ? val('aIaClave').trim() : '' },
+          crm: { activo: false } } };
+        const ra = await api('/api/central/automatizacion/guardar', auto);
+        if (!ra.ok) avisos.push('redes e IA: ' + (ra.data.error || 'error') + ' (complétalo en la ficha)');
+        else if (conDesk) {
+          const clave = Array.from(crypto.getRandomValues(new Uint8Array(9)), x => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join('') + '7';
+          const rc = await api('/api/central/panel-cliente/cuenta', { slug, clave });
+          const rd = rc.ok ? await api('/api/central/panel-cliente/desk', { slug, activo: true, modelo: val('nDeskModelo') || val('nRubro') || 'otro' }) : rc;
+          if (!rd.ok) avisos.push('Zentralia Desk: ' + (rd.data.error || 'error') + ' (enciéndelo en la ficha → Panel del cliente)');
+          else credenciales += `${credenciales ? '\n\n' : ''}Zentralia Desk de ${val('nNombre').trim()}\nUsuario: ${slug}\nContraseña temporal: ${clave}`;
+        }
+      }
+      // 4) Cobro: un plan por programa con su precio para esta empresa, y el recordatorio.
+      const dia = Math.min(28, Math.max(1, Number(val('nDiaCobro')) || 5));
+      let total = 0, moneda = 'US$';
+      for (const x of programas) {
+        const crea = Number(x.precio_creacion) || 0, mes = Number(x.precio_mensual) || 0;
+        if (!crea && !mes) continue;
+        const nombre = (NE.cat.find(c => c.clave === x.clave) || {}).nombre || x.clave;
+        const rpl = await api('/api/oficina/caja/plan', { administracion: adm, empresa_id: id, nombre, precio_creacion: crea, mensualidad: mes, dia_cobro: dia, moneda: x.moneda || 'US$', activo: true });
+        if (!rpl.ok) avisos.push('cobro de ' + nombre + ': ' + (rpl.data.error || 'error'));
+        total += mes; moneda = x.moneda || moneda;
+      }
+      if (document.getElementById('nRecordar').checked && total > 0) {
+        const rr = await api(`/api/central/empresas/${id}/pago`, { activo: true, monto: String(total), dia, moneda, diasAntes: 3 });
+        if (!rr.ok) avisos.push('recordatorio de pago: ' + (rr.data.error || 'error'));
+      }
+      resultadoEmpresas = `<div class="emp-resultado"><div class="titulo-seccion">✔ Empresa creada</div>
+        ${credenciales ? `<p>Guarda estos datos ahora: <strong>las contraseñas temporales no se vuelven a mostrar</strong>.</p>${textoCopiable(credenciales)}` : ''}
+        ${avisos.length ? `<p style="color:#b45309">Ojo: ${esc(avisos.join(' · '))}</p>` : ''}
+        ${conAuto ? `<p class="etiqueta-sec">Siguiente paso: cuando el cliente te agregue como socio, trae sus redes de Meta.</p><div class="pie-acciones"><button class="btn" onclick="window.top.location.href='/oficina?ir=redes&empresa=${id}'">📲 Conectar sus redes (traer de Meta)</button></div>` : ''}</div>`;
+      EMP_PESTANA = adm; EMP_ABIERTA = id; AUTO_EDIT = null; AUTO_OCULTAS = []; AUTO_PESTANA.clientes = 'datos';
+      vistaEmpresas = 'lista'; NE = { paso: 1, cat: null, modelos: null };
+      return recargar('Empresa creada.' + (avisos.length ? ' Revisa los avisos.' : ''), !avisos.length);
+    } finally { b.disabled = false; b.textContent = textoBoton; }
   }
 
   const tarjeta = b.closest('.emp-tarjeta');
@@ -7270,7 +7467,7 @@ document.getElementById('caja').addEventListener('click', async e => {
   if (a === 'tab-reinicio') return abrirHerramientas('reinicio');
   if (a === 'reinicio-correo') return abrirReinicioCorreo();
   if (a === 'tab-empresas') return abrirHerramientas('empresas');
-  if (a.startsWith('emp-')) return accionEmpresas(a, b);
+  if (a.startsWith('emp-') || a === 'ne-ir') return accionEmpresas(a, b);
   if (a.startsWith('pc-')) return accionPanelCliente(a, b);
   if (a === 'salud-revisar') return cargarEstadoSistema(true);
   if (a === 'motor-recuperar') {

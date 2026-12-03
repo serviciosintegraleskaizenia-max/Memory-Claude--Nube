@@ -54,3 +54,48 @@ Maqueta: `maquetas/oficina-v2.html` (14 pantallas, datos y precios de ejemplo). 
   entrenamiento + esconder el panel viejo. Modelo propuesto: crear «Construcción y obras».
 - **PEX pasó un «prompt maestro»** para su empresa: que la IA lo use siempre, con **más memoria y retención**, que trabaje mejor con
   prompts y documentos, que **lea todos los documentos completos** y sea más inteligente. Falta que el dueño mande el texto del prompt.
+
+## Respuestas del dueño (3 dic, tarde)
+- Base del asistente → **panel de cada empresa → Herramientas, solo Programador** (datos no se mueven). Correo de lectura también ahí.
+- PEX → **encender Zentralia Desk en su misma cuenta** (respaldo primero; panel viejo escondido, no borrado).
+- PEX modelo → **crear «Construcción y obras»**.
+- PEX dominio → **https://pexsolutions.kaizenia.app/** (corrige la memoria vieja que decía pex-solution).
+- Falta: el texto del «prompt maestro» de PEX.
+
+## Hecho (3 dic, noche) · Oficina v2 programada
+**Parte A (Oficina):**
+- Inicio sin «Cobrado», «Por cobrar», «Gastos», «Te queda» ni el gráfico (siguen en Administración). Quedan «Requiere tu atención» y «Próximos 7 días».
+- «Estado de cada negocio» (en Inicio y en su sección): se ordena **arrastrando con ⠿** o con **⤢** (lo pone primero); el primero sale **grande**.
+  El orden lo guarda cada navegador; «↺ Orden original» lo borra.
+- Menú: salen Enlaces, APIs, Integraciones, Respaldos, Base del asistente y Aprobaciones. **Apps y Redes sociales se quedan** (Redes no se tocó).
+  «Empresas y demo» → **«Empresas y programas»**.
+- **Herramientas** con pestañas: Usuarios y ajustes · Enlaces · APIs y suscripciones · Integraciones · Respaldos (con «!» si falta) · **📦 Catálogo de programas**.
+- Aviso en Inicio «N reglas del entrenamiento por aprobar» → abre Herramientas → 🧠 Asistente.
+- **Chat como WhatsApp** (Oficina y panel de correo): emojis, 📎 documentos (PDF, Word, Excel, PowerPoint, texto, CSV, ZIP; hasta 10 MB),
+  📷 fotos, 🎤 notas de voz, enlaces que se tocan. Al «panel del cliente» por ahora solo texto. Columnas nuevas `mensajes.archivo`, `archivo_nombre`
+  (la Oficina las agrega sola en cada negocio).
+- **Base del asistente + correo de lectura (Yahoo)** → panel de correo → Herramientas → **🧠 Asistente** (solo Programador, en el central).
+  Es la misma pantalla (`/oficina?solo=conocimiento`) con selector de empresa: los datos no se movieron, el chatbot sigue igual.
+  El correo de lectura salió de Administración → Configuración y está en 🧠 Asistente → ⚙️ Configuración.
+
+**Parte B (programas y empresa nueva):**
+- Tabla `oficina_programas` (catálogo): Panel de correo para agencias de viaje · Reservas y operaciones (necesita correo) · Zentralia Desk ·
+  Zentralia WB. **Precios de fábrica en 0: el dueño los pone** en Herramientas → Catálogo. Los programas futuros se agregan ahí
+  (nombre, icono, qué hace, precios base, qué necesita, qué se configura).
+- Empresas: columnas `programas` (con su precio para esa empresa), `rubro`, `ia_cfg` (quién paga la IA, tope, usos).
+- **Nueva empresa por pasos** (Empresas y programas → «+ Nueva empresa (por pasos)»): 1 Datos (tipo de negocio) → 2 Programas →
+  3 Configurar solo lo comprado (correo, Desk con su modelo, redes una sola vez: socio + «traer de Meta» al final) → 4 IA (quién paga,
+  tope, usos, cómo responde) → 5 Cobro (precio base editable, día, recordatorio). Al crear: empresa, programas, redes/IA, cuenta del Desk
+  encendido (contraseña temporal) y un plan de cobro por programa. Botón final «📲 Conectar sus redes (traer de Meta)» abre Redes con esa empresa.
+
+**PEX:**
+- Modelo **«Construcción y obras»** (obras, materiales, mano de obra, equipos, planos; sin precios).
+- `crear-cliente.js respaldo-ia` / `restaurar-ia`. (También se arregló que la herramienta se quedaba colgada al terminar.)
+- **Prompt maestro** (Oficina → ficha → Panel del cliente) y la IA del Desk usa el entrenamiento clásico. Más memoria (ver `panel-cliente/LEEME.md`).
+- Pasos para el dueño en `memoria/INSTALAR-PANEL.md` → «PEX Solutions → Zentralia Desk».
+- **Falta:** el texto del prompt maestro de PEX (el dueño lo pega él mismo o me lo pasa).
+
+**Pruebas:** `panel/plataforma/oficina-v2.prueba.js` 24/24 · `panel-cliente/desk3.prueba.js` 4/4 · desk 68/68 · desk2 40/40 ·
+navegador: menú, Inicio sin cifras, orden por arrastre y ⤢, Herramientas con pestañas, catálogo, chat (emoji, documento), asistente de
+5 pasos (crea la empresa con Desk + WB) y 🧠 Asistente con correo de lectura. Dos fallos encontrados en la prueba y arreglados
+(botón «Siguiente» y el pie de los pasos).

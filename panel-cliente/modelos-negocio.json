@@ -136,6 +136,29 @@
       { "n": "Análisis de sangre", "cat": "Exámenes", "tipoVenta": "Servicio" }
     ]
   },
+  "construccion": {
+    "n": "Construcción y obras", "d": "Obras, presupuestos, materiales, cuadrillas",
+    "mods": ["catalogo", "ventas", "inventario", "compras", "gastos", "impuestos"],
+    "categorias": [
+      { "n": "Obras y servicios", "p": "O", "ico": "🏗️", "c1": "#fbbf24", "c2": "#b45309", "subs": "Obra nueva, Remodelación, Mantenimiento, Acabados" },
+      { "n": "Materiales", "p": "M", "ico": "🧱", "c1": "#fb923c", "c2": "#9a3412", "subs": "Cemento, Fierro, Agregados, Ladrillo, Madera" },
+      { "n": "Mano de obra", "p": "L", "ico": "👷", "c1": "#60a5fa", "c2": "#1e40af", "subs": "Por día, Por metro, Por partida" },
+      { "n": "Equipos y alquiler", "p": "E", "ico": "🚜", "c1": "#a3e635", "c2": "#3f6212", "subs": "Mezcladora, Andamios, Vibradora" },
+      { "n": "Diseño y planos", "p": "D", "ico": "📐", "c1": "#c084fc", "c2": "#6b21a8", "subs": "Arquitectura, Estructuras, Instalaciones" }
+    ],
+    "productos": [
+      { "n": "Visita técnica y presupuesto", "cat": "Obras y servicios", "tipoVenta": "Servicio" },
+      { "n": "Remodelación (por m²)", "cat": "Obras y servicios", "tipoVenta": "Servicio" },
+      { "n": "Construcción de muro (por m²)", "cat": "Obras y servicios", "tipoVenta": "Servicio" },
+      { "n": "Cemento (bolsa 42.5 kg)", "cat": "Materiales", "tipoVenta": "Por unidad" },
+      { "n": "Fierro corrugado (varilla)", "cat": "Materiales", "tipoVenta": "Por unidad" },
+      { "n": "Ladrillo (millar)", "cat": "Materiales", "tipoVenta": "Por unidad" },
+      { "n": "Arena (m³)", "cat": "Materiales", "tipoVenta": "Por unidad" },
+      { "n": "Jornal de operario (día)", "cat": "Mano de obra", "tipoVenta": "Servicio" },
+      { "n": "Alquiler de mezcladora (día)", "cat": "Equipos y alquiler", "tipoVenta": "Servicio" },
+      { "n": "Planos de arquitectura", "cat": "Diseño y planos", "tipoVenta": "Servicio" }
+    ]
+  },
   "otro": {
     "n": "Otro negocio", "d": "Partes básicas, sin catálogo base",
     "mods": ["catalogo", "ventas", "inventario", "compras", "gastos", "impuestos"],

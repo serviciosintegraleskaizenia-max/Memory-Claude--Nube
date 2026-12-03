@@ -17,7 +17,7 @@ const b64 = t => 'data:text/plain;base64,' + Buffer.from(t).toString('base64');
 (async () => {
   const db = new Client({ connectionString: 'postgres://postgres:prueba123@127.0.0.1/desk_prueba' }); await db.connect();
   // Modelos de negocio
-  let r = await interno('/api/interno/desk-modelos'); ok('Oficina ve los 9 modelos de fábrica', Object.keys(r.d.modelos).length === 9 && r.d.modelos.farmacia.productos.length === 7, Object.keys(r.d.modelos || {}));
+  let r = await interno('/api/interno/desk-modelos'); ok('Oficina ve los 10 modelos de fábrica', Object.keys(r.d.modelos).length === 10 && r.d.modelos.construccion.n === 'Construcción y obras' && r.d.modelos.farmacia.productos.length === 7, Object.keys(r.d.modelos || {}));
   r = await interno('/api/interno/desk-modelos', { n: 'Gimnasio', d: 'Membresías y clases', mods: ['catalogo', 'ventas', 'gastos'], categorias: [{ ico: '🏋️', n: 'Membresías', p: 'M', subs: 'Mensual, Anual' }, { ico: '🧘', n: 'Clases', p: 'C' }], productos: [{ n: 'Membresía mensual', cat: 'Membresías', tipoVenta: 'Servicio' }, { n: 'Clase de yoga', cat: 'Clases', tipoVenta: 'Servicio' }, { n: 'Botella de agua', cat: 'Membresías', tipoVenta: 'Raro' }] });
   ok('crear el modelo Gimnasio', r.code === 200 && r.d.clave === 'gimnasio', r.d);
   r = await interno('/api/interno/desk-modelos', { n: 'Sin categorías', categorias: [] }); ok('modelo sin categorías: no', r.code === 400, r.d);

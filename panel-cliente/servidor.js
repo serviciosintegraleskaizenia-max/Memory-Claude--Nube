@@ -317,7 +317,7 @@ ruta('DELETE', '/api/archivos/:id', async (req, res, [id]) => {
 async function responderIA(a, pregunta) {
   const clave = descifrar(a.ia_clave);
   if (!clave) return 'Todavía no hay IA conectada. Kaizen la conecta desde Oficina; mientras tanto no hay respuesta real.';
-  const sistema = [a.prompt_base, a.prompt ? 'Ajustes del cliente:\n' + a.prompt : '',
+  const sistema = [bloqueMaestro(a), a.prompt_base, a.prompt ? 'Ajustes del cliente:\n' + a.prompt : '',
     (a.bienvenida || a.bienvenida_base) ? 'Mensaje de bienvenida: ' + (a.bienvenida || a.bienvenida_base) : ''].filter(Boolean).join('\n\n') || 'Eres un asistente amable y breve.';
   const control = new AbortController(); const reloj = setTimeout(() => control.abort(), 25000);
   try {
@@ -336,8 +336,9 @@ async function responderIA(a, pregunta) {
 const MODELO_VISION = 'anthropic/claude-sonnet-5.5';
 const { leerExcel, abrirZip } = require('./lector-xlsx');
 // Memoria amplia: si todo lo que sabe cabe, va completo; si no, la IA recibe el índice de archivos + las partes que tienen que ver con la pregunta.
-const MAX_TODO = 60000;          // caracteres: hasta aquí van todos los archivos completos en cada respuesta
-const PRESUPUESTO_PARTES = 50000; // caracteres de partes relevantes cuando hay más que eso
+// Más memoria (pedido de PEX, 3 dic): que lea los documentos completos y recuerde más.
+const MAX_TODO = 160000;         // caracteres: hasta aquí van todos los archivos completos en cada respuesta
+const PRESUPUESTO_PARTES = 100000; // caracteres de partes relevantes cuando hay más que eso
 const TAM_PARTE = 1800;           // tamaño de cada parte buscable
 const MAX_TEXTO_ARCHIVO = 1500000;
 let pdfParse;   // el lector de PDF (pdf-parse); si no está instalado, los PDF los lee la IA con visión
@@ -479,15 +480,15 @@ async function partesRelevantes(cuentaId, consulta, limite = 80) {
 // Lo que el cliente fue enseñando (sin la base de Kaizen): ajustes, bienvenida, memoria y archivos.
 // consulta = lo que se está preguntando (para elegir las partes de los archivos y de la memoria que tienen que ver).
 async function contextoAprendido(cuentaId, a, consulta = '') {
-  // Memoria 👍/👎: completa hasta 150; si hay más, las 75 más nuevas + las 75 que más tienen que ver con la pregunta.
+  // Memoria 👍/👎: completa hasta 300; si hay más, las 150 más nuevas + las 150 que más tienen que ver con la pregunta.
   const totalMem = Number((await pool.query('SELECT COUNT(*) AS n FROM ia_memoria WHERE cuenta_id = $1 AND activo', [cuentaId])).rows[0].n);
   let memoria;
-  if (totalMem <= 150) memoria = (await pool.query('SELECT id, tipo, pregunta, respuesta FROM ia_memoria WHERE cuenta_id = $1 AND activo ORDER BY id', [cuentaId])).rows;
+  if (totalMem <= 300) memoria = (await pool.query('SELECT id, tipo, pregunta, respuesta FROM ia_memoria WHERE cuenta_id = $1 AND activo ORDER BY id', [cuentaId])).rows;
   else {
-    const nuevas = (await pool.query('SELECT id, tipo, pregunta, respuesta FROM ia_memoria WHERE cuenta_id = $1 AND activo ORDER BY id DESC LIMIT 75', [cuentaId])).rows;
+    const nuevas = (await pool.query('SELECT id, tipo, pregunta, respuesta FROM ia_memoria WHERE cuenta_id = $1 AND activo ORDER BY id DESC LIMIT 150', [cuentaId])).rows;
     const pal = palabrasDe(consulta);
     const afines = pal.length ? (await pool.query(`SELECT id, tipo, pregunta, respuesta FROM ia_memoria WHERE cuenta_id = $1 AND activo
-      AND to_tsvector('spanish', pregunta || ' ' || respuesta) @@ to_tsquery('spanish', $2) ORDER BY ts_rank_cd(to_tsvector('spanish', pregunta || ' ' || respuesta), to_tsquery('spanish', $2)) DESC LIMIT 75`, [cuentaId, pal.join(' | ')]).catch(() => ({ rows: [] }))).rows : [];
+      AND to_tsvector('spanish', pregunta || ' ' || respuesta) @@ to_tsquery('spanish', $2) ORDER BY ts_rank_cd(to_tsvector('spanish', pregunta || ' ' || respuesta), to_tsquery('spanish', $2)) DESC LIMIT 150`, [cuentaId, pal.join(' | ')]).catch(() => ({ rows: [] }))).rows : [];
     const vistos = new Set(); memoria = [...afines, ...nuevas].filter(m => !vistos.has(m.id) && vistos.add(m.id)).sort((x, y) => x.id - y.id);
   }
   // Archivos.
@@ -524,8 +525,10 @@ async function contextoAprendido(cuentaId, a, consulta = '') {
   ];
   return partes.filter(Boolean).join('\n\n');
 }
+// Prompt maestro: lo pone Kaizen (Oficina → ficha → Panel del cliente) y manda sobre todo lo demás, en cada respuesta.
+function bloqueMaestro(a) { return a && a.prompt_maestro ? 'INSTRUCCIONES MAESTRAS DE LA EMPRESA (síguelas siempre, por encima de todo lo demás):\n' + a.prompt_maestro : ''; }
 async function sistemaDe(c, a, consulta = '') {
-  return [a.prompt_base || 'Eres un asistente amable y breve.', await contextoAprendido(c.id, a, consulta),
+  return [bloqueMaestro(a), a.prompt_base || 'Eres un asistente amable y breve.', await contextoAprendido(c.id, a, consulta),
     'Si te mandan un plano, foto o documento, míralo con cuidado: describe lo que ves, saca medidas y cantidades, y si te piden cotizar, cotiza con los precios de los archivos del negocio (si falta un precio, dilo).'].filter(Boolean).join('\n\n');
 }
 async function llamarIA(a, sistema, mensajes, visual) {
@@ -535,7 +538,7 @@ async function llamarIA(a, sistema, mensajes, visual) {
   const control = new AbortController(); const reloj = setTimeout(() => control.abort(), 90000);
   try {
     const r = await fetch(OPENROUTER, { method: 'POST', signal: control.signal, headers: { Authorization: 'Bearer ' + clave, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: modelo, max_tokens: 2000, messages: [{ role: 'system', content: sistema }, ...mensajes] }) });
+      body: JSON.stringify({ model: modelo, max_tokens: 4000, messages: [{ role: 'system', content: sistema }, ...mensajes] }) });
     const d = await r.json().catch(() => ({}));
     if (r.status === 401 || r.status === 403) return { texto: 'La clave de IA no es válida. Avísale a Kaizen.', modelo };
     if (!r.ok) return { texto: 'La IA no respondió (código ' + r.status + (d.error && d.error.message ? ': ' + String(d.error.message).slice(0, 160) : '') + '). Intenta de nuevo.', modelo };
@@ -611,7 +614,7 @@ ruta('POST', '/api/prueba/enviar', async (req, res) => {
   if (conv.titulo === 'Conversación nueva') await pool.query('UPDATE prueba_conversaciones SET titulo = $2 WHERE id = $1', [conv.id, (t || archivo.nombre).slice(0, 60)]);
   await pool.query('UPDATE ajustes SET prueba_activa = TRUE WHERE cuenta_id = $1', [c.id]);
   const a = await ajustesDe(c.id);
-  const hist = (await pool.query('SELECT id, rol, texto, archivo_nombre, archivo_tipo, archivo_datos FROM prueba_mensajes WHERE conversacion_id = $1 ORDER BY id DESC LIMIT 30', [conv.id])).rows.reverse();
+  const hist = (await pool.query('SELECT id, rol, texto, archivo_nombre, archivo_tipo, archivo_datos FROM prueba_mensajes WHERE conversacion_id = $1 ORDER BY id DESC LIMIT 60', [conv.id])).rows.reverse();
   const ultimo = hist[hist.length - 1];
   if (ultimo && ultimo.archivo_nombre && !esVisual(ultimo.archivo_nombre, ultimo.archivo_tipo)) ultimo.texto_archivo = await textoDeArchivo(ultimo.archivo_nombre, ultimo.archivo_tipo, ultimo.archivo_datos);
   const mensajes = hist.map(m => ({ role: m.rol === 'ia' ? 'assistant' : 'user', content: m.rol === 'ia' ? m.texto : contenidoDe(m, m === ultimo) }));
@@ -842,7 +845,8 @@ async function resumenCuenta(c) {
     plantillas_por_aprobar: await n("SELECT count(*)::int AS n FROM plantillas_whatsapp WHERE cuenta_id = $1 AND estado = 'Por aprobar (Kaizen)'"),
     mensajes_sin_leer: await n("SELECT count(*)::int AS n FROM mensajes_kaizen WHERE cuenta_id = $1 AND de = 'cliente' AND leido = FALSE"),
     recibos_por_pagar: await n("SELECT count(*)::int AS n FROM recibos WHERE cuenta_id = $1 AND estado <> 'Pagado'"),
-    desk: await desk.estadoInterno(c)
+    desk: await desk.estadoInterno(c),
+    prompt_maestro: (await ajustesDe(c.id)).prompt_maestro || ''
   };
 }
 
@@ -905,6 +909,7 @@ ruta('POST', '/api/interno/configurar', async (req, res) => {
     await ajustesDe(c.id);
     if (typeof f.ia.prompt_base === 'string') await pool.query('UPDATE ajustes SET prompt_base = $2 WHERE cuenta_id = $1', [c.id, texto(f.ia.prompt_base, 12000)]);
     if (typeof f.ia.bienvenida_base === 'string') await pool.query('UPDATE ajustes SET bienvenida_base = $2 WHERE cuenta_id = $1', [c.id, texto(f.ia.bienvenida_base, 500)]);
+    if (typeof f.ia.prompt_maestro === 'string') await pool.query('UPDATE ajustes SET prompt_maestro = $2 WHERE cuenta_id = $1', [c.id, texto(f.ia.prompt_maestro, 60000)]);
     if (typeof f.ia.modelo === 'string') await pool.query('UPDATE ajustes SET ia_modelo = $2 WHERE cuenta_id = $1', [c.id, texto(f.ia.modelo, 100)]);
     if (typeof f.ia.clave === 'string') {
       const clave = f.ia.clave.trim();
@@ -1047,7 +1052,7 @@ ruta('POST', '/api/interno/avisos/leidos', async (req, res) => {
 });
 
 // ---------- Zentralia Desk ----------
-const desk = require('./desk')({ ruta, pool, json, leerCuerpo, texto, cookies, hashClave, claveCorrecta, cifrar, descifrar, SEGURO, llamarIA, ajustesDe, OPENROUTER, leerArchivo });
+const desk = require('./desk')({ ruta, pool, json, leerCuerpo, texto, cookies, hashClave, claveCorrecta, cifrar, descifrar, SEGURO, llamarIA, ajustesDe, OPENROUTER, leerArchivo, contextoAprendido, bloqueMaestro });
 ruta('GET', '/api/interno/desk-modelos', async (req, res) => {
   if (!internoOk(req, res)) return;
   json(res, 200, { modelos: await desk.modelos() });

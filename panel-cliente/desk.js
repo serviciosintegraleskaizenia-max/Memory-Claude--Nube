@@ -548,13 +548,17 @@ module.exports = function instalarDesk(ctx) {
     if (ia.general === false) return json(res, 403, { error: 'La IA está apagada para esta empresa (IA del negocio).' });
     if (parte !== 'general' && ia.mods && ia.mods[parte] === false) return json(res, 403, { error: 'La IA está apagada en esta parte.' });
     const entrenamiento = texto((ia.notas || {})[parte], 8000), documentos = await textoEntrenamiento(u.cuenta_id, parte);
-    const sistema = [`Eres la IA de la parte «${parte}» de Zentralia Desk, el panel de la empresa ${u.nombre_empresa}. Respondes en español sencillo, breve y práctico, a ${u.nombre} (${u.cargo || u.rol}).`,
+    // Lo que la empresa ya le enseñó a su IA en el panel clásico (prompt, memoria 👍/👎 y archivos) también vale en el Desk (PEX, 3 dic).
+    const aprendido = ctx.contextoAprendido ? await ctx.contextoAprendido(u.cuenta_id, a, (Array.isArray(f.historial) ? f.historial.slice(-2).map(m => texto(m.t, 500)).join(' ') + ' ' : '') + pregunta).catch(() => '') : '';
+    const sistema = [ctx.bloqueMaestro ? ctx.bloqueMaestro(a) : '',
+      `Eres la IA de la parte «${parte}» de Zentralia Desk, el panel de la empresa ${u.nombre_empresa}. Respondes en español sencillo, breve y práctico, a ${u.nombre} (${u.cargo || u.rol}).`,
       'Usa SOLO los datos que te pasan; si algo no está, dilo. No inventes cifras. Si es un tema de impuestos o legal, aclara que es orientativo y que lo confirme el contador.',
-      a.prompt_base ? 'Sobre el negocio:\n' + texto(a.prompt_base, 6000) : '',
+      a.prompt_base ? 'Sobre el negocio:\n' + texto(a.prompt_base, 12000) : '',
+      aprendido ? 'Lo que la empresa le enseñó a su IA (entrenamiento):\n' + aprendido : '',
       entrenamiento ? 'Instrucciones del gerente para esta parte:\n' + entrenamiento : '',
       documentos ? 'Documentos del negocio para esta parte (úsalos para responder):' + documentos : '',
       contexto ? 'Datos actuales del panel:\n' + contexto : ''].filter(Boolean).join('\n\n');
-    const historial = Array.isArray(f.historial) ? f.historial.slice(-10).map(m => ({ role: m.r === 'ia' ? 'assistant' : 'user', content: texto(m.t, 3000) })) : [];
+    const historial = Array.isArray(f.historial) ? f.historial.slice(-20).map(m => ({ role: m.r === 'ia' ? 'assistant' : 'user', content: texto(m.t, 3000) })) : [];
     const r = await llamarIA(a, sistema, [...historial, { role: 'user', content: pregunta }], false);
     await pool.query('INSERT INTO desk_ia_uso (cuenta_id, usuario_id, parte) VALUES ($1, $2, $3)', [u.cuenta_id, u.id, parte]);
     json(res, 200, { ok: true, texto: r.texto });

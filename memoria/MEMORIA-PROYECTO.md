@@ -433,3 +433,10 @@ Cuando termine todo lo de Meta y WhatsApp, recordarle al dueño: **chat de las p
 ## 3 dic · Zentralia Desk paquete 2 (lo que había quedado pendiente)
 - El dueño preguntó si quedaba algo pendiente; se le explicó con honestidad y pidió armar lo que faltaba. Hecho: modelos de negocio creados/ampliados en Oficina, IA entrenada con documentos por parte, avisos automáticos de la mañana, foto de fondo propia, encuestas de satisfacción y n8n respeta la etiqueta `humano`. Detalle en `memoria/AJUSTES-PANEL-CLIENTE.md`.
 - Solo dependen de terceros: SUNAT (elegir proveedor), recordatorios por WhatsApp (Meta) y la prueba con el Chatwoot real.
+
+## 3 dic (noche) · Oficina v2 y PEX a Zentralia Desk
+- El dueño aprobó las fotos de la Oficina v2 («sí») y respondió: Base del asistente al panel de correo → Herramientas (solo Programador);
+  PEX en su misma cuenta con el modelo «Construcción y obras» y dominio **pexsolutions.kaizenia.app**; redes por socio + traer de Meta;
+  IA por empresa; catálogo con precio base editable; Apps queda en el menú; **Redes sociales no se toca**.
+- Programado y probado todo (detalle en `memoria/PLAN-OFICINA-V2.md` → «Hecho (3 dic, noche)»).
+- Pendiente del dueño: poner los precios del catálogo; pegar el prompt maestro de PEX; seguir los pasos de PEX en `memoria/INSTALAR-PANEL.md`.

@@ -23,6 +23,12 @@ No comparte sesiones ni código con Oficina.
 - `node crear-cliente.js listar`
 - `node crear-cliente.js suspender --usuario pexsolutions --motivo "Pago pendiente"`
 - `node crear-cliente.js activar --usuario pexsolutions`
+- `node crear-cliente.js respaldo-ia --usuario pexsolutions` → guarda en un archivo todo lo que se le enseñó a la IA (instrucciones, prompt maestro, documentos, memoria 👍/👎).
+- `node crear-cliente.js restaurar-ia --usuario pexsolutions --archivo respaldo-ia-pexsolutions-AAAA-MM-DD.json` → lo vuelve a cargar (agrega lo que falte; no borra nada).
+
+**Prompt maestro (3 dic):** Kaizen lo pega en Oficina → ficha → Panel del cliente → «🧠 Prompt maestro». La IA lo pone primero en cada respuesta
+(chat de prueba, respuestas rápidas y Zentralia Desk). La IA del Desk también usa el entrenamiento clásico (instrucciones, memoria y archivos).
+Memoria ampliada: archivos completos hasta 160 mil caracteres (antes 60 mil), 300 recuerdos (antes 150), 60 mensajes de conversación.
 - `node crear-cliente.js clave --usuario pexsolutions --clave "nueva-clave"`
 
 Suspender una cuenta cierra su sesión y, al entrar, le muestra el motivo.

@@ -149,6 +149,8 @@ CREATE TABLE IF NOT EXISTS enlaces (
 ALTER TABLE cuentas ADD COLUMN IF NOT EXISTS visto TIMESTAMPTZ;
 ALTER TABLE ajustes ADD COLUMN IF NOT EXISTS prompt_base TEXT NOT NULL DEFAULT '';
 ALTER TABLE ajustes ADD COLUMN IF NOT EXISTS bienvenida_base TEXT NOT NULL DEFAULT '';
+-- Prompt maestro de la empresa (lo pone Kaizen): va primero en cada respuesta de la IA, en el chat de prueba y en Zentralia Desk.
+ALTER TABLE ajustes ADD COLUMN IF NOT EXISTS prompt_maestro TEXT NOT NULL DEFAULT '';
 ALTER TABLE plantillas_whatsapp ADD COLUMN IF NOT EXISTS origen TEXT NOT NULL DEFAULT 'kaizen';
 ALTER TABLE plantillas_whatsapp ADD COLUMN IF NOT EXISTS creada TIMESTAMPTZ NOT NULL DEFAULT now();
 ALTER TABLE mensajes_kaizen ADD COLUMN IF NOT EXISTS archivo_nombre TEXT NOT NULL DEFAULT '';

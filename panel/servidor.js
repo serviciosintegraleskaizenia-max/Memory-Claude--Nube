@@ -196,6 +196,9 @@ async function inicializarTablas() {
   await client.query('ALTER TABLE mensajes ADD COLUMN IF NOT EXISTS imagen TEXT');
   await client.query('ALTER TABLE mensajes ADD COLUMN IF NOT EXISTS audio TEXT');
   await client.query('ALTER TABLE mensajes ADD COLUMN IF NOT EXISTS audio_seg INTEGER');
+  // Documentos en el chat (PDF, Word, Excel…), como en WhatsApp.
+  await client.query('ALTER TABLE mensajes ADD COLUMN IF NOT EXISTS archivo TEXT');
+  await client.query('ALTER TABLE mensajes ADD COLUMN IF NOT EXISTS archivo_nombre TEXT');
   // Reglas que enseña el equipo al asistente: se confirman y se aprueban antes de que la IA las use.
   await client.query(`CREATE TABLE IF NOT EXISTS reglas_entrenamiento (
     id SERIAL PRIMARY KEY, texto TEXT NOT NULL, medio TEXT NOT NULL DEFAULT 'texto', origen TEXT NOT NULL DEFAULT '',
@@ -1070,6 +1073,13 @@ async function registrar(u, accion, entidad, entidadId, anterior, nuevo, detalle
 
 const MAX_CUERPO = 30 * 1024 * 1024;
 
+// Documento del chat: solo tipos de oficina comunes y hasta 10 MB. Devuelve { tipo, bytes } o null.
+const TIPOS_DOC_CHAT = /^data:(application\/pdf|application\/msword|application\/vnd\.openxmlformats-officedocument\.(?:wordprocessingml\.document|spreadsheetml\.sheet|presentationml\.presentation)|application\/vnd\.ms-excel|application\/vnd\.ms-powerpoint|text\/plain|text\/csv|application\/zip|application\/x-zip-compressed);base64,([A-Za-z0-9+/=]+)$/;
+function datosArchivoChat(dataUrl) {
+  if (typeof dataUrl !== 'string' || dataUrl.length > 14 * 1024 * 1024) return null;
+  const m = dataUrl.match(TIPOS_DOC_CHAT);
+  return m ? { tipo: m[1], bytes: Buffer.from(m[2], 'base64') } : null;
+}
 function leerCuerpo(req) {
   return new Promise((resolve, reject) => {
     let data = '';
@@ -2607,7 +2617,7 @@ http.createServer(async (req, res) => {
       if (!existe || con === u.usuario) return json(res, 400, { error: 'Contacto no válido' });
       await client.query('UPDATE mensajes SET leido = TRUE WHERE de = $1 AND para = $2 AND leido = FALSE', [con, u.usuario]);
       const r = await client.query(
-        `SELECT id, de, para, texto, fecha, (imagen IS NOT NULL) AS "tieneImagen", (audio IS NOT NULL) AS "tieneAudio", COALESCE(audio_seg, 0) AS "audioSeg" FROM (
+        `SELECT id, de, para, texto, fecha, (imagen IS NOT NULL) AS "tieneImagen", (audio IS NOT NULL) AS "tieneAudio", COALESCE(audio_seg, 0) AS "audioSeg", (archivo IS NOT NULL) AS "tieneArchivo", archivo_nombre AS "archivoNombre" FROM (
            SELECT * FROM mensajes
            WHERE (de = $1 AND para = $2) OR (de = $2 AND para = $1)
            ORDER BY fecha DESC, id DESC LIMIT 100
@@ -2712,6 +2722,15 @@ http.createServer(async (req, res) => {
       await registrar(u, 'perfil_foto', 'usuario', u.usuario, '', '', 'Cambió su foto de perfil');
       return json(res, 200, { ok: true });
     }
+    if (req.method === 'GET' && url === '/api/chat/archivo') {
+      if (!puede('usar_chat')) return json(res, 403, { error: 'No tienes permiso para usar el chat.' });
+      const archivoId = Number(new URL(req.url, 'http://localhost').searchParams.get('id'));
+      const fila = (await client.query('SELECT archivo, archivo_nombre FROM mensajes WHERE id = $1 AND (de = $2 OR para = $2)', [archivoId, u.usuario])).rows[0];
+      const d = fila && datosArchivoChat(fila.archivo);
+      if (!d) return json(res, 404, { error: 'Documento no encontrado' });
+      res.writeHead(200, { 'Content-Type': d.tipo, 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(fila.archivo_nombre || 'documento')}`, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, max-age=3600' });
+      return res.end(d.bytes);
+    }
     if (req.method === 'GET' && url === '/api/chat/audio') {
       if (!puede('usar_chat')) return json(res, 403, { error: 'No tienes permiso para usar el chat.' });
       const audioId = Number(new URL(req.url, 'http://localhost').searchParams.get('id'));
@@ -2760,9 +2779,11 @@ http.createServer(async (req, res) => {
     }
     if (req.method === 'POST' && url === '/api/chat/enviar') {
       if (!puede('usar_chat')) return json(res, 403, { error: 'No tienes permiso para usar el chat.' });
-      const { para, texto: contenido, imagen, audio, audioSeg } = await leerCuerpo(req);
+      const { para, texto: contenido, imagen, audio, audioSeg, archivo, archivoNombre } = await leerCuerpo(req);
       const limpio = String(contenido || '').trim();
-      if ((!limpio && !imagen && !audio) || limpio.length > 1000) {
+      if (archivo && !datosArchivoChat(archivo)) return json(res, 400, { error: 'El documento debe ser PDF, Word, Excel, PowerPoint, texto, CSV o ZIP y pesar menos de 10 MB.' });
+      const nombreDoc = archivo ? (String(archivoNombre || 'documento').replace(/[\\/:*?"<>|\r\n]+/g, ' ').trim().slice(0, 120) || 'documento') : null;
+      if ((!limpio && !imagen && !audio && !archivo) || limpio.length > 1000) {
         return json(res, 400, { error: 'El mensaje debe tener entre 1 y 1000 caracteres.' });
       }
       if (imagen && (!/^data:image\/(png|jpeg|webp|gif);base64,/.test(imagen) || imagen.length > 3000000)) {
@@ -2773,8 +2794,8 @@ http.createServer(async (req, res) => {
       }
       const existe = await existeDestinoChat(para || '');
       if (!existe || para === u.usuario) return json(res, 400, { error: 'Destinatario no válido.' });
-      await client.query('INSERT INTO mensajes (de, para, texto, imagen, audio, audio_seg) VALUES ($1, $2, $3, $4, $5, $6)', [u.usuario, para, limpio, imagen || null, audio || null, audio ? Math.max(0, Math.min(Number(audioSeg) || 0, 86400)) : null]);
-      pushAvisos.avisarUsuario(para, 'Mensaje de ' + (u.nombre || u.usuario), audio && !limpio ? 'Te envió una nota de voz.' : imagen && !limpio ? 'Te envió una imagen.' : limpio.slice(0, 160), esChoferChat(para) ? '/chofer' : '/');
+      await client.query('INSERT INTO mensajes (de, para, texto, imagen, audio, audio_seg, archivo, archivo_nombre) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)', [u.usuario, para, limpio, imagen || null, audio || null, audio ? Math.max(0, Math.min(Number(audioSeg) || 0, 86400)) : null, archivo || null, nombreDoc]);
+      pushAvisos.avisarUsuario(para, 'Mensaje de ' + (u.nombre || u.usuario), audio && !limpio ? 'Te envió una nota de voz.' : imagen && !limpio ? 'Te envió una imagen.' : archivo && !limpio ? 'Te envió un documento: ' + nombreDoc : limpio.slice(0, 160), esChoferChat(para) ? '/chofer' : '/');
       await registrar(u, 'mensaje_enviado', 'chat', para, '', '', 'Mensaje privado a ' + para);
       return json(res, 200, { ok: true });
     }

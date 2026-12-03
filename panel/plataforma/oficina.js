@@ -72,6 +72,15 @@ const ENLACES_INICIALES = [
 ];
 
 function texto(v, max = 200) { return String(v ?? '').trim().slice(0, max); }
+// Programas de fábrica (sin precio: el dueño pone los precios en el catálogo).
+// configura = qué se pregunta al crear la empresa: correo, operaciones, redes, desk, ia.
+const PROGRAMAS_BASE = [
+  ['correo', 'Panel de correo para agencias de viaje', '📧', 'Lee los correos de reservas con IA, los ordena y los reparte al equipo.', [], ['correo'], 10],
+  ['operaciones', 'Reservas y operaciones', '🚐', 'Servicios del día, choferes, vouchers y proformas. Necesita el panel de correo.', ['correo'], ['operaciones'], 20],
+  ['desk', 'Zentralia Desk', '🖥️', 'Panel del negocio: clientes, agenda, ventas, inventario, gastos, nómina, IA y bandeja de redes.', [], ['desk', 'redes', 'ia'], 30],
+  ['wb', 'Zentralia WB (automatización de redes)', '🤖', 'La IA responde WhatsApp, Instagram y Facebook, con CRM y campañas.', [], ['redes', 'ia'], 40]
+];
+const CONFIGURA_OK = ['correo', 'operaciones', 'redes', 'desk', 'ia'];
 function monto(v) { const n = Number(String(v ?? '').replace(/[^0-9.\-]/g, '')); return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0; }
 function fechaValida(v) { return /^\d{4}-\d{2}-\d{2}$/.test(v || '') && !isNaN(Date.parse(v + 'T12:00:00Z')); }
 function moneda(v) { const m = texto(v, 5); return m || 'US$'; }
@@ -138,6 +147,20 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
     for (const col of ['plan', 'contacto', 'telefono', 'correo_contacto', 'ia_clave', 'n8n_clave', 'correo_lectura', 'correo_host', 'correo_clave']) {
       await client.query(`ALTER TABLE empresas ADD COLUMN IF NOT EXISTS ${col} TEXT NOT NULL DEFAULT ''`);
     }
+    // Catálogo de programas (Oficina v2, 3 dic): lo que vende Kaizen, con precio base que se edita en cada empresa.
+    // Los programas futuros se agregan aquí (Herramientas → 📦 Catálogo de programas).
+    await client.query(`CREATE TABLE IF NOT EXISTS oficina_programas (
+      clave TEXT PRIMARY KEY, nombre TEXT NOT NULL, icono TEXT NOT NULL DEFAULT '📦', descripcion TEXT NOT NULL DEFAULT '',
+      precio_creacion NUMERIC(12,2) NOT NULL DEFAULT 0, precio_mensual NUMERIC(12,2) NOT NULL DEFAULT 0, moneda VARCHAR(5) NOT NULL DEFAULT 'US$',
+      requiere JSONB NOT NULL DEFAULT '[]', configura JSONB NOT NULL DEFAULT '[]', activo BOOLEAN NOT NULL DEFAULT TRUE, orden INTEGER NOT NULL DEFAULT 100,
+      creado TIMESTAMPTZ NOT NULL DEFAULT NOW())`);
+    for (const [clave, nombre, icono, descripcion, requiere, configura, orden] of PROGRAMAS_BASE) {
+      await client.query(`INSERT INTO oficina_programas (clave, nombre, icono, descripcion, requiere, configura, orden) VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (clave) DO NOTHING`,
+        [clave, nombre, icono, descripcion, JSON.stringify(requiere), JSON.stringify(configura), orden]);
+    }
+    await client.query("ALTER TABLE empresas ADD COLUMN IF NOT EXISTS programas JSONB NOT NULL DEFAULT '[]'");
+    await client.query("ALTER TABLE empresas ADD COLUMN IF NOT EXISTS rubro TEXT NOT NULL DEFAULT ''");
+    await client.query("ALTER TABLE empresas ADD COLUMN IF NOT EXISTS ia_cfg JSONB NOT NULL DEFAULT '{}'");
     await client.query(`CREATE TABLE IF NOT EXISTS oficina_pagos (
       id SERIAL PRIMARY KEY, empresa_id INTEGER, concepto TEXT NOT NULL, monto NUMERIC(12,2) NOT NULL DEFAULT 0,
       moneda VARCHAR(5) NOT NULL DEFAULT 'US$', vence DATE NOT NULL, pagado_el DATE, forma TEXT NOT NULL DEFAULT '',
@@ -934,6 +957,7 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
           id: d.id, nombre: d.nombre, slug: d.slug, url: d.url, estado: d.estado, vivo: d.vivo, es_demo: d.es_demo, externa: d.externa,
           administracion: e.administracion || 'kaizen', logo: e.logo || '', nombre_oficina: e.nombre_oficina || '', razon_social: e.razon_social || '', documento: e.documento || '', pais: e.pais || '', direccion: e.direccion || '', web: e.web || '', redes: e.redes || '', metodos_pago: e.metodos_pago || '[]', plan_cobro: e.plan_cobro || '', plan: e.plan, contacto: e.contacto, telefono: e.telefono, correo_contacto: e.correo_contacto, notas: e.notas,
           tieneClaveIA: Boolean(claveDe(e)), claveIAPropia: Boolean(e.ia_clave), tieneN8n: Boolean(e.n8n_clave), correo_lectura: e.correo_lectura || '', correo_host: e.correo_host || '', tieneCorreo: Boolean(e.correo_clave),
+          programas: Array.isArray(e.programas) ? e.programas : [], rubro: e.rubro || '', ia_cfg: e.ia_cfg || {},
           pago: d.pagoCentral || {}, pagado: (d.cuenta || {}).pagado || '', etapaPago: d.etapaPago,
           usuarios: (d.numeros || {}).usuarios ?? null, correosHoy: (d.numeros || {}).correos_hoy ?? null, error: d.error || '',
           ia: ia.get(d.id) || { tiene: false }
@@ -1075,6 +1099,18 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
   }
   // El chat del panel del cliente (ej. PEX Solutions ↔ Kaizen Consulting) también va en «Chat con los negocios».
   const CLIENTE = '__cliente', KAIZEN = '__kaizen';
+  // Chat como WhatsApp (Oficina v2): fotos, notas de voz y documentos en la base de cada negocio.
+  // Si el panel del negocio todavía no tiene las columnas, se agregan aquí (una vez por empresa).
+  const chatListo = new Set();
+  async function prepararChat(e, db) {
+    if (chatListo.has(e.id)) return;
+    for (const c of ['imagen TEXT', 'audio TEXT', 'audio_seg INTEGER', 'archivo TEXT', 'archivo_nombre TEXT']) await db.query('ALTER TABLE mensajes ADD COLUMN IF NOT EXISTS ' + c);
+    chatListo.add(e.id);
+  }
+  const TIPOS_DOC = /^data:(application\/pdf|application\/msword|application\/vnd\.openxmlformats-officedocument\.(?:wordprocessingml\.document|spreadsheetml\.sheet|presentationml\.presentation)|application\/vnd\.ms-excel|application\/vnd\.ms-powerpoint|text\/plain|text\/csv|application\/zip|application\/x-zip-compressed);base64,([A-Za-z0-9+/=]+)$/;
+  const TIPOS_IMG = /^data:(image\/(?:png|jpeg|webp|gif));base64,([A-Za-z0-9+/=]+)$/;
+  const TIPOS_AUDIO = /^data:(audio\/(?:webm|ogg|mp4|mpeg|wav|x-m4a))(?:;[^,]*)?;base64,([A-Za-z0-9+/=]+)$/;
+  function adjuntoValido(valor, regex, max) { return typeof valor === 'string' && valor.length <= max && regex.test(valor); }
   async function slugPanelCliente(empresaId) {
     return ((await client.query('SELECT slug FROM automatizacion_clientes WHERE empresa_id = $1 LIMIT 1', [Number(empresaId)]).catch(() => ({ rows: [] }))).rows[0] || {}).slug || null;
   }
@@ -2350,6 +2386,90 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
         return json(res, 200, { ok: true, aviso });
       }
 
+      // ---------- Catálogo de programas ----------
+      if (req.method === 'GET' && url === '/api/oficina/programas') {
+        const programas = (await client.query('SELECT * FROM oficina_programas ORDER BY orden, lower(nombre)')).rows.map(x => ({ ...x, precio_creacion: Number(x.precio_creacion), precio_mensual: Number(x.precio_mensual) }));
+        const uso = {};
+        for (const e of (await client.query("SELECT programas FROM empresas WHERE jsonb_array_length(COALESCE(programas, '[]'::jsonb)) > 0")).rows) for (const x of e.programas || []) uso[x.clave] = (uso[x.clave] || 0) + 1;
+        return json(res, 200, { programas: programas.map(x => ({ ...x, empresas: uso[x.clave] || 0 })), configura: CONFIGURA_OK });
+      }
+      if (req.method === 'POST' && (url === '/api/oficina/programas/guardar' || url === '/api/oficina/programas/borrar')) {
+        if (u.grupo !== 'Programador') return json(res, 403, { error: 'Solo el Programador cambia el catálogo de programas.' });
+        const f = await leerCuerpo(req);
+        if (url.endsWith('/borrar')) {
+          const clave = texto(f.clave, 40);
+          const usa = (await client.query("SELECT nombre FROM empresas WHERE programas @> $1::jsonb", [JSON.stringify([{ clave }])])).rows.map(x => x.nombre);
+          if (usa.length) return json(res, 400, { error: 'No se puede borrar: lo usan ' + usa.join(', ') + '. Puedes desactivarlo para que no salga al crear empresas.' });
+          await client.query('DELETE FROM oficina_programas WHERE clave = $1', [clave]);
+          await registrar(u, 'programa_borrado', 'programa', clave, '', '', '');
+          return json(res, 200, { ok: true });
+        }
+        const nombre = texto(f.nombre, 120).trim();
+        if (!nombre) return json(res, 400, { error: 'Escribe el nombre del programa.' });
+        let clave = texto(f.clave, 40).trim();
+        if (!clave) {
+          clave = nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'programa';
+          const base = clave; let n = 2;
+          while ((await client.query('SELECT 1 FROM oficina_programas WHERE clave = $1', [clave])).rowCount) clave = base + '-' + n++;
+        }
+        const lista = (v, ok) => (Array.isArray(v) ? v : []).map(x => texto(x, 40)).filter(x => !ok || ok.includes(x));
+        const claves = (await client.query('SELECT clave FROM oficina_programas')).rows.map(x => x.clave);
+        await client.query(`INSERT INTO oficina_programas (clave, nombre, icono, descripcion, precio_creacion, precio_mensual, moneda, requiere, configura, activo, orden)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+          ON CONFLICT (clave) DO UPDATE SET nombre = EXCLUDED.nombre, icono = EXCLUDED.icono, descripcion = EXCLUDED.descripcion, precio_creacion = EXCLUDED.precio_creacion,
+            precio_mensual = EXCLUDED.precio_mensual, moneda = EXCLUDED.moneda, requiere = EXCLUDED.requiere, configura = EXCLUDED.configura, activo = EXCLUDED.activo, orden = EXCLUDED.orden`,
+          [clave, nombre, texto(f.icono, 8) || '📦', texto(f.descripcion, 400), Math.max(0, monto(f.precio_creacion)), Math.max(0, monto(f.precio_mensual)), texto(f.moneda, 5) || 'US$',
+            JSON.stringify(lista(f.requiere, claves).filter(x => x !== clave)), JSON.stringify(lista(f.configura, CONFIGURA_OK)), f.activo !== false, Math.max(0, Math.min(9999, Number(f.orden) || 100))]);
+        await registrar(u, 'programa_guardado', 'programa', clave, '', nombre, '');
+        return json(res, 200, { ok: true, clave });
+      }
+      // Programas que compró una empresa (con su precio para ella), su tipo de negocio y cómo usa la IA.
+      if (req.method === 'POST' && url === '/api/oficina/empresa-programas') {
+        if (u.grupo !== 'Programador') return json(res, 403, { error: 'Solo el Programador cambia los programas de una empresa.' });
+        const f = await leerCuerpo(req);
+        const e = await A.empresa(f.empresa_id);
+        const catalogo = new Map((await client.query('SELECT * FROM oficina_programas')).rows.map(x => [x.clave, x]));
+        const programas = (Array.isArray(f.programas) ? f.programas : []).filter(x => x && catalogo.has(String(x.clave))).slice(0, 30).map(x => {
+          const c = catalogo.get(String(x.clave));
+          return { clave: c.clave, nombre: c.nombre, precio_creacion: x.precio_creacion === undefined ? Number(c.precio_creacion) : Math.max(0, monto(x.precio_creacion)),
+            precio_mensual: x.precio_mensual === undefined ? Number(c.precio_mensual) : Math.max(0, monto(x.precio_mensual)), moneda: texto(x.moneda, 5) || c.moneda || 'US$' };
+        });
+        const falta = programas.flatMap(x => (catalogo.get(x.clave).requiere || []).filter(r => !programas.some(y => y.clave === r)).map(r => `${x.nombre} necesita ${(catalogo.get(r) || { nombre: r }).nombre}`));
+        if (falta.length) return json(res, 400, { error: falta.join(' · ') });
+        const ia = f.ia_cfg || {};
+        const iaCfg = { paga: ia.paga === 'empresa' ? 'empresa' : 'kaizen', tope: Math.max(0, Math.min(100000, monto(ia.tope))),
+          usos: Object.fromEntries(['chatbot', 'imagenes', 'contable', 'automatizacion'].map(k => [k, Boolean((ia.usos || {})[k])])) };
+        await client.query('UPDATE empresas SET programas = $1, rubro = $2, ia_cfg = $3 WHERE id = $4', [JSON.stringify(programas), texto(f.rubro, 60), JSON.stringify(iaCfg), e.id]);
+        await registrar(u, 'empresa_programas', 'empresa', e.slug, '', programas.map(x => x.nombre).join(', '), '');
+        return json(res, 200, { ok: true, programas, ia_cfg: iaCfg });
+      }
+      // Correo de lectura (Yahoo u otro IMAP) de cada empresa: ahora se configura en Herramientas → 🧠 Asistente (solo Programador).
+      if (url === '/api/oficina/correo-lectura') {
+        if (u.grupo !== 'Programador') return json(res, 403, { error: 'Solo el Programador configura el correo de lectura.' });
+        if (req.method === 'GET') {
+          const e = await A.empresa(p.get('empresa'));
+          return json(res, 200, { correo_lectura: e.correo_lectura || '', correo_host: e.correo_host || 'imap.mail.yahoo.com', tieneCorreo: Boolean(e.correo_clave) });
+        }
+        const f = await leerCuerpo(req);
+        const e = await A.empresa(f.empresa_id);
+        const usuario = f.borrar ? '' : texto(f.correo_usuario || '', 120).trim();
+        if (!f.borrar && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(usuario)) return json(res, 400, { error: 'Escribe el correo completo (ej.: nombre@yahoo.com).' });
+        const host = f.borrar ? '' : (texto(f.correo_host || '', 120).trim() || 'imap.mail.yahoo.com');
+        if (host && !/^[a-z0-9.-]+$/i.test(host)) return json(res, 400, { error: 'El servidor IMAP no es válido (ej.: imap.mail.yahoo.com).' });
+        const clave = f.borrar ? '' : (f.correo_clave ? texto(f.correo_clave, 200) : (e.correo_clave || ''));
+        if (!f.borrar && !clave) return json(res, 400, { error: 'Falta la contraseña de aplicación del correo.' });
+        await client.query('UPDATE empresas SET correo_lectura = $1, correo_host = $2, correo_clave = $3 WHERE id = $4', [usuario, host, clave, e.id]);
+        const valor = usuario && clave ? JSON.stringify({ buzon: usuario, imap: { host, puerto: 993, usuario, clave } }) : '';
+        let aviso = '';
+        try {
+          await A.conEmpresa(e, async db => {
+            await db.query("CREATE TABLE IF NOT EXISTS zentralia_ajustes (clave TEXT PRIMARY KEY, valor TEXT NOT NULL DEFAULT '')");
+            await db.query('INSERT INTO zentralia_ajustes (clave, valor) VALUES ($1, $2) ON CONFLICT (clave) DO UPDATE SET valor = EXCLUDED.valor', ['imap_cuenta', valor]);
+          });
+        } catch (err) { aviso = 'Guardado en Oficina, pero no se pudo enviar al panel de la empresa (¿está encendido?): ' + err.message; }
+        await registrar(u, 'oficina_editar_cliente', 'empresa', e.slug, '', '', valor ? 'correo de lectura guardado' : 'correo de lectura quitado');
+        return json(res, 200, { ok: true, aviso });
+      }
       if (req.method === 'GET' && url === '/api/oficina/chat/contactos') {
         return json(res, 200, { empresas: await contactosConPanelCliente() });
       }
@@ -2366,8 +2486,9 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
         const r = await A.conEmpresa(e, async db => {
           const yo = await programadorDe(db);
           if (!yo) return { error: 'Esa empresa no tiene un usuario Programador para chatear.' };
+          await prepararChat(e, db);
           await db.query('UPDATE mensajes SET leido = TRUE WHERE de = $1 AND para = $2 AND leido = FALSE', [con, yo.usuario]);
-          const m = (await db.query(`SELECT id, de, para, texto, fecha, (imagen IS NOT NULL) AS "tieneImagen" FROM (
+          const m = (await db.query(`SELECT id, de, para, texto, fecha, (imagen IS NOT NULL) AS "tieneImagen", (audio IS NOT NULL) AS "tieneAudio", COALESCE(audio_seg, 0) AS "audioSeg", (archivo IS NOT NULL) AS "tieneArchivo", archivo_nombre AS "archivoNombre" FROM (
               SELECT * FROM mensajes WHERE (de = $1 AND para = $2) OR (de = $2 AND para = $1) ORDER BY fecha DESC, id DESC LIMIT 100) t
             ORDER BY fecha, id`, [yo.usuario, con])).rows;
           return { yo: yo.usuario, mensajes: m };
@@ -2375,9 +2496,34 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
         if (r.error) return json(res, 400, r);
         return json(res, 200, r);
       }
+      // Foto, nota de voz o documento de un mensaje del chat (se lee de la base del negocio).
+      if (req.method === 'GET' && url === '/api/oficina/chat/adjunto') {
+        const e = await A.empresa(p.get('empresa'));
+        const tipo = ['imagen', 'audio', 'archivo'].includes(p.get('tipo')) ? p.get('tipo') : 'imagen';
+        const fila = await A.conEmpresa(e, async db => {
+          const yo = await programadorDe(db);
+          if (!yo) return null;
+          await prepararChat(e, db);
+          return (await db.query(`SELECT ${tipo} AS dato, archivo_nombre FROM mensajes WHERE id = $1 AND (de = $2 OR para = $2)`, [Number(p.get('id')) || 0, yo.usuario])).rows[0] || null;
+        });
+        const m = fila && String(fila.dato || '').match(tipo === 'imagen' ? TIPOS_IMG : tipo === 'audio' ? TIPOS_AUDIO : TIPOS_DOC);
+        if (!m) return json(res, 404, { error: 'No encontrado' });
+        const bytes = Buffer.from(m[2], 'base64');
+        const cab = { 'Content-Type': m[1], 'Content-Length': bytes.length, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, max-age=3600', 'Accept-Ranges': 'bytes' };
+        if (tipo === 'archivo') cab['Content-Disposition'] = `attachment; filename*=UTF-8''${encodeURIComponent(fila.archivo_nombre || 'documento')}`;
+        const rango = tipo === 'audio' && String(req.headers.range || '').match(/bytes=(\d*)-(\d*)/);
+        if (rango) {
+          const ini = rango[1] ? Number(rango[1]) : 0, fin = rango[2] ? Math.min(Number(rango[2]), bytes.length - 1) : bytes.length - 1;
+          res.writeHead(206, { ...cab, 'Content-Length': fin - ini + 1, 'Content-Range': `bytes ${ini}-${fin}/${bytes.length}` });
+          return res.end(bytes.subarray(ini, fin + 1));
+        }
+        res.writeHead(200, cab);
+        return res.end(bytes);
+      }
       if (req.method === 'POST' && url === '/api/oficina/chat/enviar') {
         const f = await leerCuerpo(req);
         if (f.para === CLIENTE) {
+          if (f.imagen || f.audio || f.archivo) return json(res, 400, { error: 'Al panel del cliente por ahora solo se le manda texto.' });
           const slug = await slugPanelCliente(f.empresa);
           const limpio = texto(f.texto, 1000);
           if (!slug || !A.puente) return json(res, 404, { error: 'Esa empresa no tiene panel del cliente.' });
@@ -2387,14 +2533,20 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
           return json(res, 200, { ok: true });
         }
         const e = await A.empresa(f.empresa);
-        const limpio = texto(f.texto, 1000);
-        if (!limpio) return json(res, 400, { error: 'Escribe el mensaje.' });
+        const limpio = texto(f.texto, 1000).trim();
+        if (f.imagen && !adjuntoValido(f.imagen, TIPOS_IMG, 3000000)) return json(res, 400, { error: 'La imagen debe ser PNG, JPG, WEBP o GIF y pesar menos de 2 MB.' });
+        if (f.audio && !adjuntoValido(f.audio, TIPOS_AUDIO, 3500000)) return json(res, 400, { error: 'La nota de voz no es válida o es muy larga.' });
+        if (f.archivo && !adjuntoValido(f.archivo, TIPOS_DOC, 14 * 1024 * 1024)) return json(res, 400, { error: 'El documento debe ser PDF, Word, Excel, PowerPoint, texto, CSV o ZIP y pesar menos de 10 MB.' });
+        if (!limpio && !f.imagen && !f.audio && !f.archivo) return json(res, 400, { error: 'Escribe el mensaje.' });
+        const nombreDoc = f.archivo ? (String(f.archivoNombre || 'documento').replace(/[\\/:*?"<>|\r\n]+/g, ' ').trim().slice(0, 120) || 'documento') : null;
         const r = await A.conEmpresa(e, async db => {
           const yo = await programadorDe(db);
           if (!yo) return { error: 'Esa empresa no tiene un usuario Programador para chatear.' };
           const existe = (await db.query("SELECT 1 FROM usuarios WHERE usuario = $1 AND activo = TRUE AND grupo <> 'Programador'", [texto(f.para, 50)])).rowCount;
           if (!existe) return { error: 'Esa persona ya no existe o está desactivada.' };
-          await db.query('INSERT INTO mensajes (de, para, texto) VALUES ($1, $2, $3)', [yo.usuario, texto(f.para, 50), limpio]);
+          await prepararChat(e, db);
+          await db.query('INSERT INTO mensajes (de, para, texto, imagen, audio, audio_seg, archivo, archivo_nombre) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)',
+            [yo.usuario, texto(f.para, 50), limpio, f.imagen || null, f.audio || null, f.audio ? Math.max(0, Math.min(Number(f.audioSeg) || 0, 3600)) : null, f.archivo || null, nombreDoc]);
           return { ok: true };
         });
         if (r.error) return json(res, 400, r);

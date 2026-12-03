@@ -1352,6 +1352,13 @@ module.exports = function crearCentral({ client, config, registrar, CARPETA }) {
       await registrar(u, 'panel_cliente_desk', 'automatizacion', c.slug, '', desk.activo ? 'encendido · ' + desk.modelo : 'apagado', desk.chatwoot ? 'con Bandeja' : '');
       return json(res, 200, { ok: true, estado: r.estado });
     }
+    // Prompt maestro de la empresa: la IA lo usa siempre primero (chat, Desk y respuestas). Lo manda el dueño de la empresa a Kaizen.
+    if (accion === 'prompt-maestro') {
+      const t = String(f.texto || '').slice(0, 60000);
+      const r = await puente.configurar({ usuario: c.slug, nombre: c.nombre, ia: { prompt_maestro: t } });
+      await registrar(u, 'panel_cliente_prompt_maestro', 'automatizacion', c.slug, '', t ? t.length + ' caracteres' : 'quitado', '');
+      return json(res, 200, { ok: true, estado: r.estado });
+    }
     if (accion === 'desk-catalogo-base') {
       const r = await puente.deskCatalogoBase(c.slug);
       await registrar(u, 'desk_catalogo_base', 'automatizacion', c.slug, '', String(r.nuevos), '');
