@@ -344,3 +344,13 @@ CREATE TABLE IF NOT EXISTS desk_avisos (
   creado TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE (cuenta_id, parte, fecha)
 );
+
+-- Entrada de un solo uso al Desk (3 dic): la pide Oficina («Entrar» del Programador) o el panel de correo (botón Zentralia Desk).
+-- Vence en 2 minutos y se borra al usarla. Solo se guarda el resumen (hash) del enlace.
+CREATE TABLE IF NOT EXISTS desk_entradas (
+  token_hash TEXT PRIMARY KEY,
+  usuario_id INTEGER NOT NULL REFERENCES desk_usuarios(id) ON DELETE CASCADE,
+  con_clasico BOOLEAN NOT NULL DEFAULT FALSE,
+  expira TIMESTAMPTZ NOT NULL
+);
+ALTER TABLE desk_usuarios ADD COLUMN IF NOT EXISTS origen TEXT NOT NULL DEFAULT '';

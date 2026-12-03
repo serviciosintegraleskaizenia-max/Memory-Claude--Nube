@@ -41,3 +41,11 @@ Se enciende en **su misma cuenta**: no se migra ni se borra nada. Pasos, uno por
 4. En WordPress del cliente → WooCommerce → Ajustes → Avanzado → Webhooks → **Añadir webhook**, uno por tema: «Pedido creado», «Pedido actualizado», «Producto creado», «Producto actualizado», «Producto eliminado». En cada uno: estado Activo, la misma URL, el mismo secreto, API v3.
 5. Para traer los productos que ya existen: Productos → marcar todos → Acciones en lote «Editar» → «Actualizar».
 6. Revisar en el recuadro de Oficina que suben los «avisos recibidos» y que no hay mensaje rojo.
+
+## Zentralia Desk en una sola dirección (paquete del 3 dic, noche 2)
+1. Cloudflare → Zero Trust → Tunnels → pc-kaizen → Rutas → **Agregar aplicación publicada**: subdominio `desk`, dominio `kaizenia.app`,
+   ruta vacía, URL del servicio **`http://localhost:3110`**. (Las rutas de cada empresa, como `pexsolutions.kaizenia.app`, se pueden dejar.)
+2. Cada empresa entra en `https://desk.kaizenia.app` con su usuario; ve solo lo suyo.
+3. Tú (Programador): Oficina → la empresa → Panel del cliente → **🖥️ Entrar a su Desk (como Kaizen)**. No hace falta contraseña.
+4. Somos Viajes: en su panel de correo el botón «👥 CRM» ahora es **«🖥️ Zentralia Desk»** (aparece cuando su Desk está encendido).
+5. PEX: Desk → IA del negocio → **🧠 Entrenamiento** (la pantalla de siempre) y **⬇️ Descargar todo**.

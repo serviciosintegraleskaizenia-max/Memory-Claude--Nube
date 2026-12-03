@@ -527,6 +527,22 @@ async function contextoAprendido(cuentaId, a, consulta = '') {
 }
 // Prompt maestro: lo pone Kaizen (Oficina → ficha → Panel del cliente) y manda sobre todo lo demás, en cada respuesta.
 function bloqueMaestro(a) { return a && a.prompt_maestro ? 'INSTRUCCIONES MAESTRAS DE LA EMPRESA (síguelas siempre, por encima de todo lo demás):\n' + a.prompt_maestro : ''; }
+// Todo lo que se le enseñó a la IA de una cuenta (lo descarga el dueño desde el Desk: IA del negocio → Descargar todo).
+async function respaldoIA(cuentaId) {
+  const filas = async (sql) => (await pool.query(sql, [cuentaId]).catch(() => ({ rows: [] }))).rows;
+  const c = (await filas('SELECT usuario, nombre_empresa FROM cuentas WHERE id = $1'))[0] || {};
+  const conversaciones = await filas('SELECT id, titulo, creado, actualizado FROM prueba_conversaciones WHERE cuenta_id = $1 ORDER BY id');
+  const mensajes = await filas(`SELECT m.conversacion_id, m.rol, m.texto, m.archivo_nombre, m.voto, m.creado FROM prueba_mensajes m
+    JOIN prueba_conversaciones p ON p.id = m.conversacion_id WHERE p.cuenta_id = $1 ORDER BY m.id`);
+  return {
+    cuenta: c.usuario, empresa: c.nombre_empresa, fecha: new Date().toISOString(),
+    ajustes: (await filas('SELECT prompt, bienvenida, prompt_base, bienvenida_base, prompt_maestro FROM ajustes WHERE cuenta_id = $1'))[0] || {},
+    memoria: await filas('SELECT tipo, pregunta, respuesta, activo, creado FROM ia_memoria WHERE cuenta_id = $1 ORDER BY id'),
+    chats_de_prueba: conversaciones.map(cv => ({ ...cv, mensajes: mensajes.filter(m => m.conversacion_id === cv.id).map(({ conversacion_id, ...m }) => m) })),
+    archivos: await filas('SELECT nombre, tipo, tamano, texto, datos, creado FROM archivos_entrenamiento WHERE cuenta_id = $1 ORDER BY id'),
+    documentos_del_desk: await filas('SELECT * FROM desk_ia_docs WHERE cuenta_id = $1 ORDER BY 1')
+  };
+}
 async function sistemaDe(c, a, consulta = '') {
   return [bloqueMaestro(a), a.prompt_base || 'Eres un asistente amable y breve.', await contextoAprendido(c.id, a, consulta),
     'Si te mandan un plano, foto o documento, míralo con cuidado: describe lo que ves, saca medidas y cantidades, y si te piden cotizar, cotiza con los precios de los archivos del negocio (si falta un precio, dilo).'].filter(Boolean).join('\n\n');
@@ -923,6 +939,13 @@ ruta('POST', '/api/interno/configurar', async (req, res) => {
   const actual = await cuentaPorUsuario(c.usuario);
   json(res, 200, { ok: true, estado: await resumenCuenta(actual), ...(wooSecreto ? { woo_secreto: wooSecreto } : {}) });
 });
+// Oficina pide un enlace de entrada al Desk de una cuenta (Kaizen, o una persona del panel de correo de esa empresa).
+ruta('POST', '/api/interno/desk-entrar', async (req, res) => {
+  const f = await leerCuerpo(req);
+  const c = await cuentaInterna(req, res, f.usuario); if (!c) return;
+  const token = await desk.crearEntrada(c, f.como || {});
+  json(res, 200, { ok: true, ruta: '/desk/entrar?t=' + token });
+});
 ruta('GET', '/api/interno/plantillas', async (req, res, _p, url) => {
   const c = await cuentaInterna(req, res, url.searchParams.get('usuario')); if (!c) return;
   json(res, 200, { plantillas: (await pool.query('SELECT id, nombre, tipo, texto, estado, motivo, origen, creada FROM plantillas_whatsapp WHERE cuenta_id = $1 ORDER BY id', [c.id])).rows });
@@ -1056,7 +1079,7 @@ ruta('POST', '/api/interno/avisos/leidos', async (req, res) => {
 
 // ---------- Zentralia Desk ----------
 const woo = require('./woocommerce')({ ruta, pool, json, texto, cifrar, descifrar });
-const desk = require('./desk')({ ruta, pool, json, leerCuerpo, texto, cookies, hashClave, claveCorrecta, cifrar, descifrar, SEGURO, llamarIA, ajustesDe, OPENROUTER, leerArchivo, contextoAprendido, bloqueMaestro });
+const desk = require('./desk')({ ruta, pool, json, leerCuerpo, texto, cookies, hashClave, claveCorrecta, cifrar, descifrar, SEGURO, llamarIA, ajustesDe, OPENROUTER, leerArchivo, contextoAprendido, bloqueMaestro, respaldoIA });
 ruta('GET', '/api/interno/desk-modelos', async (req, res) => {
   if (!internoOk(req, res)) return;
   json(res, 200, { modelos: await desk.modelos() });
@@ -1089,6 +1112,17 @@ function moduloDeRuta(ruta) { const m = RUTA_MODULO.find(([pre]) => ruta === pre
 const servidor = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
+    // Entrada sin contraseña (enlace de un solo uso que da Oficina o el panel de correo).
+    if (req.method === 'GET' && url.pathname === '/desk/entrar') {
+      const u = await desk.usarEntrada(url.searchParams.get('t'), res, async (r, cuentaId) => {
+        const token = crypto.randomBytes(32).toString('hex');
+        await pool.query('INSERT INTO sesiones (token, cuenta_id, expira) VALUES ($1, $2, $3)', [token, cuentaId, new Date(Date.now() + DURACION_SESION_MS)]);
+        const previa = r.getHeader('Set-Cookie');
+        r.setHeader('Set-Cookie', [...(previa ? [].concat(previa) : []), `pc_sesion=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${DURACION_SESION_MS / 1000}${SEGURO ? '; Secure' : ''}`]);
+      });
+      if (!u) { res.writeHead(410, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end('<!doctype html><meta charset="utf-8"><body style="font-family:sans-serif;padding:40px">Este enlace ya se usó o venció (dura 2 minutos). Vuelve a pulsar el botón para entrar. <a href="/">Ir a Zentralia Desk</a></body>'); }
+      res.writeHead(302, { Location: '/desk' }); return res.end();
+    }
     if (req.method === 'GET' && (url.pathname === '/desk' || url.pathname === '/desk.html')) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN' });
       return res.end(fs.readFileSync(DESK));

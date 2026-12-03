@@ -585,7 +585,7 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
   let YO = null, INFO = null, USUARIOS = [];
   const S = {
     vista: 'inicio', canal: 'todas', sub: 'todas', sel: null, nota: false, mes: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
-    tabVentas: 'ventas', tabClientes: 'tablero', tabGastos: 'fijo', cat: 'Todas', wchat: 'grupo', chatSalas: [], chatMsgs: [],
+    tabVentas: 'ventas', tabIA: 'panel', tabClientes: 'tablero', tabGastos: 'fijo', cat: 'Todas', wchat: 'grupo', chatSalas: [], chatMsgs: [],
     bandeja: { conectado: null, convs: [], agentes: [], estado: 'open', msgs: [], conv: null, cargando: false, error: '' }, metricas: null, avisosIA: [], iaDocs: null
   };
   const cfg = (k, def) => (D.config[k] === undefined || D.config[k] === null ? def : D.config[k]);
@@ -666,9 +666,34 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
     MX: { n: 'México', imp: 'IVA', tasa: 16, ent: 'SAT', mon: 'MXN', temas: ['Ventas: IVA 16 % (8 % zona fronteriza); factura CFDI.', 'Compras: IVA acreditable.', 'Importación: IGI e IVA en el pedimento.', 'Exportación: tasa 0 %.', 'E-commerce: plataformas digitales retienen IVA.'] },
     CO: { n: 'Colombia', imp: 'IVA', tasa: 19, ent: 'DIAN', mon: 'COP', temas: ['Ventas: IVA 19 %; factura electrónica.', 'Compras: IVA descontable.', 'Importación: arancel e IVA en la DIAN.', 'Exportación: exenta con derecho a devolución.', 'E-commerce: servicios digitales del exterior con IVA.'] },
     ES: { n: 'España', imp: 'IVA', tasa: 21, ent: 'AEAT', mon: '€', temas: ['Ventas: IVA general 21 % (10 % y 4 % reducidos).', 'Compras: IVA soportado deducible (modelo 303).', 'Importación: aranceles UE e IVA a la importación.', 'Exportación: exenta.', 'E-commerce: régimen OSS para ventas a otros países de la UE.'] },
-    US: { n: 'Estados Unidos', imp: 'Sales tax', tasa: 0, ent: 'IRS / estado', mon: 'US$', temas: ['Ventas: el impuesto de ventas depende del estado (0 % a ~10 %).', 'Compras: normalmente no se descuenta como en el IVA.', 'Importación: aranceles de CBP según el producto.', 'Exportación: sin impuesto de ventas.', 'E-commerce: cada estado define cuándo cobrar (nexus).'] }
+    US: { n: 'Estados Unidos', imp: 'Sales tax', tasa: 0, ent: 'IRS / estado', mon: 'US$', temas: ['Ventas: el impuesto de ventas depende del estado (0 % a ~10 %).', 'Compras: normalmente no se descuenta como en el IVA.', 'Importación: aranceles de CBP según el producto.', 'Exportación: sin impuesto de ventas.', 'E-commerce: cada estado define cuándo cobrar (nexus).'] },
+    // Más países (3 dic). Base orientativa: si algo cambió, se ajusta abajo en «Ajustar el impuesto» sin esperar a Kaizen.
+    AR: { n: 'Argentina', imp: 'IVA', tasa: 21, ent: 'ARCA (ex AFIP)', mon: 'ARS', temas: ['Ventas: IVA general 21 % (10,5 % reducido); factura electrónica A, B o C según el cliente.', 'Compras: IVA crédito fiscal se descuenta.', 'Monotributo: los pequeños pagan una cuota fija y no cobran IVA aparte.', 'Exportación: factura E, sin IVA.'] },
+    CL: { n: 'Chile', imp: 'IVA', tasa: 19, ent: 'SII', mon: 'CLP', temas: ['Ventas: IVA 19 %; boleta y factura electrónica.', 'Compras: IVA crédito fiscal.', 'Importación: arancel e IVA en aduanas.', 'Exportación: sin IVA; se puede recuperar el IVA de compras.'] },
+    EC: { n: 'Ecuador', imp: 'IVA', tasa: 15, ent: 'SRI', mon: 'US$', temas: ['Ventas: IVA 15 %; comprobantes electrónicos.', 'Compras: crédito tributario de IVA.', 'Importación: arancel e IVA en SENAE.', 'Exportación: tarifa 0 %.'] },
+    VE: { n: 'Venezuela', imp: 'IVA', tasa: 16, ent: 'SENIAT', mon: 'Bs.', temas: ['Ventas: IVA general 16 %; facturas con número de control.', 'Compras: crédito fiscal; algunos contribuyentes retienen IVA.', 'Pagos en divisas: puede aplicar IGTF.'] },
+    PA: { n: 'Panamá', imp: 'ITBMS', tasa: 7, ent: 'DGI', mon: 'US$', temas: ['Ventas: ITBMS 7 % (10 % y 15 % en algunos rubros); factura electrónica.', 'Compras: ITBMS pagado se descuenta.'] },
+    CR: { n: 'Costa Rica', imp: 'IVA', tasa: 13, ent: 'Ministerio de Hacienda', mon: '₡', temas: ['Ventas: IVA 13 % (tarifas reducidas en algunos bienes); factura electrónica.', 'Compras: crédito fiscal.'] },
+    GT: { n: 'Guatemala', imp: 'IVA', tasa: 12, ent: 'SAT', mon: 'Q', temas: ['Ventas: IVA 12 %; factura electrónica FEL.', 'Pequeño contribuyente: régimen simplificado.'] },
+    SV: { n: 'El Salvador', imp: 'IVA', tasa: 13, ent: 'Ministerio de Hacienda', mon: 'US$', temas: ['Ventas: IVA 13 %; documentos tributarios electrónicos (DTE).', 'Compras: crédito fiscal.'] },
+    HN: { n: 'Honduras', imp: 'ISV', tasa: 15, ent: 'SAR', mon: 'L', temas: ['Ventas: ISV 15 % (18 % en bebidas alcohólicas y tabaco).', 'Compras: crédito fiscal.'] },
+    NI: { n: 'Nicaragua', imp: 'IVA', tasa: 15, ent: 'DGI', mon: 'C$', temas: ['Ventas: IVA 15 %.', 'Compras: crédito fiscal.'] },
+    BO: { n: 'Bolivia', imp: 'IVA', tasa: 13, ent: 'SIN', mon: 'Bs', temas: ['Ventas: IVA 13 % incluido en el precio; facturación en línea.', 'Además: IT 3 % sobre ingresos.'] },
+    PY: { n: 'Paraguay', imp: 'IVA', tasa: 10, ent: 'DNIT', mon: '₲', temas: ['Ventas: IVA 10 % (5 % en algunos bienes); factura electrónica SIFEN.', 'Compras: crédito fiscal.'] },
+    UY: { n: 'Uruguay', imp: 'IVA', tasa: 22, ent: 'DGI', mon: '$U', temas: ['Ventas: IVA básico 22 % (mínimo 10 %); CFE electrónico.', 'Compras: IVA compras se descuenta.'] },
+    PR: { n: 'Puerto Rico', imp: 'IVU', tasa: 11.5, ent: 'Hacienda', mon: 'US$', temas: ['Ventas: IVU 11,5 % (10,5 % estatal + 1 % municipal).'] },
+    BR: { n: 'Brasil', imp: 'ICMS / ISS', tasa: 0, ent: 'Receita Federal', mon: 'R$', temas: ['Ventas: los impuestos cambian por estado y por producto (ICMS, ISS, PIS/COFINS): pon la tasa que te diga tu contador en «Ajustar el impuesto».', 'Nota fiscal electrónica (NF-e / NFS-e).'] },
+    CA: { n: 'Canadá', imp: 'GST/HST', tasa: 5, ent: 'CRA', mon: 'CA$', temas: ['Ventas: GST 5 %; en varias provincias HST 13 %–15 % o impuesto provincial aparte.'] },
+    IT: { n: 'Italia', imp: 'IVA', tasa: 22, ent: 'Agenzia delle Entrate', mon: '€', temas: ['Ventas: IVA 22 % (10 %, 5 % y 4 % reducidos); factura electrónica SDI.'] },
+    FR: { n: 'Francia', imp: 'TVA', tasa: 20, ent: 'DGFiP', mon: '€', temas: ['Ventas: TVA 20 % (10 %, 5,5 % y 2,1 % reducidos).'] },
+    PT: { n: 'Portugal', imp: 'IVA', tasa: 23, ent: 'AT', mon: '€', temas: ['Ventas: IVA 23 % (13 % y 6 % reducidos).'] },
   };
-  const pais = () => PAISES[cfg('pais', {}).codigo || 'PE'] || PAISES.PE;
+  // País elegido + lo que el gerente ajustó (tasa, nombre del impuesto, entidad, moneda). «OT» = otro país escrito a mano.
+  const pais = () => {
+    const c = cfg('pais', {}), cod = PAISES[c.codigo] ? c.codigo : c.codigo === 'OT' ? 'OT' : 'PE', aj = c.ajuste || {};
+    const base = cod === 'OT' ? { n: 'Otro país', imp: 'Impuesto', tasa: 0, ent: 'la entidad fiscal', mon: '', temas: [] } : PAISES[cod];
+    return { ...base, codigo: cod, n: aj.n || base.n, imp: aj.imp || base.imp, tasa: aj.tasa !== undefined && aj.tasa !== '' ? num(aj.tasa) : base.tasa, ent: aj.ent || base.ent, mon: aj.mon || base.mon, ajustado: !!Object.keys(aj).length };
+  };
   const fotoHtml = f => f && String(f).startsWith('a:') ? `<img src="${urlArchivo(String(f).slice(2))}" alt="" loading="lazy">` : esc(f || '📦');
   const avatar = (u, t = 36) => u && u.foto ? `<div class="av" style="width:${t}px;height:${t}px;background:${esc(u.color)};padding:0;overflow:hidden"><img src="${urlArchivo(u.foto)}" alt="" style="width:100%;height:100%;object-fit:cover"></div>` : `<div class="av" style="width:${t}px;height:${t}px;background:${esc((u && u.color) || '#64748b')}">${esc((u && u.ini) || '?')}</div>`;
 
@@ -1508,7 +1533,11 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
     const on = k => (t.campos || {})[k] !== false;
     const ej = D.ventas.slice(-1)[0];
     return `<div class="cab"><div><h1>Fiscal y facturación</h1><p>Impuestos por país, recibos con el logo de la empresa, diseño del ticket y la conexión con la entidad del gobierno. La base de cada país es <b>orientativa</b>: el contador confirma antes de declarar.</p></div>
-      <label class="campo" style="min-width:220px">País<select id="pais">${Object.entries(PAISES).map(([k, v]) => `<option value="${k}" ${v === p ? 'selected' : ''}>${v.n}</option>`).join('')}</select></label></div>
+      <label class="campo" style="min-width:220px">País<select id="pais">${Object.entries(PAISES).sort((a, b) => a[1].n.localeCompare(b[1].n, 'es')).map(([k, v]) => `<option value="${k}" ${k === p.codigo ? 'selected' : ''}>${v.n}</option>`).join('')}<option value="OT" ${p.codigo === 'OT' ? 'selected' : ''}>🌎 Otro país…</option></select></label></div>
+      <details class="plg caja" style="margin-bottom:12px" ${p.codigo === 'OT' && !p.ajustado ? 'open' : ''}><summary>✏️ Ajustar el impuesto${p.codigo === 'OT' ? ' (escribe tu país)' : ''} · ahora: <b>${esc(p.n)}</b> · ${esc(p.imp)} ${p.tasa} % · ${esc(p.ent)}${p.ajustado ? ' <span class="chip">ajustado</span>' : ''}</summary><div class="cuerpo">
+        <p class="sub" style="margin:0 0 8px">Si tu país no está en la lista o la tasa cambió, ponlo aquí. Pregúntale a tu contador la tasa correcta.</p>
+        <div class="rej r2" style="gap:10px">${p.codigo === 'OT' ? `<label class="campo">País<input id="fpN" value="${esc(p.n === 'Otro país' ? '' : p.n)}" placeholder="Ej.: Cuba, Haití, Alemania"></label>` : ''}<label class="campo">Nombre del impuesto<input id="fpImp" value="${esc(p.imp)}" placeholder="IVA, ITBIS, IGV…"></label><label class="campo">Tasa (%)<input id="fpTasa" inputmode="decimal" value="${p.tasa}"></label><label class="campo">Entidad del gobierno<input id="fpEnt" value="${esc(p.ent)}" placeholder="DGII, SAT, AFIP…"></label><label class="campo">Moneda<input id="fpMon" value="${esc(p.mon)}" placeholder="US$, RD$, €…"></label></div>
+        <div class="acciones"><button class="btn mini" id="guardarPais">Guardar</button>${p.ajustado && p.codigo !== 'OT' ? '<button class="btn sec mini" id="quitarAjustePais">Volver a la base del país</button>' : ''}</div></div></details>
       <div class="rej r2" style="margin-bottom:12px"><div class="caja"><h3>🔌 Facturación electrónica oficial <span class="chip">opcional</span></h3>
           <div class="estado-con"><span style="font-size:26px">🏛️</span><div><b>${p.ent} · ${esc(p.n)}</b><br><span class="sub">${INFO.fiscal.guardado ? `Datos guardados (${esc(INFO.fiscal.proveedor || 'proveedor')} · serie ${esc(INFO.fiscal.serie || '—')}). Kaizen activa la conexión y te avisa.` : 'Sin conectar. Mientras tanto, los recibos son de uso interno.'}</span></div>${esGerente() || puede('impuestos') ? `<button class="btn mini" style="margin-left:auto" id="conectarFiscal">${INFO.fiscal.guardado ? 'Cambiar' : 'Conectar'}</button>` : ''}</div>
           <ol class="sub" style="margin:4px 0 0;padding-left:18px;line-height:1.7"><li>Eliges un proveedor autorizado por ${p.ent}${p.ent === 'SUNAT' ? ' (PSE/OSE)' : ''}.</li><li>Pones aquí el usuario y la clave que te dio (se guardan cifrados; nunca por chat).</li><li>Kaizen activa la conexión: cada boleta o factura sale legal, con su QR.</li><li>Todos los comprobantes quedan guardados aquí para el contador.</li></ol>
@@ -1688,7 +1717,11 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
   const PARTES_IA = [['bandeja', '💬 Bandeja', 'Sugiere respuestas; la persona revisa y decide.'], ['clientes', '👥 Clientes', 'Te dice a quién hacer seguimiento.'], ['agenda', '📅 Calendario', 'Te ayuda a organizar las citas.'], ['ventas', '🧾 Ventas', 'Arma cotizaciones con el catálogo.'], ['inventario', '📦 Inventario', 'Avisa qué reponer y qué vence.'], ['compras', '🚚 Compras', 'Sugiere pedidos según lo vendido.'], ['gastos', '💵 Gastos', 'Ordena y explica los gastos del mes.'], ['impuestos', '🏛️ Impuestos', 'Responde con la base del país.'], ['reportes', '📈 Reportes', 'Resume el mes en palabras.']];
   V.ia = () => {
     const ia = cfg('ia', { general: true, sugerir: true, mods: {}, notas: {} }), g = esGerente();
-    return `<div class="cab"><div><h1>IA del negocio</h1><p>Una IA en cada parte del panel, con los datos de este negocio. Solo el gerente decide quién la usa. El consumo lo ve Kaizen en Oficina.</p></div>${INFO.clasico ? '<a class="btn sec" href="/?clasico=1" target="_blank" rel="noopener">📚 Entrenar la IA de las redes (archivos y memoria)</a>' : ''}</div>
+    // Entrenamiento (3 dic): la misma pantalla de siempre (chat de prueba con 👍/👎, documentos y memoria), ahora dentro del Desk.
+    const tabsIA = INFO.clasico ? `<div class="tabs" id="tabsIA"><button data-t="panel" class="${S.tabIA === 'panel' ? 'on' : ''}">⚙️ IA del panel</button><button data-t="entreno" class="${S.tabIA === 'entreno' ? 'on' : ''}">🧠 Entrenamiento (chat de prueba, documentos y memoria)</button></div>` : '';
+    if (INFO.clasico && S.tabIA === 'entreno') return `<div class="cab"><div><h1>IA del negocio</h1><p>Todo lo que ya le enseñaste a tu IA sigue aquí: el chat de prueba, los documentos y la memoria. La IA del Desk también lo usa.</p></div><a class="btn sec" href="/api/desk/ia/respaldo" download>⬇️ Descargar todo</a></div>${tabsIA}
+      <div class="caja" style="padding:0;overflow:hidden"><iframe src="/?clasico=1&solo=entreno" title="Entrenamiento de la IA" style="width:100%;height:calc(100vh - 230px);min-height:560px;border:0;display:block"></iframe></div>`;
+    return `<div class="cab"><div><h1>IA del negocio</h1><p>Una IA en cada parte del panel, con los datos de este negocio. Solo el gerente decide quién la usa. El consumo lo ve Kaizen en Oficina.</p></div>${INFO.clasico ? '<a class="btn sec" href="/api/desk/ia/respaldo" download>⬇️ Descargar todo</a>' : ''}</div>${tabsIA}
       ${!INFO.ia_conectada ? '<div class="caja alerta">🔌 <span>La IA todavía no está conectada. Kaizen la conecta desde Oficina con la clave de IA de la empresa.</span></div>' : ''}
       <div class="rej r2"><div class="caja"><h3 style="margin-bottom:4px">General</h3>
         <div class="fila-sw"><label class="sw"><input type="checkbox" data-iag="general" ${ia.general !== false ? 'checked' : ''} ${g ? '' : 'disabled'}><span></span></label><div><b>IA encendida</b><small>Apagada, todo funciona igual, como un panel normal.</small></div></div>
@@ -1770,6 +1803,15 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
     if (b('[data-iaimg]')) { const p = D.productos.find(x => x.id === b('[data-iaimg]').dataset.iaimg); return crearImagenIA(p.n, async img => { const r = await hacer(() => subir({ name: 'foto-ia.png', datos: img, size: img.length * 0.75 }, 'catalogo')); if (r) { await hacer(() => guardarDoc('productos', { ...p, foto: 'a:' + r.id }), 'Foto guardada'); pintar(); } }); }
     // Ventas
     if (b('#tabsVen button')) { S.tabVentas = b('#tabsVen button').dataset.t; return pintar(); }
+    if (b('#tabsIA button')) { S.tabIA = b('#tabsIA button').dataset.t; return pintar(); }
+    if (t.id === 'guardarPais') {
+      const p = pais(), tasa = num(val('fpTasa'));
+      if (p.codigo === 'OT' && !val('fpN')) return aviso('Escribe el nombre del país.', true);
+      if (tasa < 0 || tasa > 100) return aviso('La tasa debe estar entre 0 y 100.', true);
+      const ajuste = { imp: val('fpImp'), tasa: String(tasa), ent: val('fpEnt'), mon: val('fpMon'), ...(p.codigo === 'OT' ? { n: val('fpN') } : {}) };
+      await hacer(() => guardarCfg('pais', { codigo: p.codigo, ajuste }), 'Impuesto guardado'); return pintar();
+    }
+    if (t.id === 'quitarAjustePais') { await hacer(() => guardarCfg('pais', { codigo: pais().codigo }), 'Se usa la base del país'); return pintar(); }
     if (t.id === 'nuevaVenta') return ventanaVenta(S.tabVentas === 'ventas' ? 'venta' : 'cotiz');
     if (b('[data-convertir]')) { const c = D.cotizaciones.find(x => x.id === b('[data-convertir]').dataset.convertir); return ventanaVenta('venta', c); }
     if (b('[data-recibo]')) return imprimirRecibo(D.ventas.find(x => x.id === b('[data-recibo]').dataset.recibo));
@@ -1895,14 +1937,14 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
     $('#empresaNombre').textContent = INFO.empresa.nombre; $('#tipoNegocio').textContent = INFO.empresa.modelo.n;
     $('#dropYo').innerHTML = `<div class="item">${avatar(YO, 44)}<div><b>${esc(YO.n)}</b><small>${esc(YO.cargo || '')} · ${esc(YO.usuario)}</small></div></div>
       <div class="item" role="button" tabindex="0" data-yo="ajustes">⚙️ <div>Ajustes<small>Foto, nombre, cargo, contraseña y modo claro u oscuro</small></div></div>
-      ${INFO.clasico ? '<div class="item" role="button" tabindex="0" data-yo="clasico">📚 <div>Entrenar la IA y pagos a Kaizen<small>El panel de siempre: archivos de la IA, recibos, chat con Kaizen</small></div></div>' : ''}
+      ${INFO.clasico ? '<div class="item" role="button" tabindex="0" data-yo="clasico">🧠 <div>Entrenar la IA<small>Chat de prueba, documentos y memoria (IA del negocio → Entrenamiento)</small></div></div>' : ''}
       <div class="item" role="button" tabindex="0" data-yo="cambiar">🔁 <div>Cambiar de usuario</div></div>
       <div class="item" role="button" tabindex="0" data-yo="salir">↩ <div>Cerrar sesión</div></div>`;
   }
   $('#btnYo').addEventListener('click', e => { e.stopPropagation(); $('#dropAvisos').hidden = true; $('#dropYo').hidden = !$('#dropYo').hidden; });
   $('#dropYo').addEventListener('click', async e => {
     const a = e.target.closest('[data-yo]'); if (!a) return; $('#dropYo').hidden = true;
-    if (a.dataset.yo === 'clasico') { location.href = '/?clasico=1'; return; }
+    if (a.dataset.yo === 'clasico') { S.tabIA = 'entreno'; return ir('ia'); }
     if (a.dataset.yo === 'cambiar' || a.dataset.yo === 'salir') { await api('POST', '/api/desk/salir').catch(() => {}); await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {}); detener(); return mostrarLogin(a.dataset.yo === 'salir' ? 'Cerraste sesión.' : ''); }
     if (a.dataset.yo === 'ajustes') {
       const r = document.documentElement, oscuro = r.dataset.theme === 'dark' || (!r.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);

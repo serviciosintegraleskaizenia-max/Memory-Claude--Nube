@@ -1213,6 +1213,30 @@ module.exports = function crearCentral({ client, config, registrar, CARPETA }) {
   // ---------- Panel del cliente (pestaña "Panel del cliente" en la ficha de automatización) ----------
   // Oficina manda al panel del cliente lo que decide el dueño; el cliente nunca entra a Oficina.
   const MODULOS_PANEL = ['redes', 'conversaciones', 'plantillas', 'chat', 'crm', 'entreno', 'pagos', 'correo'];
+  // Zentralia Desk vive en una sola dirección para todas las empresas (cada una entra con su usuario): desk.kaizenia.app → panel del cliente (3110).
+  const deskBase = () => String((config.panelCliente && config.panelCliente.urlDesk) || ('https://desk.' + (aj.dominio || 'kaizenia.app'))).replace(/\/+$/, '');
+  // Botón «Zentralia Desk» del panel de correo de esta misma empresa (la del central, ej. Somos Viajes): su cliente de automatización con el Desk encendido.
+  const cacheDesk = { t: 0, v: null };
+  async function deskDelCorreo() {
+    if (!puente) return null;
+    if (Date.now() - cacheDesk.t < 60000) return cacheDesk.v;
+    let v = null;
+    try {
+      const base = (config.db && config.db.database) || '';
+      const e = (await client.query('SELECT id, slug FROM empresas WHERE base_datos = $1 LIMIT 1', [base])).rows[0];
+      const auto = e && (await client.query('SELECT slug FROM automatizacion_clientes WHERE empresa_id = $1 OR slug = $2 ORDER BY (empresa_id = $1) DESC NULLS LAST LIMIT 1', [e.id, e.slug])).rows[0];
+      const est = auto && await puente.estado(auto.slug).catch(() => null);
+      if (est && est.desk && est.desk.activo) v = { slug: auto.slug };
+    } catch (err) { v = null; }
+    cacheDesk.t = Date.now(); cacheDesk.v = v;
+    return v;
+  }
+  async function deskEntrarCorreo(u) {
+    const d = await deskDelCorreo();
+    if (!d) throw Object.assign(new Error('Zentralia Desk no está encendido para esta empresa.'), { codigo: 404 });
+    const r = await puente.deskEntrar(d.slug, { tipo: 'correo', usuario: u.usuario, nombre: u.nombre || u.usuario, gerente: ['Gerente', 'Programador'].includes(u.grupo) });
+    return deskBase() + r.ruta;
+  }
   async function clienteAuto(slug) {
     const fila = (await client.query('SELECT id, slug, nombre, perfil FROM automatizacion_clientes WHERE slug = $1', [texto(slug, 30).toLowerCase()])).rows[0];
     if (!fila) throw Object.assign(new Error('No existe ese cliente de automatización.'), { codigo: 404 });
@@ -1269,7 +1293,7 @@ module.exports = function crearCentral({ client, config, registrar, CARPETA }) {
       try { estado = await puente.estado(c.slug); } catch (e) { if (e.codigo !== 404) throw e; }
       if (!estado) return json(res, 200, { existe: false, usuario: c.slug, dominio: dominioDe(c.slug) });
       const [pl, rc] = await Promise.all([puente.plantillas(c.slug), puente.recibos(c.slug)]);
-      return json(res, 200, { existe: true, usuario: c.slug, dominio: dominioDe(c.slug), estado, plantillas: pl.plantillas, recibos: rc.recibos, chatwoot_empresas: await empresasConChatwoot() });
+      return json(res, 200, { existe: true, usuario: c.slug, dominio: dominioDe(c.slug), desk_url: deskBase(), estado, plantillas: pl.plantillas, recibos: rc.recibos, chatwoot_empresas: await empresasConChatwoot() });
     }
     if (req.method === 'GET' && accion === 'chat') {
       const c = await clienteAuto(q.get('slug'));
@@ -1352,12 +1376,18 @@ module.exports = function crearCentral({ client, config, registrar, CARPETA }) {
       await registrar(u, 'panel_cliente_desk', 'automatizacion', c.slug, '', desk.activo ? 'encendido · ' + desk.modelo : 'apagado', desk.chatwoot ? 'con Bandeja' : '');
       return json(res, 200, { ok: true, estado: r.estado });
     }
+    // «Entrar a su Desk» (Programador): enlace de un solo uso, sin contraseña, con el usuario oculto de Kaizen.
+    if (accion === 'desk-entrar') {
+      const r = await puente.deskEntrar(c.slug, { tipo: 'kaizen' });
+      await registrar(u, 'panel_cliente_desk_entrar', 'automatizacion', c.slug, '', '', 'Kaizen entró al Desk');
+      return json(res, 200, { ok: true, url: deskBase() + r.ruta });
+    }
     // Tienda WooCommerce → Zentralia Desk: encender/apagar, dirección de la tienda y clave secreta del webhook (se muestra una vez).
     if (accion === 'woocommerce') {
       const w = { activo: f.activo === true, tienda: String(f.tienda || ''), nuevo_secreto: f.nuevo_secreto === true };
       const r = await puente.configurar({ usuario: c.slug, woocommerce: w });
       await registrar(u, 'panel_cliente_woocommerce', 'automatizacion', c.slug, '', w.activo ? 'encendida' : 'apagada', w.nuevo_secreto ? 'clave nueva' : '');
-      return json(res, 200, { ok: true, estado: r.estado, secreto: r.woo_secreto || '', url: `https://${dominioDe(c.slug)}/api/woocommerce/${c.slug}` });
+      return json(res, 200, { ok: true, estado: r.estado, secreto: r.woo_secreto || '', url: `${deskBase()}/api/woocommerce/${c.slug}` });
     }
     // Prompt maestro de la empresa: la IA lo usa siempre primero (chat, Desk y respuestas). Lo manda el dueño de la empresa a Kaizen.
     if (accion === 'prompt-maestro') {
@@ -1860,5 +1890,5 @@ module.exports = function crearCentral({ client, config, registrar, CARPETA }) {
   async function enviarPlantilla(f) {
     return enviarPlantillaWa({ usuario: 'crm', nombre: 'CRM' }, f);
   }
-  return { activo, preparar, iniciar, manejar, manejarN8n, manejarWhatsapp, ayudantes, enviarPlantilla, _probar: { alertasDe, revisarPlantilla, variablesDe, payloadPlantillaMeta } };
+  return { activo, deskDelCorreo, deskEntrarCorreo, preparar, iniciar, manejar, manejarN8n, manejarWhatsapp, ayudantes, enviarPlantilla, _probar: { alertasDe, revisarPlantilla, variablesDe, payloadPlantillaMeta } };
 };

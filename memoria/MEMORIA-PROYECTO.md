@@ -448,3 +448,20 @@ Cuando termine todo lo de Meta y WhatsApp, recordarle al dueño: **chat de las p
 - Oficina → ficha → Panel del cliente → «🛒 Tienda WooCommerce» (con el Desk encendido): Encender y generar la clave → copiar URL y secreto → crear 5 webhooks en WooCommerce. Pasos en `memoria/INSTALAR-PANEL.md`.
 - Arreglos en el Desk: la numeración de ventas «V-» ya no se mueve con los pedidos «WEB-»; la lista de ventas muestra el estado de la tienda (🛒) y no ofrece «+ Abono» en pedidos de la tienda.
 - Prueba `panel-cliente/woocommerce.prueba.js` 18/18 (firma falsa, clave vieja, apagada, sin duplicados, devuelto, borrado).
+
+## 3 dic (noche, 2) · Desk en una sola dirección, entrar sin clave, Somos Viajes y PEX
+- Problema del dueño: Somos Viajes no podía ver el Desk porque `somosviajes.kaizenia.app` es su panel de correo; el Desk le creaba otro usuario
+  en cada empresa; PEX quería su chat de entrenamiento y documentos dentro del Desk; la lista de países de Fiscal era corta; el botón
+  Herramientas → 🧠 Asistente no abría.
+- Decisiones (respuestas del dueño): **una sola dirección `desk.kaizenia.app`** (ruta de Cloudflare → `http://localhost:3110`; las de cada empresa,
+  como `pexsolutions.kaizenia.app`, siguen sirviendo porque van al mismo programa); **botón «Entrar» en Oficina** (enlace de un solo uso,
+  2 minutos, usuario oculto «Kaizen IA (Programador)» en cada empresa); en el panel de correo de Somos Viajes el **CRM se cambia por
+  «🖥️ Zentralia Desk»** (entra con su usuario del correo; Programador/Gerente → gerente, el resto → rol CRM; el gerente ajusta en Equipo;
+  los datos del CRM quedan guardados); PEX: **la misma pantalla de entrenamiento dentro del Desk** (IA del negocio → 🧠 Entrenamiento)
+  **y «⬇️ Descargar todo»** (instrucciones, prompt maestro, memoria, chats de prueba y documentos). Nada se pierde: es la misma cuenta.
+- Fiscal: 26 países (se agregaron AR, CL, EC, VE, PA, CR, GT, SV, HN, NI, BO, PY, UY, PR, BR, CA, IT, FR, PT) + **«🌎 Otro país…»** +
+  **«✏️ Ajustar el impuesto»** en cualquier país (nombre, tasa, entidad, moneda). República Dominicana ya estaba (ITBIS 18 %, DGII).
+- Arreglos: el botón 🧠 Asistente no tenía su acción (ya abre); «Guardar» de Otro país.
+- Pruebas: `panel/plataforma/desk-entrar.prueba.js` 14/14 · woocommerce 18/18 · oficina-v2 24/24 · desk3 4/4 · navegador (clic en 🧠 Asistente,
+  pestaña Entrenamiento, Otro país).
+- Pendiente del dueño: la ruta `desk.kaizenia.app` en Cloudflare (la estaba creando); instalar el paquete.

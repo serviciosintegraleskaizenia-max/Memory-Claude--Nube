@@ -10,6 +10,8 @@
   body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background:var(--fondo); color:var(--texto); }
   [hidden] { display:none !important; }
   .app { display:grid; grid-template-columns: 230px 1fr; min-height:100vh; }
+  /* Dentro de Zentralia Desk (IA del negocio → Entrenamiento): solo la pantalla de entrenar, sin menú. */
+  body.solo .app { grid-template-columns:1fr; } body.solo .menu, body.solo header.top { display:none !important; }
   .menu { background:#0b1f4d; color:#e2e8f0; padding:18px 14px; display:flex; flex-direction:column; gap:14px; }
   .marca { display:flex; align-items:center; gap:10px; padding:4px 6px 12px; border-bottom:1px solid #1e3a8a; }
   .logo { width:40px; height:40px; border-radius:10px; background:#fff; color:#0b1f4d; display:grid; place-items:center; font-weight:800; font-size:12px; overflow:hidden; flex:0 0 40px; }
@@ -992,6 +994,8 @@ async function arrancar() {
   const yd = y.clone ? await y.clone().json().catch(() => ({})) : {};
   if (yd.desk && !new URLSearchParams(location.search).has('clasico')) { location.href = '/desk'; return; }
   entrar(true);
+  const solo = new URLSearchParams(location.search).get('solo');
+  if (solo === 'entreno') { document.body.classList.add('solo'); mostrar('entreno'); return; }
   await cargarMarca();
   await cargarInicio();
   pintarIA();

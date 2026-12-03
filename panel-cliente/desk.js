@@ -152,7 +152,7 @@ module.exports = function instalarDesk(ctx) {
       modulos: MODULOS, roles: Object.keys(ROLES).reduce((o, k) => (o[k] = ROLES[k], o), {}),
       chatwoot: !!(cw.cuenta && cw.token_enc), ia_conectada: !!descifrar(a.ia_clave),
       fiscal: { proveedor: (cfg.fiscal || {}).proveedor || '', serie: (cfg.fiscal || {}).serie || '', guardado: !!(cfg.fiscal || {}).clave_enc },
-      recibos_pendientes: recibos, anuncios, clasico: u.es_dueno
+      recibos_pendientes: recibos, anuncios, clasico: !!(u.es_dueno || u.oculto)
     });
   });
   ruta('POST', '/api/desk/salir', async (req, res) => { await salir(req); res.setHeader('Set-Cookie', borrarCookie); json(res, 200, { ok: true }); });
@@ -642,6 +642,58 @@ module.exports = function instalarDesk(ctx) {
     return { activo: !!c.desk, modelo: cfg.modelo || 'otro', modelos: Object.fromEntries(Object.entries(await modelos()).map(([k, v]) => [k, v.n])),
       chatwoot: { url: cw.url || '', cuenta: cw.cuenta || 0, conectado: !!(cw.cuenta && cw.token_enc) }, usuarios: n, ia_usos_mes: ia };
   }
+  // ---------- Entrar sin contraseña (enlace de un solo uso, 2 minutos) ----------
+  // como = { tipo: 'kaizen' } → el Programador de Kaizen (oculto, ve todo, también la pantalla de entrenamiento).
+  // como = { tipo: 'correo', usuario, nombre, gerente } → una persona del panel de correo de esa empresa (botón «Zentralia Desk»).
+  const hashT = t => crypto.createHash('sha256').update(String(t)).digest('hex');
+  async function crearEntrada(c, como = {}) {
+    if (!c.desk) throw error('Zentralia Desk no está encendido para esta empresa.');
+    let u;
+    if (como.tipo === 'correo') {
+      const quien = String(como.usuario || '').toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 40);
+      if (!quien) throw error('Falta el usuario.');
+      const usuario = (c.usuario + '.' + quien).slice(0, 60);
+      u = (await pool.query('SELECT * FROM desk_usuarios WHERE usuario = $1', [usuario])).rows[0];
+      if (u && u.cuenta_id !== c.id) throw error('Ese usuario ya existe en otra empresa.');
+      if (!u) {
+        const rol = como.gerente ? 'gerente' : 'crm';
+        u = (await pool.query(`INSERT INTO desk_usuarios (cuenta_id, usuario, nombre, cargo, rol, mods, color, origen) VALUES ($1, $2, $3, $4, $5, $6, '#0e7490', 'correo') RETURNING *`,
+          [c.id, usuario, texto(como.nombre, 80) || quien, como.gerente ? 'Gerente' : 'Equipo', rol, JSON.stringify(ROLES[rol])])).rows[0];
+      }
+      if (!u.activo) throw error('Tu usuario del Desk está desactivado. Pídele ayuda a tu gerente.');
+    } else {
+      const usuario = ('kaizen.' + c.usuario).slice(0, 60);
+      u = (await pool.query('SELECT * FROM desk_usuarios WHERE usuario = $1', [usuario])).rows[0];
+      if (!u) u = (await pool.query(`INSERT INTO desk_usuarios (cuenta_id, usuario, nombre, cargo, rol, mods, oculto, color, origen) VALUES ($1, $2, 'Kaizen IA (Programador)', 'Soporte', 'gerente', $3, TRUE, '#0f172a', 'kaizen') RETURNING *`,
+        [c.id, usuario, JSON.stringify(MODULOS)])).rows[0];
+      else await pool.query('UPDATE desk_usuarios SET activo = TRUE, oculto = TRUE WHERE id = $1', [u.id]);
+    }
+    const token = crypto.randomBytes(32).toString('base64url');
+    await pool.query('DELETE FROM desk_entradas WHERE expira < now()');
+    await pool.query('INSERT INTO desk_entradas (token_hash, usuario_id, con_clasico, expira) VALUES ($1, $2, $3, now() + interval \'2 minutes\')', [hashT(token), u.id, como.tipo !== 'correo']);
+    await auditar(u, 'entrada_sin_clave', como.tipo === 'correo' ? 'desde el panel de correo' : 'Kaizen desde Oficina');
+    return token;
+  }
+  // Usa el enlace (una sola vez). Devuelve el usuario o null. Pone la sesión del Desk y, para Kaizen, también la del panel de siempre.
+  async function usarEntrada(token, res, crearSesionClasica) {
+    const fila = (await pool.query('DELETE FROM desk_entradas WHERE token_hash = $1 AND expira > now() RETURNING usuario_id, con_clasico', [hashT(token || '')])).rows[0];
+    if (!fila) return null;
+    const u = (await pool.query('SELECT u.*, c.desk, c.activa AS cuenta_activa FROM desk_usuarios u JOIN cuentas c ON c.id = u.cuenta_id WHERE u.id = $1', [fila.usuario_id])).rows[0];
+    if (!u || !u.activo || !u.desk || !u.cuenta_activa) return null;
+    await crearSesion(res, u.id);
+    if (fila.con_clasico && crearSesionClasica) await crearSesionClasica(res, u.cuenta_id);
+    await pool.query('UPDATE desk_usuarios SET visto = now() WHERE id = $1', [u.id]);
+    return u;
+  }
+  // Descargar todo lo que se le enseñó a la IA (instrucciones, documentos con su archivo, memoria y chats de prueba).
+  ruta('GET', '/api/desk/ia/respaldo', async (req, res) => {
+    const u = await quien(req, res); if (!u) return;
+    if (!u.es_dueno && !u.oculto) return json(res, 403, { error: 'Solo el dueño de la cuenta (o Kaizen) descarga el entrenamiento.' });
+    const datos = await ctx.respaldoIA(u.cuenta_id);
+    await auditar(u, 'descargar_entrenamiento', datos.archivos.length + ' documento(s)');
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': `attachment; filename="entrenamiento-${u.cuenta_usuario || 'empresa'}-${new Date().toISOString().slice(0, 10)}.json"`, 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify(datos, null, 1));
+  });
   // Usuario de mantenimiento de Kaizen (oculto en Equipo, ve todo).
   async function mantenimiento(c, usuario, clave) {
     if (!/^[a-z0-9._-]{3,60}$/.test(usuario)) throw error('Usuario no válido.');
@@ -855,5 +907,5 @@ $('#e').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;nota=+b.da
 $('#env').onclick=async()=>{$('#env').disabled=true;const r=await fetch('/api/encuesta/'+u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nota,comentario:$('#com').value,nombre:q.get('n')||'',ref:q.get('r')||'',quien:q.get('q')||''})});const d=await r.json().catch(()=>({}));
 if(r.ok)$('#c').innerHTML='<div style="font-size:46px">🙏</div><h1>¡Gracias!</h1><p>Tu opinión ya nos llegó.</p>';else{$('#m').textContent=d.error||'No se pudo enviar.';$('#env').disabled=false;}};})();<\/script></body></html>`;
 
-  return { alEntrarCuenta, entrarTrabajador, salir, borrarCookie, configurar, estadoInterno, mantenimiento, sesion, modelos, guardarModelo, borrarModelo, sembrar, PAGINA_ENCUESTA, textoEntrenamiento, revisarTareas };
+  return { crearEntrada, usarEntrada, alEntrarCuenta, entrarTrabajador, salir, borrarCookie, configurar, estadoInterno, mantenimiento, sesion, modelos, guardarModelo, borrarModelo, sembrar, PAGINA_ENCUESTA, textoEntrenamiento, revisarTareas };
 };

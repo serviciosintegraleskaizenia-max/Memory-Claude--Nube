@@ -2071,6 +2071,8 @@ http.createServer(async (req, res) => {
         preferencias: u.preferencias || {},
         operaciones: await operaciones.estadoPublico(u).catch(() => null),
         crm: await crm.estadoPublico(u).catch(() => null),
+        // Botón «🖥️ Zentralia Desk» (reemplaza al CRM cuando la empresa tiene el Desk encendido).
+        desk: central.activo && (['Gerente', 'Programador'].includes(u.grupo) || ((await crm.estadoPublico(u).catch(() => null)) || {}).puedeVer) ? Boolean(await central.deskDelCorreo().catch(() => null)) : false,
         dos_pasos: necesitaDosPasos(u) ? (u.email ? 'activa' : 'sin_correo') : 'no'
       });
     }
@@ -2081,6 +2083,17 @@ http.createServer(async (req, res) => {
       return res.end('No encontrado');
     }
 
+    if (req.method === 'POST' && url === '/api/desk-entrar') {
+      if (!central.activo) return json(res, 404, { error: 'Zentralia Desk no está disponible aquí.' });
+      if (u.debe_cambiar) return json(res, 403, { error: 'Debes cambiar tu contraseña antes de continuar.', debe_cambiar: true });
+      const puedeCrm = ((await crm.estadoPublico(u).catch(() => null)) || {}).puedeVer;
+      if (!['Gerente', 'Programador'].includes(u.grupo) && !puedeCrm) return json(res, 403, { error: 'No tienes acceso a Zentralia Desk. Pídeselo a tu gerente.' });
+      try {
+        const destino = await central.deskEntrarCorreo(u);
+        await registrar(u, 'desk_entrar', 'desk', u.usuario, '', '', 'Entró a Zentralia Desk desde el panel de correo');
+        return json(res, 200, { ok: true, url: destino });
+      } catch (e) { return json(res, e.codigo || 500, { error: e.message }); }
+    }
     if (u.debe_cambiar && url !== '/api/cambiar-clave-propia') {
       return json(res, 403, { error: 'Debes cambiar tu contraseña antes de continuar.', debe_cambiar: true });
     }
