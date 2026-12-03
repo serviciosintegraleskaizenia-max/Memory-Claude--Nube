@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oficina v2 · propuesta</title>
+<style>
+/* Maqueta de la Oficina reorganizada (3 dic). Mismo estilo que panel/oficina.html. Datos de ejemplo. */
+:root { --fondo:#f1f5f9; --tarjeta:#fff; --texto:#0f172a; --suave:#64748b; --borde:#e2e8f0; --hover:#f8fafc; --azul:#1679c2; --verde:#16a34a; --rojo:#dc2626; --ambar:#d97706; --lateral:#0b1f3a; --lateral2:#1e3a5f; --morado:#7c3aed; }
+* { box-sizing:border-box; }
+body { margin:0; font-family:'Segoe UI',Arial,sans-serif; background:var(--fondo); color:var(--texto); display:flex; min-height:100vh; font-size:14px; }
+aside { width:236px; background:var(--lateral); color:#cbd5e1; padding:16px 12px; flex:none; display:flex; flex-direction:column; gap:3px; position:sticky; top:0; height:100vh; overflow-y:auto; }
+.marca { display:flex; gap:10px; align-items:center; padding:4px 6px 14px; color:#fff; } .marca .z { width:38px; height:38px; border-radius:11px; background:linear-gradient(135deg,#fbbf24,#f08a1c); display:grid; place-items:center; font-weight:900; font-size:20px; }
+.marca b { display:block; font-size:16px; } .marca small { color:#94a3b8; font-size:11.5px; }
+.grupo { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:#64748b; margin:12px 8px 4px; }
+button.nav { text-align:left; background:transparent; border:1px solid var(--lateral2); color:#e2e8f0; border-radius:10px; padding:8px 11px; cursor:pointer; font-family:inherit; position:relative; }
+button.nav b { display:block; font-size:13.5px; } button.nav small { color:#94a3b8; font-size:11.5px; }
+button.nav.activo { background:var(--azul); border-color:var(--azul); } button.nav.activo small { color:#dbeafe; }
+button.nav .num { position:absolute; right:8px; top:8px; background:var(--rojo); color:#fff; border-radius:999px; font-size:10px; padding:1px 6px; font-weight:700; }
+button.nav.nuevo::after { content:'NUEVO'; position:absolute; right:8px; bottom:8px; background:#fbbf24; color:#0b1f3a; font-size:9px; font-weight:800; border-radius:6px; padding:1px 5px; }
+main { flex:1; min-width:0; padding:22px 26px; }
+.cabeza { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:16px; } .cabeza h1 { margin:0; font-size:22px; } .cabeza p { margin:3px 0 0; color:var(--suave); font-size:13px; }
+.cinta { background:#fff7ed; border:1px dashed #f59e0b; color:#92400e; border-radius:10px; padding:8px 12px; font-size:12.5px; margin-bottom:14px; }
+.btn, .btn-sec, .btn-mini { border-radius:8px; cursor:pointer; font-size:13px; border:1px solid var(--borde); font-family:inherit; }
+.btn { background:var(--azul); color:#fff; border-color:var(--azul); padding:8px 14px; font-weight:600; } .btn-sec { background:var(--tarjeta); color:var(--texto); padding:8px 14px; } .btn-mini { background:var(--tarjeta); padding:4px 9px; font-size:12px; }
+.caja { background:var(--tarjeta); border-radius:14px; padding:16px 18px; box-shadow:0 1px 3px #0f172a14; margin-bottom:16px; min-width:0; }
+.caja h2 { margin:0 0 4px; font-size:16px; } .sub { color:var(--suave); font-size:12.5px; }
+.rej { display:grid; gap:16px; } .r2 { grid-template-columns:repeat(2,minmax(0,1fr)); } .r3 { grid-template-columns:repeat(3,minmax(0,1fr)); } .r4 { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.fila { display:flex; gap:10px; align-items:center; padding:10px 0; border-bottom:1px solid var(--borde); } .fila:last-child { border-bottom:0; }
+.chip { display:inline-flex; gap:4px; align-items:center; border-radius:999px; padding:2px 9px; font-size:12px; font-weight:600; border:1px solid var(--borde); background:#f8fafc; white-space:nowrap; }
+.chip.ok { background:#dcfce7; color:#15803d; border-color:#bbf7d0; } .chip.mal { background:#fee2e2; color:#b91c1c; border-color:#fecaca; } .chip.am { background:#fef3c7; color:#b45309; border-color:#fde68a; } .chip.az { background:#dbeafe; color:#1d4ed8; border-color:#bfdbfe; } .chip.mo { background:#ede9fe; color:#6d28d9; border-color:#ddd6fe; }
+.punto { width:10px; height:10px; border-radius:50%; flex:none; } .p-ok { background:var(--verde); } .p-mal { background:var(--rojo); } .p-am { background:var(--ambar); }
+label.campo { display:flex; flex-direction:column; gap:4px; font-size:12.5px; color:var(--suave); }
+input, select, textarea { font-family:inherit; font-size:13px; padding:8px 10px; border:1px solid var(--borde); border-radius:8px; background:var(--tarjeta); color:var(--texto); }
+.tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; } .tabs button { border:1px solid var(--borde); background:var(--tarjeta); border-radius:9px; padding:7px 12px; font-family:inherit; font-size:13px; cursor:pointer; } .tabs button.on { background:var(--azul); color:#fff; border-color:var(--azul); }
+/* Estado de cada negocio con prioridad */
+.neg { display:flex; gap:10px; align-items:center; border:1px solid var(--borde); border-radius:12px; padding:10px 12px; margin-bottom:8px; background:var(--tarjeta); }
+.neg .mano { cursor:grab; color:var(--suave); font-size:16px; } .neg .orden { width:22px; height:22px; border-radius:50%; background:#e2e8f0; display:grid; place-items:center; font-size:11px; font-weight:700; }
+.neg.grande { flex-direction:column; align-items:stretch; border:2px solid var(--azul); background:linear-gradient(180deg,#eff6ff,#fff); }
+.neg.grande .cabn { display:flex; gap:10px; align-items:center; } .mini-est { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-top:10px; }
+.mini-est div { background:#fff; border:1px solid var(--borde); border-radius:10px; padding:8px 10px; font-size:12px; color:var(--suave); } .mini-est b { display:block; font-size:16px; color:var(--texto); }
+/* Chat estilo WhatsApp */
+.wchat { display:grid; grid-template-columns:300px minmax(0,1fr); height:calc(100vh - 150px); background:var(--tarjeta); border-radius:14px; overflow:hidden; box-shadow:0 1px 3px #0f172a14; }
+.wl { border-right:1px solid var(--borde); display:flex; flex-direction:column; } .wl .it { display:flex; gap:10px; padding:10px 12px; border-bottom:1px solid var(--borde); align-items:center; } .wl .it.on { background:#f0f9ff; }
+.av { width:42px; height:42px; border-radius:50%; display:grid; place-items:center; color:#fff; font-weight:700; flex:none; }
+.wc { display:flex; flex-direction:column; background:#efeae2; } .wcab { display:flex; gap:10px; align-items:center; padding:10px 14px; background:var(--tarjeta); border-bottom:1px solid var(--borde); }
+.wmsgs { flex:1; padding:16px; display:flex; flex-direction:column; gap:8px; overflow:auto; } .wb { max-width:62%; background:#fff; border-radius:10px; padding:7px 10px; font-size:13.5px; box-shadow:0 1px 1px #0000001a; } .wb.mio { align-self:flex-end; background:#d9fdd3; } .wb small { display:block; text-align:right; color:#667781; font-size:11px; }
+.voz { display:flex; gap:8px; align-items:center; } .voz .pl { width:28px; height:28px; border-radius:50%; background:#25a35a; color:#fff; display:grid; place-items:center; font-size:12px; } .voz .ond { width:150px; height:18px; background:repeating-linear-gradient(90deg,#94a3b8 0 2px,transparent 2px 5px); border-radius:3px; }
+.doc { display:flex; gap:8px; align-items:center; background:#f0f2f5; border-radius:8px; padding:8px; }
+.wbar { display:flex; gap:8px; align-items:center; padding:8px 10px; background:#f0f2f5; } .wbar input { flex:1; border-radius:999px; } .wbar .r { width:40px; height:40px; border-radius:50%; border:0; background:#25a35a; color:#fff; font-size:17px; } .wbar .c { background:none; border:0; font-size:20px; }
+/* Asistente de nueva empresa */
+.pasos { display:flex; gap:0; margin-bottom:16px; background:var(--tarjeta); border-radius:14px; padding:12px; box-shadow:0 1px 3px #0f172a14; }
+.paso { flex:1; display:flex; gap:8px; align-items:center; font-size:12.5px; color:var(--suave); position:relative; } .paso i { width:26px; height:26px; border-radius:50%; background:#e2e8f0; display:grid; place-items:center; font-style:normal; font-weight:700; color:var(--suave); flex:none; }
+.paso.hecho i { background:var(--verde); color:#fff; } .paso.on i { background:var(--azul); color:#fff; } .paso.on { color:var(--texto); font-weight:700; }
+.prog { border:2px solid var(--borde); border-radius:14px; padding:14px; display:flex; flex-direction:column; gap:6px; background:var(--tarjeta); position:relative; }
+.prog.on { border-color:var(--azul); background:#f0f9ff; } .prog .ic { font-size:28px; } .prog h3 { margin:0; font-size:15px; } .prog .precio { font-weight:800; font-size:16px; } .prog .marc { position:absolute; top:12px; right:12px; width:22px; height:22px; border-radius:6px; border:2px solid var(--borde); display:grid; place-items:center; } .prog.on .marc { background:var(--azul); border-color:var(--azul); color:#fff; }
+.prog .rec { position:absolute; top:-10px; left:12px; background:#fbbf24; color:#0b1f3a; font-size:10.5px; font-weight:800; border-radius:6px; padding:1px 7px; }
+.prog ul { margin:2px 0 0; padding-left:18px; color:var(--suave); font-size:12.5px; }
+.resumen { position:sticky; top:20px; } .total { font-size:24px; font-weight:800; }
+.ia-uso { display:grid; grid-template-columns:34px minmax(0,1fr) 220px 110px; gap:10px; align-items:center; padding:10px 0; border-bottom:1px solid var(--borde); } .ia-uso .e { font-size:22px; }
+.ayuda { background:#eff6ff; border:1px solid #bfdbfe; color:#1e3a8a; border-radius:10px; padding:10px 12px; font-size:12.5px; }
+.check { display:flex; gap:8px; align-items:center; font-size:13px; padding:5px 0; } .check input { width:16px; height:16px; }
+.paso-meta { display:flex; gap:10px; padding:10px 0; border-bottom:1px solid var(--borde); } .paso-meta .n { width:24px; height:24px; border-radius:50%; background:#e2e8f0; display:grid; place-items:center; font-weight:700; font-size:12px; flex:none; } .paso-meta.ok .n { background:var(--verde); color:#fff; }
+table { width:100%; border-collapse:collapse; font-size:13px; } th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--borde); } th { font-size:11.5px; color:var(--suave); text-transform:uppercase; letter-spacing:.04em; }
+.pestanas-prog { display:flex; gap:6px; margin:10px 0 14px; } .pestanas-prog span { padding:7px 12px; border-radius:9px; border:1px solid var(--borde); background:#fff; font-size:13px; } .pestanas-prog span.on { background:var(--azul); color:#fff; border-color:var(--azul); }
+.vista { display:none; } .vista.on { display:block; }
+</style>
+</head>
+<body>
+<aside id="menu">
+  <div class="marca"><div class="z">Z</div><div><b>Zentralia App</b><small>Oficina · Kaizen IA</small></div></div>
+  <button class="nav" data-v="inicio"><b>🏠 Inicio</b><small>Lo que requiere tu atención</small></button>
+  <button class="nav" data-v="negocios"><b>🩺 Estado de cada negocio</b><small>Ordénalos por prioridad</small><span class="num">1</span></button>
+  <button class="nav" data-v="admin"><b>🏛️ Administración</b><small>Clientes, cobros, gastos y reparto</small></button>
+  <button class="nav" data-v="cal"><b>📅 Calendario</b><small>Servicios del mes</small></button>
+  <button class="nav" data-v="chat"><b>💬 Chat con los negocios</b><small>Como WhatsApp: voz, fotos, documentos</small><span class="num">3</span></button>
+  <button class="nav" data-v="base"><b>📚 Base del asistente</b><small>Chatbot, documentos y aprobaciones</small></button>
+  <button class="nav" data-v="redes"><b>📲 Redes sociales</b><small>Meta, plantillas, reglas de IA, pruebas</small></button>
+  <div class="grupo">Administrar</div>
+  <button class="nav nuevo" data-v="empresas"><b>🏗️ Empresas y programas</b><small>Clientes, programas y demo</small></button>
+  <button class="nav" data-v="herr"><b>🛠️ Herramientas</b><small>Enlaces, APIs, integraciones, respaldos…</small></button>
+</aside>
+<main>
+  <div class="cinta"><b>Maqueta · propuesta de la Oficina reorganizada.</b> Datos de ejemplo. Los precios son de ejemplo: tú los pones en el catálogo de programas.</div>
+
+  <!-- INICIO -->
+  <section class="vista" id="v-inicio">
+    <div class="cabeza"><div><h1>Buenos días, Christian Jose 👋</h1><p>jueves, 3 de diciembre · lo que necesita tu atención hoy</p></div></div>
+    <div class="rej" style="grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)">
+      <div>
+        <div class="caja"><h2>⚠️ Requiere tu atención</h2><p class="sub">5 cosas</p>
+          <div class="fila">⛔<div style="flex:1"><b>Cliente Prueba: US$ 1,000 vencido hace 1 día</b><div class="sub">Setup</div></div><button class="btn-mini" style="background:var(--azul);color:#fff">Pagado ✓</button></div>
+          <div class="fila">🩺<div style="flex:1"><b>Kaizen Consulting: Panel del cliente</b><div class="sub">No responde: falta instalar el paquete</div></div><button class="btn-mini">Ver</button></div>
+          <div class="fila">📨<div style="flex:1"><b>1 aviso de pago por enviar · Kaizen IA</b><div class="sub">Revísalo y envíalo</div></div><button class="btn-mini" style="background:var(--azul);color:#fff">Revisar y enviar</button></div>
+          <div class="fila">🔌<div style="flex:1"><b>n8n no responde</b><div class="sub">Flujos de automatización detenidos</div></div><button class="btn-mini">Abrir</button></div>
+          <div class="fila">💾<div style="flex:1"><b>Todavía no hay ningún respaldo</b><div class="sub">Herramientas → Respaldos</div></div><button class="btn-mini">Ver</button></div>
+        </div>
+        <div class="caja"><h2>📅 Próximos 7 días</h2><p class="sub">Del calendario</p>
+          <div class="fila">🗓️<div style="flex:1"><b>Vence la mensualidad de Somos Viajes</b><div class="sub">viernes 5 · Administración</div></div></div>
+          <div class="fila">🗓️<div style="flex:1"><b>Respuesta de Meta (revisión de la app)</b><div class="sub">miércoles 16</div></div></div>
+        </div>
+      </div>
+      <div class="caja"><h2>🩺 Estado de cada negocio</h2><p class="sub">Arrastra con ⠿ para ordenar por prioridad · ⤢ agranda el que quieras ver primero</p>
+        <div class="neg grande"><div class="cabn"><span class="mano">⠿</span><span class="orden">1</span><span class="punto p-ok"></span><b style="flex:1">Somos Viajes Punta Cana</b><span class="chip ok">Todo bien</span><button class="btn-mini">⤡ Achicar</button></div>
+          <div class="mini-est"><div><b>12</b>conectados</div><div><b>48</b>correos hoy</div><div><b>0</b>sin leer</div><div><b>🟢</b>WhatsApp</div></div></div>
+        <div class="neg"><span class="mano">⠿</span><span class="orden">2</span><span class="punto p-mal"></span><b style="flex:1">Kaizen Consulting</b><span class="chip mal">Panel no responde</span><button class="btn-mini">⤢</button></div>
+        <div class="neg"><span class="mano">⠿</span><span class="orden">3</span><span class="punto p-ok"></span><b style="flex:1">PEX Solutions</b><span class="chip ok">0 conectados</span><button class="btn-mini">⤢</button></div>
+        <div class="neg"><span class="mano">⠿</span><span class="orden">4</span><span class="punto p-ok"></span><b style="flex:1">Demo de ventas <span class="chip mo">demo</span></b><span class="chip">0 conectados</span><button class="btn-mini">⤢</button></div>
+        <div class="neg"><span class="mano">⠿</span><span class="orden">5</span><span class="punto p-mal"></span><b style="flex:1">n8n</b><span class="chip mal">no responde</span><button class="btn-mini">⤢</button></div>
+      </div>
+    </div>
+    <p class="sub">Se quitaron del Inicio: «Cobrado en diciembre», «Por cobrar», «Gastos del mes», «Te queda» y el gráfico «Cobrado y gastado». Siguen en Administración.</p>
+  </section>
+
+  <!-- ESTADO DE CADA NEGOCIO -->
+  <section class="vista" id="v-negocios">
+    <div class="cabeza"><div><h1>🩺 Estado de cada negocio</h1><p>El mismo de siempre, pero tú eliges el orden. El primero sale grande.</p></div><button class="btn-sec">↺ Orden original</button></div>
+    <div class="neg grande"><div class="cabn"><span class="mano">⠿</span><span class="orden">1</span><span class="punto p-ok"></span><b style="flex:1;font-size:16px">Somos Viajes Punta Cana</b><span class="chip az">Correo y reservas</span><span class="chip az">Operaciones</span><span class="chip ok">Todo bien</span></div>
+      <div class="mini-est"><div><b>🟢 OK</b>Panel de correo</div><div><b>🟢 OK</b>Operaciones</div><div><b>🟢 OK</b>WhatsApp (coexistencia)</div><div><b>3:10</b>último respaldo</div></div></div>
+    <div class="neg"><span class="mano">⠿</span><span class="orden">2</span><span class="punto p-mal"></span><b style="flex:1">Kaizen Consulting</b><span class="chip az">Zentralia Desk</span><span class="chip az">Zentralia WB</span><span class="chip mal">Panel no responde</span><button class="btn-mini">⤢</button></div>
+    <div class="neg"><span class="mano">⠿</span><span class="orden">3</span><span class="punto p-ok"></span><b style="flex:1">PEX Solutions</b><span class="chip az">Zentralia WB</span><span class="chip ok">OK</span><button class="btn-mini">⤢</button></div>
+    <div class="neg"><span class="mano">⠿</span><span class="orden">4</span><span class="punto p-ok"></span><b style="flex:1">Cliente Prueba</b><span class="chip az">Correo y reservas</span><span class="chip ok">OK</span><button class="btn-mini">⤢</button></div>
+  </section>
+
+  <!-- CHAT -->
+  <section class="vista" id="v-chat">
+    <div class="cabeza"><div><h1>💬 Chat con los negocios</h1><p>El mismo chat del panel de correo de Somos Viajes: notas de voz, fotos, documentos, emojis y enlaces.</p></div></div>
+    <div class="wchat"><div class="wl"><div style="padding:10px"><input placeholder="Buscar negocio o persona…" style="width:100%"></div>
+      <div class="it on"><div class="av" style="background:#0e7490">SV</div><div style="flex:1;min-width:0"><b>Somos Viajes · Gerente</b><div class="sub">🎤 Nota de voz</div></div><small class="sub">10:12</small></div>
+      <div class="it"><div class="av" style="background:#be185d">PX</div><div style="flex:1"><b>PEX Solutions</b><div class="sub">📄 Planos-obra.pdf</div></div><small class="sub">ayer</small></div>
+      <div class="it"><div class="av" style="background:#15803d">KC</div><div style="flex:1"><b>Kaizen Consulting</b><div class="sub">¿Ya está el paquete? 😊</div></div><small class="sub">lun</small></div></div>
+      <div class="wc"><div class="wcab"><div class="av" style="background:#0e7490;width:36px;height:36px">SV</div><div><b>Somos Viajes · Gerente</b><br><small class="sub">en línea</small></div></div>
+        <div class="wmsgs"><div class="wb">Buenos días, ¿podemos agregar otra sede? 🙏<small>10:05</small></div><div class="wb mio">Claro, hoy mismo la dejo lista 👍<small>10:07 ✓✓</small></div>
+          <div class="wb"><div class="voz"><span class="pl">▶</span><span class="ond"></span><span>0:14</span></div><small>10:12</small></div>
+          <div class="wb mio"><div class="doc">📄 <b>Proforma-sede-Orlando.pdf</b></div><small>10:15 ✓✓</small></div>
+          <div class="wb">Revisa este enlace: <a href="#">https://kaizenia.app/ayuda</a><small>10:16</small></div></div>
+        <div class="wbar"><button class="c">😊</button><button class="c">📎</button><button class="c">📷</button><input placeholder="Escribe un mensaje"><button class="r">🎤</button></div></div></div>
+  </section>
+
+  <!-- BASE DEL ASISTENTE -->
+  <section class="vista" id="v-base">
+    <div class="cabeza"><div><h1>📚 Base del asistente</h1><p>Se queda como está. «Aprobaciones del entrenamiento» ya está aquí dentro; se quita del menú.</p></div></div>
+    <div class="tabs"><button class="on">Documentos</button><button>Probar</button><button>✅ Aprobaciones <span class="chip am">2</span></button><button>⚙️ Configuración</button></div>
+    <div class="caja"><h2>Aprobaciones del entrenamiento</h2><p class="sub">Reglas que la IA aprendió y esperan tu visto bueno</p><div class="fila">🎓<div style="flex:1"><b>«Los traslados de más de 6 pasajeros van en van»</b><div class="sub">Somos Viajes · propuesta de la IA</div></div><button class="btn-mini" style="background:var(--azul);color:#fff">Aprobar</button><button class="btn-mini">Rechazar</button></div></div>
+  </section>
+
+  <!-- REDES SOCIALES -->
+  <section class="vista" id="v-redes">
+    <div class="cabeza"><div><h1>📲 Redes sociales</h1><p>Todo lo de Meta en un solo lugar: lo general de Kaizen arriba y cada empresa abajo.</p></div></div>
+    <div class="tabs"><button class="on">🔑 Meta y números (Kaizen)</button><button>📝 Plantillas de WhatsApp</button><button>🧠 Reglas y tipos de la IA</button><button>🧪 Prueba de envío</button><button>💬 Comentarios</button><button>📣 Anuncios</button><button>🏢 Redes de cada empresa</button></div>
+    <div class="rej r2"><div class="caja"><h2>Conexión con Meta (una sola vez, la de Kaizen)</h2><p class="sub">App, clave secreta, token del sistema y cuenta de WhatsApp Business de Kaizen.</p>
+        <div class="fila"><span class="punto p-ok"></span><div style="flex:1">App de Meta «Zentralia WB»</div><span class="chip am">en revisión</span></div><div class="fila"><span class="punto p-ok"></span><div style="flex:1">Token del sistema</div><span class="chip ok">guardado</span></div><div class="fila"><span class="punto p-am"></span><div style="flex:1">Cuenta de WhatsApp Business (WABA)</div><span class="chip am">falta</span></div></div>
+      <div class="caja"><h2>Redes de cada empresa</h2><p class="sub">Aquí se conectan las redes de cada cliente, sea para Zentralia WB o para la Bandeja de Zentralia Desk. Se piden una sola vez.</p>
+        <table><tr><th>Empresa</th><th>WhatsApp</th><th>Instagram</th><th>Facebook</th><th>Usa</th></tr><tr><td>Kaizen Consulting</td><td>🟢</td><td>🟠</td><td>🟢</td><td><span class="chip az">Desk</span> <span class="chip az">WB</span></td></tr><tr><td>PEX Solutions</td><td>🟠</td><td>—</td><td>—</td><td><span class="chip az">WB</span></td></tr></table></div></div>
+  </section>
+
+  <!-- HERRAMIENTAS -->
+  <section class="vista" id="v-herr">
+    <div class="cabeza"><div><h1>🛠️ Herramientas</h1><p>Lo técnico junto: lo que sacamos del menú vive aquí, en pestañas.</p></div></div>
+    <div class="tabs"><button>👥 Usuarios y grupos</button><button class="on">🔗 Enlaces</button><button>🧩 APIs y suscripciones</button><button>🔌 Integraciones</button><button>📱 Apps</button><button>💾 Respaldos <span class="chip mal">!</span></button><button>📋 Auditoría</button><button>🩺 Estado del sistema</button><button>📦 Catálogo de programas</button></div>
+    <div class="caja"><h2>🔗 Enlaces</h2><p class="sub">Accesos y automatizaciones (igual que hoy)</p>
+      <div class="fila">🌐<div style="flex:1"><b>Chatwoot</b><div class="sub">https://chat.kaizenia.app</div></div><button class="btn-mini">Abrir</button></div><div class="fila">⚙️<div style="flex:1"><b>n8n</b><div class="sub">Flujos de automatización</div></div><button class="btn-mini">Abrir</button></div><div class="fila">☁️<div style="flex:1"><b>Cloudflare</b><div class="sub">Túnel y subdominios</div></div><button class="btn-mini">Abrir</button></div></div>
+  </section>
+
+  <!-- EMPRESAS Y PROGRAMAS -->
+  <section class="vista" id="v-empresas">
+    <div class="cabeza"><div><h1>🏗️ Empresas y programas</h1><p>Cada empresa con los programas que compró. Lo que no compró, no aparece.</p></div><button class="btn" data-ir="paso1">+ Nueva empresa</button></div>
+    <div class="tabs"><button class="on">Empresas</button><button>+ Agregar existente</button><button>Banco de mensajes</button><button>Demo de ventas</button><button>📦 Catálogo de programas</button></div>
+    <div class="caja">
+      <div class="fila"><b style="width:220px">Somos Viajes Punta Cana</b><span class="chip">Agencia de viajes</span><span class="chip az">📧 Correo y reservas</span><span class="chip az">🚐 Operaciones</span><span style="flex:1"></span><b>US$ 350/mes</b><span class="chip ok">Al día</span><button class="btn-mini">Abrir</button></div>
+      <div class="fila"><b style="width:220px">Kaizen Consulting</b><span class="chip">Software</span><span class="chip az">🧾 Zentralia Desk</span><span class="chip az">🤖 Zentralia WB</span><span style="flex:1"></span><b>US$ 0 (propia)</b><span class="chip ok">Activa</span><button class="btn-mini" data-ir="ficha">Abrir</button></div>
+      <div class="fila"><b style="width:220px">PEX Solutions</b><span class="chip">Construcción</span><span class="chip az">🤖 Zentralia WB</span><span style="flex:1"></span><b>US$ 250/mes</b><span class="chip am">Pago pendiente</span><button class="btn-mini">Abrir</button></div>
+      <div class="fila"><b style="width:220px">Farmacia San Juan <span class="chip mo">ejemplo</span></b><span class="chip">Farmacia</span><span class="chip az">🧾 Zentralia Desk</span><span style="flex:1"></span><b>US$ 120/mes</b><span class="chip">Borrador</span><button class="btn-mini">Seguir creando</button></div>
+    </div>
+  </section>
+
+  <!-- PASO 1 -->
+  <section class="vista" id="v-paso1">
+    <div class="cabeza"><div><h1>Nueva empresa</h1><p>Por pasos. Solo se pregunta lo que hace falta para lo que compra.</p></div></div>
+    <div class="pasos"><div class="paso on"><i>1</i>Datos</div><div class="paso"><i>2</i>Programas</div><div class="paso"><i>3</i>Configurar</div><div class="paso"><i>4</i>Inteligencia artificial</div><div class="paso"><i>5</i>Cobro y crear</div></div>
+    <div class="caja"><h2>1 · Datos de la empresa</h2><p class="sub">Lo básico. Nada de claves ni de redes todavía.</p>
+      <div class="rej r3" style="margin-top:12px"><label class="campo">Nombre de la empresa<input value="Farmacia San Juan"></label><label class="campo">País<select><option>Perú</option><option>República Dominicana</option><option>México</option><option>Colombia</option></select></label><label class="campo">Subdominio (se arma solo)<input value="farmacia-san-juan"></label>
+        <label class="campo">¿Qué tipo de negocio es?<select><option>Farmacia</option><option>Agencia de viajes</option><option>Peluquería / barbería</option><option>Ferretería</option><option>Restaurante</option><option>Hotel</option><option>Supermercado</option><option>Clínica / consultorio</option><option>Servicios / software</option><option>+ Otro…</option></select></label><label class="campo">Gerente: nombre<input value="Ana Torres"></label><label class="campo">Gerente: WhatsApp<input value="+51 9•• ••• •••"></label>
+        <label class="campo">Pertenece a<select><option>Kaizen IA</option><option>Centralia</option></select></label><label class="campo">Sedes (opcional)<input placeholder="Lima, Arequipa"></label><label class="campo">Correo del gerente<input placeholder="ana@farmaciasanjuan.pe"></label></div></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn-sec">Guardar borrador</button><button class="btn" data-ir="paso2">Siguiente: programas →</button></div>
+  </section>
+
+  <!-- PASO 2 -->
+  <section class="vista" id="v-paso2">
+    <div class="cabeza"><div><h1>Nueva empresa · Farmacia San Juan</h1><p>Elige qué programas compra. Según el tipo de negocio, te recomendamos.</p></div></div>
+    <div class="pasos"><div class="paso hecho"><i>✓</i>Datos</div><div class="paso on"><i>2</i>Programas</div><div class="paso"><i>3</i>Configurar</div><div class="paso"><i>4</i>Inteligencia artificial</div><div class="paso"><i>5</i>Cobro y crear</div></div>
+    <div class="rej" style="grid-template-columns:minmax(0,1fr) 280px;align-items:start">
+      <div class="rej r2">
+        <div class="prog"><span class="marc"></span><div class="ic">📧</div><h3>Panel de correo para agencias de viaje</h3><div class="sub">Lee las reservas del correo con IA, reparte y responde.</div><ul><li>Lectura de correos con IA</li><li>Reparto, historial, chat interno</li></ul><div class="precio">US$ 200/mes <span class="sub">+ instalación</span></div></div>
+        <div class="prog"><span class="marc"></span><div class="ic">🚐</div><h3>Reservas y operaciones</h3><div class="sub">Traslados, choferes, vouchers y proformas.</div><ul><li>Necesita el Panel de correo</li><li>App del chofer</li></ul><div class="precio">US$ 150/mes</div></div>
+        <div class="prog on"><span class="rec">Recomendado para farmacias</span><span class="marc">✓</span><div class="ic">🧾</div><h3>Zentralia Desk</h3><div class="sub">Panel de la empresa: clientes, ventas, inventario con vencimientos, compras, nómina, fiscal.</div><ul><li>Modelo: Farmacia (catálogo base sin precios)</li><li>Usuarios por trabajador</li></ul><div class="precio">US$ 120/mes</div></div>
+        <div class="prog on"><span class="marc">✓</span><div class="ic">🤖</div><h3>Zentralia WB · WhatsApp y redes</h3><div class="sub">Automatización: la IA responde WhatsApp, Instagram y Facebook.</div><ul><li>Se ve en la Bandeja del Desk</li><li>Plantillas y recordatorios</li></ul><div class="precio">US$ 100/mes</div></div>
+        <div class="prog" style="border-style:dashed;align-items:center;justify-content:center;color:var(--suave)"><div class="ic">➕</div><b>Próximos programas</b><div class="sub" style="text-align:center">Se agregan en el Catálogo de programas y aparecen aquí solos.</div></div>
+      </div>
+      <div class="caja resumen"><h2>Resumen</h2><div class="fila">🧾<div style="flex:1">Zentralia Desk</div><b>120</b></div><div class="fila">🤖<div style="flex:1">Zentralia WB</div><b>100</b></div><div class="fila">🎁<div style="flex:1">Descuento por paquete</div><b style="color:var(--verde)">−20</b></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px"><span class="sub">Total al mes</span><span class="total">US$ 200</span></div><p class="sub">Precios de ejemplo. Los cambias aquí para esta empresa o en el catálogo.</p><button class="btn" style="width:100%" data-ir="paso3">Siguiente: configurar →</button></div>
+    </div>
+  </section>
+
+  <!-- PASO 3 -->
+  <section class="vista" id="v-paso3">
+    <div class="cabeza"><div><h1>Nueva empresa · Farmacia San Juan</h1><p>Solo aparecen las pestañas de lo que compró. Lo que no tengas a mano, déjalo para después.</p></div></div>
+    <div class="pasos"><div class="paso hecho"><i>✓</i>Datos</div><div class="paso hecho"><i>✓</i>Programas</div><div class="paso on"><i>3</i>Configurar</div><div class="paso"><i>4</i>Inteligencia artificial</div><div class="paso"><i>5</i>Cobro y crear</div></div>
+    <div class="pestanas-prog"><span>🧾 Zentralia Desk</span><span class="on">📲 Redes (para WB y la Bandeja del Desk)</span><span style="opacity:.45">📧 Correo — no lo compró</span></div>
+    <div class="rej r2" style="align-items:start">
+      <div class="caja"><h2>📲 Conectar sus redes · una sola vez</h2><p class="sub">Sirve para Zentralia WB y para la Bandeja del Desk. El cliente no da contraseñas: te agrega como socio.</p>
+        <div class="paso-meta ok"><span class="n">✓</span><div><b>1. Pedir acceso de socio</b><div class="sub">Le mandas por WhatsApp el instructivo con el ID del Business Manager de Kaizen.</div></div></div>
+        <div class="paso-meta"><span class="n">2</span><div style="flex:1"><b>2. ¿Ya te agregó? Marca lo que te compartió</b><label class="check"><input type="checkbox" checked> Página de Facebook</label><label class="check"><input type="checkbox"> Cuenta de Instagram</label><label class="check"><input type="checkbox"> Número de WhatsApp</label><label class="check"><input type="checkbox"> Cuenta publicitaria (si hará anuncios)</label></div></div>
+        <div class="paso-meta"><span class="n">3</span><div><b>3. Traer los datos solos</b><div class="sub">Con el acceso de socio, Oficina lee de Meta los ID (página, Instagram, número). Ya no se escriben a mano.</div><button class="btn-mini" style="margin-top:6px">🔄 Traer de Meta</button></div></div>
+        <div class="paso-meta"><span class="n">4</span><div><b>4. Bandeja</b><div class="sub">Se crea su cuenta en Chatwoot y la Bandeja del Desk queda conectada sola.</div></div></div>
+        <p class="sub" style="margin-top:8px">¿No lo tienes ahora? <b>Termina después</b>: la empresa se crea igual y te queda el recordatorio en «Requiere tu atención».</p></div>
+      <div class="caja"><h2>🧾 Zentralia Desk</h2><p class="sub">Ya viene del tipo de negocio.</p><div class="rej r2" style="margin-top:10px"><label class="campo">Modelo de negocio<select><option>Farmacia</option></select></label><label class="campo">Catálogo base<select><option>Cargar los 7 productos base (sin precio)</option><option>Empezar vacío</option></select></label></div>
+        <div class="ayuda" style="margin-top:12px">El dueño entra con el usuario del gerente y crea a sus trabajadores. Recibe la contraseña temporal por WhatsApp.</div></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;gap:8px"><button class="btn-sec" data-ir="paso2">← Atrás</button><div><button class="btn-sec">Terminar después</button> <button class="btn" data-ir="paso4">Siguiente: IA →</button></div></div>
+  </section>
+
+  <!-- PASO 4 -->
+  <section class="vista" id="v-paso4">
+    <div class="cabeza"><div><h1>Nueva empresa · Farmacia San Juan</h1><p>Inteligencia artificial: una sola clave y la IA que usa cada cosa.</p></div></div>
+    <div class="pasos"><div class="paso hecho"><i>✓</i>Datos</div><div class="paso hecho"><i>✓</i>Programas</div><div class="paso hecho"><i>✓</i>Configurar</div><div class="paso on"><i>4</i>Inteligencia artificial</div><div class="paso"><i>5</i>Cobro y crear</div></div>
+    <div class="caja"><h2>¿Quién paga la IA?</h2><div class="rej r3" style="margin-top:10px"><label class="check"><input type="radio" name="q" checked> Kaizen (sale de su mensualidad, con tope)</label><label class="check"><input type="radio" name="q"> La empresa con su propia clave de OpenRouter</label><label class="campo">Tope de gasto al mes<input value="US$ 15"></label></div></div>
+    <div class="caja"><h2>La IA de cada parte</h2><p class="sub">Solo aparece lo de los programas que compró. Puedes apagar cualquiera.</p>
+      <div class="ia-uso"><span class="e">🤖</span><div><b>Atención en redes (Zentralia WB)</b><div class="sub">Responde WhatsApp, Instagram y Facebook; sugiere en la Bandeja</div></div><select><option>Claude Haiku 5.5 · rápida y económica</option></select><span class="chip ok">Encendida</span></div>
+      <div class="ia-uso"><span class="e">🧾</span><div><b>Administración y contabilidad (Desk)</b><div class="sub">Gastos, nómina, fiscal, reportes, avisos de la mañana</div></div><select><option>Claude Sonnet 5.5 · más precisa</option></select><span class="chip ok">Encendida</span></div>
+      <div class="ia-uso"><span class="e">🖼️</span><div><b>Imágenes del catálogo</b><div class="sub">Crea fotos de productos</div></div><select><option>Modelo de imágenes</option></select><span class="chip">Apagada</span></div>
+      <div class="ia-uso" style="opacity:.45"><span class="e">📧</span><div><b>Lectura de correos (Panel de correo)</b><div class="sub">No compró el panel de correo</div></div><select disabled><option>—</option></select><span class="chip">No aplica</span></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;gap:8px"><button class="btn-sec" data-ir="paso3">← Atrás</button><button class="btn" data-ir="paso5">Siguiente: cobro →</button></div>
+  </section>
+
+  <!-- PASO 5 -->
+  <section class="vista" id="v-paso5">
+    <div class="cabeza"><div><h1>Nueva empresa · Farmacia San Juan</h1><p>Cobro y crear. Revisa y listo.</p></div></div>
+    <div class="pasos"><div class="paso hecho"><i>✓</i>Datos</div><div class="paso hecho"><i>✓</i>Programas</div><div class="paso hecho"><i>✓</i>Configurar</div><div class="paso hecho"><i>✓</i>Inteligencia artificial</div><div class="paso on"><i>5</i>Cobro y crear</div></div>
+    <div class="rej r2" style="align-items:start">
+      <div class="caja"><h2>💳 Cobro</h2><table><tr><th>Programa</th><th>Mensual</th><th>Instalación</th></tr><tr><td>🧾 Zentralia Desk</td><td><input value="120" style="width:80px"></td><td><input value="150" style="width:80px"></td></tr><tr><td>🤖 Zentralia WB</td><td><input value="100" style="width:80px"></td><td><input value="100" style="width:80px"></td></tr><tr><td>🎁 Descuento</td><td><input value="-20" style="width:80px"></td><td>—</td></tr><tr><td><b>Total</b></td><td><b>US$ 200</b></td><td><b>US$ 250</b></td></tr></table>
+        <div class="rej r2" style="margin-top:10px"><label class="campo">Día de cobro<input value="5"></label><label class="campo">Aviso antes de cobrar<select><option>3 días antes</option></select></label></div></div>
+      <div class="caja"><h2>✅ Revisión</h2><div class="fila">✅<div style="flex:1">Datos de la empresa</div></div><div class="fila">✅<div style="flex:1">Zentralia Desk · Farmacia</div></div><div class="fila">🟠<div style="flex:1">Redes: falta Instagram y WhatsApp<div class="sub">queda en «Requiere tu atención»</div></div></div><div class="fila">✅<div style="flex:1">IA: Kaizen paga, tope US$ 15</div></div>
+        <label class="campo" style="margin-top:10px">Tu contraseña (para confirmar)<input type="password" value="••••••••"></label><button class="btn" style="width:100%;margin-top:12px">Crear empresa y enviar accesos al gerente</button></div>
+    </div>
+  </section>
+
+  <!-- FICHA DE EMPRESA -->
+  <section class="vista" id="v-ficha">
+    <div class="cabeza"><div><h1>Kaizen Consulting</h1><p>Servicios / software · Perú · kaizenconsulting-ia.kaizenia.app</p></div><button class="btn-sec">+ Agregar programa</button></div>
+    <div class="pestanas-prog"><span class="on">📋 Resumen</span><span>🧾 Zentralia Desk</span><span>🤖 Zentralia WB</span><span>📲 Redes</span><span>🧠 IA</span><span>💳 Cobro</span><span>💬 Chat</span></div>
+    <div class="rej r3"><div class="caja"><h2>🧾 Zentralia Desk</h2><p class="sub">Venta de software · 3 usuarios</p><span class="chip ok">Encendido</span><p class="sub">Bandeja conectada · IA usada 34 veces este mes</p></div><div class="caja"><h2>🤖 Zentralia WB</h2><p class="sub">WhatsApp, Instagram, Facebook</p><span class="chip am">Esperando a Meta</span><p class="sub">Flujo de n8n listo · plantillas 3 aprobadas</p></div><div class="caja"><h2>💳 Cobro</h2><p class="sub">Empresa propia</p><span class="chip ok">Sin cobro</span><p class="sub">Próximo aviso: —</p></div></div>
+  </section>
+
+  <!-- CATÁLOGO -->
+  <section class="vista" id="v-cat">
+    <div class="cabeza"><div><h1>📦 Catálogo de programas</h1><p>La lista de programas que vendes. Cuando creemos uno nuevo, se agrega aquí y ya aparece al crear empresas.</p></div><button class="btn">+ Nuevo programa</button></div>
+    <div class="caja"><table><tr><th>Programa</th><th>Para</th><th>Necesita</th><th>Configura</th><th>IA</th><th>Mensual</th><th>Instalación</th></tr>
+      <tr><td>📧 Panel de correo para agencias de viaje</td><td>Agencias de viaje</td><td>—</td><td>Correo (IMAP/SMTP)</td><td>Lectura de correos</td><td>200</td><td>300</td></tr>
+      <tr><td>🚐 Reservas y operaciones</td><td>Agencias de viaje</td><td>Panel de correo</td><td>Choferes, vehículos</td><td>—</td><td>150</td><td>150</td></tr>
+      <tr><td>🧾 Zentralia Desk</td><td>Todos (según el modelo)</td><td>—</td><td>Modelo de negocio, Bandeja</td><td>Administración, imágenes</td><td>120</td><td>150</td></tr>
+      <tr><td>🤖 Zentralia WB · WhatsApp y redes</td><td>Todos</td><td>—</td><td>Redes (Meta)</td><td>Atención en redes</td><td>100</td><td>100</td></tr>
+      <tr><td>➕ Próximo: Citas para peluquerías</td><td>Peluquerías, clínicas</td><td>Zentralia Desk</td><td>—</td><td>—</td><td>—</td><td>—</td></tr></table>
+      <p class="sub">Precios de ejemplo. Cada empresa puede tener su propio precio.</p></div>
+  </section>
+</main>
+<script>
+const ir = v => { document.querySelectorAll('.vista').forEach(s => s.classList.toggle('on', s.id === 'v-' + v)); document.querySelectorAll('.nav').forEach(b => b.classList.toggle('activo', b.dataset.v === v || (v.startsWith('paso') || v === 'ficha' || v === 'cat') && b.dataset.v === 'empresas')); if (location.hash.slice(1) !== v) location.hash = v; window.scrollTo(0, 0); };
+document.addEventListener('click', e => { const b = e.target.closest('[data-v],[data-ir]'); if (b) ir(b.dataset.v || b.dataset.ir); });
+window.addEventListener('hashchange', () => ir(location.hash.slice(1) || 'inicio'));
+ir(location.hash.slice(1) || 'inicio');
+</script>
+</body>
+</html>
