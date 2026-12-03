@@ -1250,6 +1250,19 @@ module.exports = function crearCentral({ client, config, registrar, CARPETA }) {
       const f = await leerCuerpo(req);
       return json(res, 200, await puente.avisosLeidos(Array.isArray(f.ids) ? f.ids : []));
     }
+    if (req.method === 'GET' && accion === 'desk-modelos') return json(res, 200, await puente.deskModelos());
+    if (req.method === 'POST' && accion === 'desk-modelo-guardar') {
+      const f = await leerCuerpo(req);
+      const r = await puente.deskGuardarModelo(f.modelo || {});
+      await registrar(u, 'desk_modelo', 'automatizacion', r.clave, '', texto((f.modelo || {}).n, 60), '');
+      return json(res, 200, r);
+    }
+    if (req.method === 'POST' && accion === 'desk-modelo-borrar') {
+      const f = await leerCuerpo(req);
+      await puente.deskBorrarModelo(texto(f.clave, 40));
+      await registrar(u, 'desk_modelo_borrar', 'automatizacion', texto(f.clave, 40), '', '', '');
+      return json(res, 200, { ok: true });
+    }
     if (req.method === 'GET' && accion === 'estado') {
       const c = await clienteAuto(q.get('slug'));
       let estado = null;
@@ -1338,6 +1351,11 @@ module.exports = function crearCentral({ client, config, registrar, CARPETA }) {
       const r = await puente.configurar({ usuario: c.slug, nombre: c.nombre, desk, ...(desk.activo && clave ? { ia: { clave } } : {}) });
       await registrar(u, 'panel_cliente_desk', 'automatizacion', c.slug, '', desk.activo ? 'encendido · ' + desk.modelo : 'apagado', desk.chatwoot ? 'con Bandeja' : '');
       return json(res, 200, { ok: true, estado: r.estado });
+    }
+    if (accion === 'desk-catalogo-base') {
+      const r = await puente.deskCatalogoBase(c.slug);
+      await registrar(u, 'desk_catalogo_base', 'automatizacion', c.slug, '', String(r.nuevos), '');
+      return json(res, 200, r);
     }
     if (accion === 'desk-mantenimiento') {
       const mant = texto(f.mant_usuario, 60).toLowerCase(), claveMant = String(f.clave || '');

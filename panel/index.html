@@ -5783,9 +5783,34 @@ function pintarDesk(d) {
       <div class="form-fila"><label>Dirección interna de Chatwoot<input id="pcCwUrl" value="${esc(k.chatwoot.url || 'http://localhost:3000')}"></label><label>N.º de cuenta<input id="pcCwCuenta" inputmode="numeric" value="${k.chatwoot.cuenta || ''}"></label>
       <label>Token de acceso (se guarda cifrado; vacío = no cambiar)<input id="pcCwToken" type="password" autocomplete="off"></label></div></details>
     <div class="pie-acciones"><button class="btn" data-accion="pc-desk" data-activo="1">${k.activo ? 'Guardar cambios del Desk' : 'Encender Zentralia Desk'}</button>${k.activo ? '<button class="btn-sec" data-accion="pc-desk" data-activo="0" style="color:#dc2626">Apagar Zentralia Desk</button>' : ''}</div>
+    <details style="margin:4px 0 10px" id="pcModelosCaja"><summary class="etiqueta-sec">Modelos de negocio: crear nuevos o ampliar los que hay (catálogo base sin precios)</summary><div id="pcModelos"><button class="btn-sec" data-accion="pc-modelos">Abrir el editor de modelos</button></div></details>
     ${k.activo ? `<details style="margin:4px 0 10px"><summary class="etiqueta-sec">Usuario de mantenimiento de Kaizen (oculto, ve todo)</summary>
       <div class="form-fila"><label>Usuario<input id="pcMantUsuario" value="soporte.${esc(d.usuario)}" autocomplete="off"></label><label>Contraseña (mínimo 10)<input id="pcMantClave" type="password" autocomplete="new-password"></label></div>
       <div class="pie-acciones"><button class="btn-sec" data-accion="pc-desk-mant">Crear o cambiar</button></div></details>` : ''}`;
+}
+// Editor de modelos de negocio (Zentralia Desk): se escriben las categorías y los productos base, uno por línea.
+let PC_MODELOS = {};
+const OPC_DESK = [['catalogo', 'Catálogo'], ['ventas', 'Ventas'], ['inventario', 'Inventario'], ['compras', 'Compras'], ['gastos', 'Gastos'], ['impuestos', 'Fiscal']];
+async function abrirModelos(clave) {
+  const caja = document.getElementById('pcModelos'); if (!caja) return;
+  const r = await api('/api/central/panel-cliente/desk-modelos');
+  if (!r.ok) { caja.innerHTML = `<p class="etiqueta-sec" style="color:#dc2626">${esc(r.data.error || 'No se pudo leer.')}</p>`; return; }
+  PC_MODELOS = r.data.modelos;
+  const m = clave && PC_MODELOS[clave] ? PC_MODELOS[clave] : null;
+  caja.innerHTML = `<div class="form-fila"><label>Modelo<select id="pcModSel"><option value="">+ Nuevo modelo</option>${Object.entries(PC_MODELOS).map(([c, x]) => `<option value="${esc(c)}" ${c === clave ? 'selected' : ''}>${esc(x.n)}${x.propio ? ' (creado o ampliado por Kaizen)' : ''}</option>`).join('')}</select></label>
+      <label>Nombre<input id="pcModN" maxlength="60" value="${esc(m ? m.n : '')}" placeholder="Ej.: Gimnasio"></label><label>Descripción<input id="pcModD" maxlength="120" value="${esc(m ? m.d || '' : '')}" placeholder="Ej.: Membresías, clases, asistencia"></label></div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;margin:4px 0">${OPC_DESK.map(([k, n]) => `<label style="display:flex;flex-direction:row;gap:6px;align-items:center;margin:0"><input type="checkbox" class="pcModMod" value="${k}" style="width:auto" ${!m || (m.mods || []).includes(k) ? 'checked' : ''}> ${n}</label>`).join('')}</div>
+    <div class="form-fila"><label>Categorías (una por línea: ícono | nombre | letra | subcategorías)<textarea id="pcModCats" rows="6" placeholder="💊 | Medicamentos | F | Analgésicos, Antibióticos">${esc(m ? (m.categorias || []).map(c => [c.ico, c.n, c.p, c.subs || ''].join(' | ')).join('\n') : '')}</textarea></label></div>
+    <div class="form-fila"><label>Productos base sin precio (uno por línea: nombre | categoría | tipo de venta: Por unidad, Por kilo, Por mayor, Por menor o Servicio)<textarea id="pcModProds" rows="10" placeholder="Paracetamol 500 mg (caja) | Medicamentos | Por unidad">${esc(m ? (m.productos || []).map(p => [p.n, p.cat, p.tipoVenta].join(' | ')).join('\n') : '')}</textarea></label></div>
+    <div class="pie-acciones"><button class="btn" data-accion="pc-modelo-guardar">${m ? 'Guardar cambios del modelo' : 'Crear modelo'}</button>${m && m.propio ? '<button class="btn-sec" data-accion="pc-modelo-borrar" style="color:#dc2626">Borrar (o volver al de fábrica)</button>' : ''}<button class="btn-sec" data-accion="pc-catalogo-base">Cargar a esta empresa los productos base que le falten</button></div>
+    <p class="etiqueta-sec">Al guardar un modelo de fábrica con cambios, se guarda tu versión ampliada (con «Borrar» vuelve al original). Las empresas que ya tienen catálogo no cambian solas: usa «Cargar… los que le falten».</p>`;
+  document.getElementById('pcModSel').onchange = e => abrirModelos(e.target.value);
+}
+function leerModeloForm() {
+  const v = id => (document.getElementById(id) || {}).value || '';
+  const lineas = t => t.split('\n').map(x => x.split('|').map(y => y.trim())).filter(x => x[0]);
+  return { clave: v('pcModSel'), n: v('pcModN').trim(), d: v('pcModD').trim(), mods: [...document.querySelectorAll('.pcModMod:checked')].map(x => x.value),
+    categorias: lineas(v('pcModCats')).map(([ico, n, p, subs]) => ({ ico, n, p, subs: subs || '' })), productos: lineas(v('pcModProds')).map(([n, cat, tipoVenta]) => ({ n, cat: cat || '', tipoVenta: tipoVenta || 'Por unidad' })) };
 }
 async function cargarChatPanelCliente() {
   const caja = document.getElementById('pcChat');
@@ -5826,6 +5851,10 @@ async function accionPanelCliente(a, b) {
     if (!activo && !confirm('¿Apagar Zentralia Desk? Sus trabajadores no podrán entrar; los datos quedan guardados.')) return;
     r = await api('/api/central/panel-cliente/desk', { slug, activo, modelo: v('pcDeskModelo'), chatwoot_empresa: v('pcDeskCw'), cw_url: v('pcCwUrl'), cw_cuenta: v('pcCwCuenta'), cw_token: v('pcCwToken') });
   }
+  else if (a === 'pc-modelos') return abrirModelos('');
+  else if (a === 'pc-modelo-guardar') { const m = leerModeloForm(); r = await api('/api/central/panel-cliente/desk-modelo-guardar', { modelo: m }); if (r.ok) { mostrarAviso('Modelo guardado.', true); return abrirModelos(r.data.clave); } }
+  else if (a === 'pc-modelo-borrar') { if (!confirm('¿Borrar este modelo? Si es de fábrica, vuelve a su versión original.')) return; r = await api('/api/central/panel-cliente/desk-modelo-borrar', { clave: v('pcModSel') }); if (r.ok) { mostrarAviso('Modelo borrado.', true); return abrirModelos(''); } }
+  else if (a === 'pc-catalogo-base') { r = await api('/api/central/panel-cliente/desk-catalogo-base', { slug }); if (r.ok) return mostrarAviso(r.data.nuevos ? `Listo: se agregaron ${r.data.nuevos} categorías o productos base.` : 'Ya tenía todo el catálogo base de su modelo.', true); }
   else if (a === 'pc-desk-mant') r = await api('/api/central/panel-cliente/desk-mantenimiento', { slug, mant_usuario: v('pcMantUsuario'), clave: v('pcMantClave') });
   else return;
   if (!r.ok) return avisoEmpresas(r.data.error || 'No se pudo completar la acción.', false);

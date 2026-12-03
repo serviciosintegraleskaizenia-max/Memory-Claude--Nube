@@ -45,3 +45,6 @@ con su usuario de siempre y va a `/desk`; el panel de antes sigue en `/?clasico=
 - Usuario de mantenimiento de Kaizen (oculto): `/api/interno/desk-mantenimiento` (o desde Oficina).
 - Variable opcional: `PANEL_CLIENTE_MODELO_IMAGEN` (modelo de OpenRouter para crear fotos de productos).
 - Pruebas: `node desk-falsos.prueba.js` (Chatwoot e IA falsos) + panel en 3120 con base vacía → `node desk.prueba.js` y `node desk-pantalla.prueba.js <carpeta>`.
+- Paquete 2 (3 dic): modelos de negocio de Oficina (`/api/interno/desk-modelos`), documentos de la IA por parte (`/api/desk/ia/docs`),
+  avisos de la mañana (`desk_avisos`, revisión cada 5 min; `PANEL_CLIENTE_ZONA` o `empresa.zona` para la hora), encuestas públicas
+  en `/encuesta/<usuario>`. Pruebas: `desk2.prueba.js` y `desk2-pantalla.prueba.js` (después de las del paquete 1).

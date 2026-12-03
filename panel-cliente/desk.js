@@ -31,20 +31,28 @@ const COLECCIONES = {
   compras: { lee: ['compras', 'negocio', 'inventario', 'reportes', 'gastos', 'impuestos'], escribe: ['compras', 'inventario'] },
   proveedores: { lee: ['compras', 'gastos', 'inventario'], escribe: ['compras'] },
   gastos: { lee: ['gastos', 'negocio', 'reportes'], escribe: ['gastos'] },
+  encuestas: { lee: ['gerente', 'reportes', 'bandeja', 'clientes'], escribe: ['gerente'] },   // las escribe el cliente desde la página pública
   nomina: { especial: 'nomina' },
   fichas: { especial: 'gerente' },
   tareas: { lee: MODULOS, escribe: MODULOS },
   config: { lee: MODULOS, escribe: [] }   // cada clave de config tiene su propio permiso (abajo)
 };
 const CONFIG_PERMISO = { etapas: ['clientes'], motivos: ['agenda'], citasCats: ['agenda'], gastoCats: ['gastos'], ticket: ['impuestos'], pais: ['impuestos'],
-  avisos: ['inventario'], capital: ['gastos', 'negocio'], rapidas: ['bandeja'], recordatorios: ['agenda'], empresa: [], ia: [], indicadores: [] };
+  avisos: ['inventario'], capital: ['gastos', 'negocio'], rapidas: ['bandeja'], recordatorios: ['agenda'], empresa: [], ia: [], indicadores: [], portada: [] };
+const PARTES_TAREA = ['inventario', 'agenda', 'gastos', 'ventas', 'clientes', 'general'];
 
 module.exports = function instalarDesk(ctx) {
-  const { ruta, pool, json, leerCuerpo, texto, cookies, hashClave, claveCorrecta, cifrar, descifrar, SEGURO, llamarIA, ajustesDe } = ctx;
+  const { ruta, pool, json, leerCuerpo, texto, cookies, hashClave, claveCorrecta, cifrar, descifrar, SEGURO, llamarIA, ajustesDe, leerArchivo } = ctx;
   const OPENROUTER = ctx.OPENROUTER;
   const MODELO_IMAGEN = process.env.PANEL_CLIENTE_MODELO_IMAGEN || 'google/gemini-2.5-flash-image';
-  const MODELOS = JSON.parse(fs.readFileSync(path.join(__dirname, 'modelos-negocio.json'), 'utf8'));
-  delete MODELOS._nota;
+  const BASE = JSON.parse(fs.readFileSync(path.join(__dirname, 'modelos-negocio.json'), 'utf8'));
+  delete BASE._nota;
+  // Modelos = los de fábrica (modelos-negocio.json) + los que Kaizen crea o amplía en Oficina (tabla desk_modelos).
+  let propios = null;
+  async function modelos() {
+    if (!propios) { propios = {}; for (const f of (await pool.query('SELECT clave, datos FROM desk_modelos')).rows) propios[f.clave] = { ...f.datos, propio: true }; }
+    return { ...BASE, ...propios };
+  }
   const nuevoId = () => crypto.randomBytes(9).toString('base64url');
   const error = (msg, codigo = 400) => Object.assign(new Error(msg), { codigo });
 
@@ -126,13 +134,13 @@ module.exports = function instalarDesk(ctx) {
     if (!completo) return base;
     return { ...base, usuario: x.usuario, mods: x.mods, ia: x.ia, activo: x.activo, chatwoot_agente: x.chatwoot_agente, visto: x.visto };
   }
-  function modeloDe(cfg) { const k = (cfg && cfg.modelo) || 'otro'; return { clave: MODELOS[k] ? k : 'otro', ...(MODELOS[k] || MODELOS.otro) }; }
+  async function modeloDe(cfg) { const M = await modelos(), k = (cfg && cfg.modelo) || 'otro'; return { clave: M[k] ? k : 'otro', ...(M[k] || M.otro) }; }
 
   // ---------- Rutas: sesión y perfil ----------
   ruta('GET', '/api/desk/yo', async (req, res) => {
     const u = await quien(req, res); if (!u) return;
     await pool.query('UPDATE desk_usuarios SET visto = now() WHERE id = $1', [u.id]);
-    const cfg = u.desk_config || {}, m = modeloDe(cfg), a = await ajustesDe(u.cuenta_id);
+    const cfg = u.desk_config || {}, m = await modeloDe(cfg), a = await ajustesDe(u.cuenta_id);
     const cw = cfg.chatwoot || {};
     const recibos = esGerente(u) ? (await pool.query(`SELECT id, periodo, monto_centavos, to_char(vence, 'YYYY-MM-DD') AS vence, mensaje, enlace_pago, documento_url FROM recibos
       WHERE cuenta_id = $1 AND estado <> 'Pagado' ORDER BY id DESC LIMIT 3`, [u.cuenta_id])).rows : [];
@@ -539,11 +547,12 @@ module.exports = function instalarDesk(ctx) {
     const ia = (cfgIa && cfgIa.datos.valor) || {};
     if (ia.general === false) return json(res, 403, { error: 'La IA está apagada para esta empresa (IA del negocio).' });
     if (parte !== 'general' && ia.mods && ia.mods[parte] === false) return json(res, 403, { error: 'La IA está apagada en esta parte.' });
-    const entrenamiento = texto((ia.notas || {})[parte], 8000);
+    const entrenamiento = texto((ia.notas || {})[parte], 8000), documentos = await textoEntrenamiento(u.cuenta_id, parte);
     const sistema = [`Eres la IA de la parte «${parte}» de Zentralia Desk, el panel de la empresa ${u.nombre_empresa}. Respondes en español sencillo, breve y práctico, a ${u.nombre} (${u.cargo || u.rol}).`,
       'Usa SOLO los datos que te pasan; si algo no está, dilo. No inventes cifras. Si es un tema de impuestos o legal, aclara que es orientativo y que lo confirme el contador.',
       a.prompt_base ? 'Sobre el negocio:\n' + texto(a.prompt_base, 6000) : '',
       entrenamiento ? 'Instrucciones del gerente para esta parte:\n' + entrenamiento : '',
+      documentos ? 'Documentos del negocio para esta parte (úsalos para responder):' + documentos : '',
       contexto ? 'Datos actuales del panel:\n' + contexto : ''].filter(Boolean).join('\n\n');
     const historial = Array.isArray(f.historial) ? f.historial.slice(-10).map(m => ({ role: m.r === 'ia' ? 'assistant' : 'user', content: texto(m.t, 3000) })) : [];
     const r = await llamarIA(a, sistema, [...historial, { role: 'user', content: pregunta }], false);
@@ -587,7 +596,8 @@ module.exports = function instalarDesk(ctx) {
   // Encender o apagar el Desk, elegir el modelo de negocio y conectar la Bandeja (Chatwoot). La primera vez carga el catálogo base del modelo.
   async function configurar(c, d) {
     const cfg = { ...(c.desk_config || {}) };
-    if (d.modelo !== undefined) cfg.modelo = MODELOS[d.modelo] ? d.modelo : 'otro';
+    const M = await modelos();
+    if (d.modelo !== undefined) cfg.modelo = M[d.modelo] ? d.modelo : 'otro';
     if (d.chatwoot && typeof d.chatwoot === 'object') {
       const antes = cfg.chatwoot || {};
       cfg.chatwoot = { url: texto(d.chatwoot.url, 200) || antes.url || 'http://localhost:3000', cuenta: Number(d.chatwoot.cuenta) || antes.cuenta || 0,
@@ -595,28 +605,37 @@ module.exports = function instalarDesk(ctx) {
     }
     await pool.query('UPDATE cuentas SET desk = $2, desk_config = $3 WHERE id = $1', [c.id, d.activo === undefined ? c.desk : !!d.activo, cfg]);
     for (const k of cache.keys()) if (k.startsWith(c.id + ':')) cache.delete(k);
-    if (d.activo) { await duenoDe(c); await sembrar(c.id, cfg.modelo || 'otro'); }
+    if (d.activo) { await duenoDe(c); await sembrar(c.id, cfg.modelo || 'otro', !!d.cargarBase); }
     if (d.activo === false) await pool.query('DELETE FROM desk_sesiones WHERE usuario_id IN (SELECT id FROM desk_usuarios WHERE cuenta_id = $1)', [c.id]);
   }
-  async function sembrar(cuentaId, modelo) {
-    const m = MODELOS[modelo] || MODELOS.otro;
+  // Carga el catálogo base del modelo. La primera vez, todo; con «faltantes», solo las categorías y productos que no estén (por nombre).
+  async function sembrar(cuentaId, modelo, faltantes) {
+    const M = await modelos(), m = M[modelo] || M.otro;
     const hay = (await pool.query("SELECT count(*)::int AS n FROM desk_datos WHERE cuenta_id = $1 AND coleccion IN ('productos', 'categorias')", [cuentaId])).rows[0].n;
-    if (hay) return;
+    if (hay && !faltantes) return 0;
+    const ya = (await pool.query("SELECT coleccion, id, datos FROM desk_datos WHERE cuenta_id = $1 AND coleccion IN ('productos', 'categorias')", [cuentaId])).rows;
+    const catYa = new Set(ya.filter(x => x.coleccion === 'categorias').map(x => String(x.datos.n || '').toLowerCase()));
+    const prodYa = new Set(ya.filter(x => x.coleccion === 'productos').map(x => String(x.datos.n || '').toLowerCase()));
+    const codYa = new Set(ya.filter(x => x.coleccion === 'productos').map(x => x.id));
+    let nuevos = 0;
     const poner = (col, id, datos) => pool.query('INSERT INTO desk_datos (cuenta_id, coleccion, id, datos) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING', [cuentaId, col, id, datos]);
-    for (const c of m.categorias) await poner('categorias', 'cat-' + c.p, c);
+    for (const c of m.categorias || []) if (!catYa.has(String(c.n).toLowerCase())) { await poner('categorias', 'cat-' + c.p + '-' + crypto.randomBytes(2).toString('hex'), c); nuevos++; }
     const n = {};
-    for (const p of m.productos) {
-      const cat = m.categorias.find(c => c.n === p.cat) || m.categorias[0];
-      n[cat.p] = (n[cat.p] || 0) + 1;
-      const cod = `${cat.p}-${String(n[cat.p]).padStart(3, '0')}`;
+    for (const p of m.productos || []) {
+      if (prodYa.has(String(p.n).toLowerCase())) continue;
+      const cat = (m.categorias || []).find(c => c.n === p.cat) || (m.categorias || [])[0] || { n: 'Productos', p: 'P', ico: '📦' };
+      let cod;
+      do { n[cat.p] = (n[cat.p] || 0) + 1; cod = `${cat.p}-${String(n[cat.p]).padStart(3, '0')}`; } while (codYa.has(cod));
+      codYa.add(cod); nuevos++;
       await poner('productos', cod, { cod, n: p.n, cat: cat.n, tipoVenta: p.tipoVenta, stock: p.tipoVenta === 'Servicio' ? null : 0, min: p.tipoVenta === 'Servicio' ? null : 0, costo: 0, precio: 0, ingreso: new Date().toISOString().slice(0, 10), vence: '', foto: cat.ico, base: true });
     }
+    return nuevos;
   }
   async function estadoInterno(c) {
     const cfg = c.desk_config || {}, cw = cfg.chatwoot || {};
     const n = (await pool.query('SELECT count(*)::int AS n FROM desk_usuarios WHERE cuenta_id = $1 AND NOT oculto AND activo', [c.id])).rows[0].n;
     const ia = (await pool.query("SELECT count(*)::int AS n FROM desk_ia_uso WHERE cuenta_id = $1 AND creado > date_trunc('month', now())", [c.id])).rows[0].n;
-    return { activo: !!c.desk, modelo: cfg.modelo || 'otro', modelos: Object.fromEntries(Object.entries(MODELOS).map(([k, v]) => [k, v.n])),
+    return { activo: !!c.desk, modelo: cfg.modelo || 'otro', modelos: Object.fromEntries(Object.entries(await modelos()).map(([k, v]) => [k, v.n])),
       chatwoot: { url: cw.url || '', cuenta: cw.cuenta || 0, conectado: !!(cw.cuenta && cw.token_enc) }, usuarios: n, ia_usos_mes: ia };
   }
   // Usuario de mantenimiento de Kaizen (oculto en Equipo, ve todo).
@@ -630,5 +649,207 @@ module.exports = function instalarDesk(ctx) {
       [c.id, usuario, JSON.stringify(MODULOS), hashClave(clave)]);
   }
 
-  return { alEntrarCuenta, entrarTrabajador, salir, borrarCookie, configurar, estadoInterno, mantenimiento, sesion, MODELOS };
+  // Modelos de negocio desde Oficina: ver todos, crear o ampliar, borrar (los de fábrica vuelven a su versión original).
+  async function guardarModelo(d) {
+    const nombre = texto(d.n, 60);
+    if (!nombre) throw error('Escribe el nombre del modelo.');
+    let clave = texto(d.clave, 40).toLowerCase();
+    if (!clave) clave = nombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'modelo';
+    if (!/^[a-z0-9-]{2,40}$/.test(clave)) throw error('Clave no válida.');
+    const OPC = ['catalogo', 'ventas', 'inventario', 'compras', 'gastos', 'impuestos'];
+    const categorias = (Array.isArray(d.categorias) ? d.categorias : []).slice(0, 60).map(c => ({ n: texto(c.n, 40), p: texto(c.p, 3).toUpperCase(), ico: texto(c.ico, 8) || '📦', c1: /^#[0-9a-f]{6}$/i.test(c.c1 || '') ? c.c1 : '#38bdf8', c2: /^#[0-9a-f]{6}$/i.test(c.c2 || '') ? c.c2 : '#0e7490', subs: texto(c.subs, 300) })).filter(c => c.n && c.p);
+    if (!categorias.length) throw error('Agrega al menos una categoría con su letra.');
+    const productos = (Array.isArray(d.productos) ? d.productos : []).slice(0, 2000).map(p => ({ n: texto(p.n, 80), cat: texto(p.cat, 40), tipoVenta: ['Por unidad', 'Por kilo', 'Por mayor', 'Por menor', 'Servicio'].includes(p.tipoVenta) ? p.tipoVenta : 'Por unidad' })).filter(p => p.n);
+    const datos = { n: nombre, d: texto(d.d, 120), mods: (Array.isArray(d.mods) ? d.mods : OPC).filter(m => OPC.includes(m)), categorias, productos };
+    await pool.query('INSERT INTO desk_modelos (clave, datos, actualizado) VALUES ($1, $2, now()) ON CONFLICT (clave) DO UPDATE SET datos = EXCLUDED.datos, actualizado = now()', [clave, datos]);
+    propios = null;
+    return clave;
+  }
+  async function borrarModelo(clave) {
+    if (clave === 'otro' && !BASE.otro) throw error('No se puede borrar.');
+    const usado = (await pool.query("SELECT count(*)::int AS n FROM cuentas WHERE desk_config->>'modelo' = $1", [clave])).rows[0].n;
+    if (usado && !BASE[clave]) throw error('Ese modelo lo usa ' + usado + ' empresa(s). Cámbiales el modelo antes de borrarlo.');
+    await pool.query('DELETE FROM desk_modelos WHERE clave = $1', [clave]);
+    propios = null;
+  }
+
+  // ---------- Documentos para entrenar la IA de cada parte ----------
+  const PARTES_IA = ['general', 'bandeja', 'clientes', 'agenda', 'ventas', 'inventario', 'compras', 'gastos', 'impuestos', 'reportes'];
+  ruta('GET', '/api/desk/ia/docs', async (req, res) => {
+    const u = await quien(req, res); if (!u) return;
+    const r = await pool.query('SELECT id, parte, nombre, archivo_id, estado, length(texto) AS largo, creado FROM desk_ia_docs WHERE cuenta_id = $1 ORDER BY id', [u.cuenta_id]);
+    json(res, 200, { docs: r.rows });
+  });
+  ruta('POST', '/api/desk/ia/docs', async (req, res) => {
+    const u = await quien(req, res); if (!u) return;
+    if (!esGerente(u)) return json(res, 403, { error: 'Solo el gerente entrena la IA.' });
+    const f = await leerCuerpo(req), parte = texto(f.parte, 20);
+    if (!PARTES_IA.includes(parte)) return json(res, 400, { error: 'Parte no válida.' });
+    const m = String(f.datos || '').match(/^data:([^;,]*)(;[^,]*)?;base64,(.*)$/);
+    if (!m) return json(res, 400, { error: 'Archivo no válido.' });
+    const buf = Buffer.from(m[3], 'base64');
+    if (buf.length > MAX_ARCHIVO) return json(res, 413, { error: 'El archivo pesa más de 16 MB.' });
+    const nombre = texto(f.nombre, 160) || 'documento';
+    const leido = await leerArchivo(nombre, m[1], m[3]).catch(() => ({ texto: '', motivo: 'No se pudo leer.' }));
+    const t = String(leido.texto || '').replace(/\u0000/g, '').slice(0, 400000);
+    const estado = t.trim().length > 20 ? 'Leído' : (leido.necesitaIA ? 'Sin texto: es foto o escaneado (súbelo como PDF con texto, Word o Excel)' : (leido.motivo || 'Sin texto'));
+    const id = nuevoId();
+    await pool.query('INSERT INTO desk_archivos (id, cuenta_id, ambito, nombre, tipo, tamano, datos, subido_por) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)', [id, u.cuenta_id, 'ia:' + parte, nombre, m[1] || 'application/octet-stream', buf.length, buf, u.id]);
+    const r = await pool.query('INSERT INTO desk_ia_docs (cuenta_id, parte, nombre, archivo_id, texto, estado) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id', [u.cuenta_id, parte, nombre, id, t, estado]);
+    await auditar(u, 'entrenó la IA de ' + parte, nombre);
+    json(res, 200, { ok: true, id: r.rows[0].id, estado, largo: t.length });
+  });
+  ruta('DELETE', '/api/desk/ia/docs/:id', async (req, res, [id]) => {
+    const u = await quien(req, res); if (!u) return;
+    if (!esGerente(u)) return json(res, 403, { error: 'Solo el gerente entrena la IA.' });
+    const d = (await pool.query('DELETE FROM desk_ia_docs WHERE id = $1 AND cuenta_id = $2 RETURNING archivo_id', [Number(id), u.cuenta_id])).rows[0];
+    if (d && d.archivo_id) await pool.query('DELETE FROM desk_archivos WHERE id = $1 AND cuenta_id = $2', [d.archivo_id, u.cuenta_id]);
+    json(res, 200, { ok: true });
+  });
+  async function textoEntrenamiento(cuentaId, parte, max = 40000) {
+    const r = await pool.query("SELECT parte, nombre, texto FROM desk_ia_docs WHERE cuenta_id = $1 AND parte = ANY($2) AND texto <> '' ORDER BY (parte = $3) DESC, id DESC", [cuentaId, [parte, 'general'], parte]);
+    let sal = '';
+    for (const d of r.rows) { const t = `\n--- ${d.nombre} (${d.parte}) ---\n${d.texto}`; if (sal.length + t.length > max) { sal += t.slice(0, Math.max(0, max - sal.length)); break; } sal += t; }
+    return sal;
+  }
+
+  // ---------- Avisos de la mañana (la IA trabaja sola) ----------
+  const zonaDe = cfgEmp => (cfgEmp && cfgEmp.zona) || process.env.PANEL_CLIENTE_ZONA || 'America/Lima';
+  function ahoraEn(zona) {
+    let p;
+    try { p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: zona, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map(x => [x.type, x.value])); }
+    catch (e) { return ahoraEn('America/Lima'); }
+    return { fecha: `${p.year}-${p.month}-${p.day}`, hora: `${p.hour}:${p.minute}` };
+  }
+  const masDias = (f, n) => { const d = new Date(f + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+  const din = n => 'US$ ' + num(n).toFixed(2);
+  // Lo que ve cada parte, calculado en el servidor con los datos de la empresa.
+  async function datosPara(cuentaId, parte, hoy) {
+    const filas = (await pool.query("SELECT coleccion, datos FROM desk_datos WHERE cuenta_id = $1 AND coleccion IN ('productos', 'citas', 'gastos', 'compras', 'nomina', 'ventas', 'cotizaciones', 'clientes', 'config')", [cuentaId])).rows;
+    const D = {}; for (const f of filas) (D[f.coleccion] = D[f.coleccion] || []).push(f.datos);
+    const lin = [];
+    const mes = hoy.slice(0, 7);
+    if (parte === 'inventario' || parte === 'general') {
+      const p = (D.productos || []).filter(x => x.stock !== null && x.stock !== undefined);
+      const bajo = p.filter(x => num(x.stock) < num(x.min)), vence = p.filter(x => x.vence && num(x.stock) > 0 && x.vence <= masDias(hoy, 7));
+      lin.push(`Inventario: ${bajo.length} por reponer${bajo.length ? ' (' + bajo.slice(0, 15).map(x => `${x.n}: quedan ${num(x.stock)}, mínimo ${num(x.min)}`).join('; ') + ')' : ''}. ${vence.length} vencen en 7 días${vence.length ? ' (' + vence.slice(0, 15).map(x => `${x.n} ${x.vence}`).join('; ') + ')' : ''}.`);
+    }
+    if (parte === 'agenda' || parte === 'general') {
+      const c = (D.citas || []).filter(x => x.f === hoy).sort((a, b) => String(a.t).localeCompare(b.t));
+      lin.push(`Citas de hoy: ${c.length}${c.length ? ' — ' + c.map(x => `${x.t} ${x.txt}`).join('; ') : ''}.`);
+    }
+    if (parte === 'gastos' || parte === 'general') {
+      const dia = Number(hoy.slice(8, 10));
+      const g = (D.gastos || []).filter(x => (x.recurrente ? (x.desde || '0000-00') <= mes && (!x.hasta || x.hasta >= mes) : x.mes === mes) && !(x.pagados || {})[mes] && num(x.dia) >= dia && num(x.dia) <= dia + 7);
+      const c = (D.compras || []).filter(x => !x.pagada && x.pagoF && x.pagoF <= masDias(hoy, 7));
+      const n = (D.nomina || []).filter(w => { const dias = (String(w.dia || '').match(/\d+/g) || []).map(Number); return dias.some(d => d >= dia && d <= dia + 7 && !(w.pagos || []).some(p => p.periodo === `${mes}-${String(d).padStart(2, '0')}`)); });
+      lin.push(`Pagos de los próximos 7 días: gastos ${g.map(x => `${x.n} ${din(x.m)} (día ${x.dia})`).join('; ') || 'ninguno'}; proveedores ${c.map(x => `${x.prov} ${din(x.total)} (${x.pagoF})`).join('; ') || 'ninguno'}; nómina ${n.map(w => `${w.n} (día ${w.dia})`).join('; ') || 'ninguno'}.`);
+    }
+    if (parte === 'ventas' || parte === 'general') {
+      const ayer = masDias(hoy, -1);
+      const cob = d => (D.ventas || []).reduce((t, v) => t + (v.pagos || []).filter(p => String(p.f || '').startsWith(d)).reduce((s, p) => s + num(p.monto), 0), 0);
+      const saldo = (D.ventas || []).reduce((t, v) => t + Math.max(0, num(v.total) - (v.pagos || []).reduce((s, p) => s + num(p.monto), 0)), 0);
+      const abiertas = (D.cotizaciones || []).filter(x => !['Aceptada', 'Rechazada'].includes(x.estado));
+      lin.push(`Ventas: cobrado ayer ${din(cob(ayer))}, en el mes ${din(cob(mes))}; por cobrar ${din(saldo)}; ${abiertas.length} cotizaciones abiertas${abiertas.length ? ' (' + abiertas.slice(0, 10).map(x => `${x.n} ${x.cli} ${din(x.total)}`).join('; ') + ')' : ''}.`);
+    }
+    if (parte === 'clientes' || parte === 'general') {
+      const cl = D.clientes || [], ayer = masDias(hoy, -1);
+      lin.push(`Clientes: ${cl.length} en total; nuevos ayer ${cl.filter(x => String(x.creado || '').startsWith(ayer)).length}; en etapa 1 o 2 (interesados/cotización): ${cl.filter(x => [1, 2].includes(Number(x.etapa))).slice(0, 15).map(x => x.n).join(', ') || 'ninguno'}.`);
+    }
+    return lin.join('\n');
+  }
+  const TITULO_TAREA = { inventario: '📦 Inventario de hoy', agenda: '🗓️ Tus citas de hoy', gastos: '💵 Pagos de la semana', ventas: '🧾 Ventas y cobros', clientes: '👥 Seguimiento de clientes', general: '🧠 Resumen de la mañana' };
+  async function hacerAviso(c, parte, fecha) {
+    const datos = await datosPara(c.id, parte, fecha);
+    const a = await ajustesDe(c.id), iaCfg = ((await pool.query("SELECT datos FROM desk_datos WHERE cuenta_id = $1 AND coleccion = 'config' AND id = 'ia'", [c.id])).rows[0] || { datos: {} }).datos.valor || {};
+    let t = datos;
+    if (descifrar(a.ia_clave) && iaCfg.general !== false) {
+      const instr = texto((iaCfg.notas || {})[parte], 4000);
+      const r = await llamarIA(a, `Eres la IA de ${c.nombre_empresa}. Escribe un aviso de la mañana en español sencillo, en 3 a 6 viñetas cortas, con lo más importante primero y qué hacer hoy. Usa solo estos datos; no inventes.${instr ? '\nInstrucciones del gerente: ' + instr : ''}`, [{ role: 'user', content: datos }], false);
+      if (r.texto && !/^(Todavía no hay IA|La clave de IA|La IA no respondió|La IA tardó)/.test(r.texto)) { t = r.texto; await pool.query('INSERT INTO desk_ia_uso (cuenta_id, parte) VALUES ($1, $2)', [c.id, 'tarea:' + parte]); }
+    }
+    await pool.query(`INSERT INTO desk_avisos (cuenta_id, parte, fecha, titulo, texto) VALUES ($1, $2, $3, $4, $5)
+      ON CONFLICT (cuenta_id, parte, fecha) DO UPDATE SET texto = EXCLUDED.texto, titulo = EXCLUDED.titulo, leido_por = '[]'::jsonb, creado = now()`, [c.id, parte, fecha, TITULO_TAREA[parte], texto(t, 6000)]);
+  }
+  let revisandoTareas = false;
+  async function revisarTareas() {
+    if (revisandoTareas) return; revisandoTareas = true;
+    try {
+      const filas = (await pool.query(`SELECT c.id, c.nombre_empresa, d.datos->'valor' AS ia, (SELECT datos->'valor' FROM desk_datos WHERE cuenta_id = c.id AND coleccion = 'config' AND id = 'empresa') AS emp
+        FROM cuentas c JOIN desk_datos d ON d.cuenta_id = c.id AND d.coleccion = 'config' AND d.id = 'ia' WHERE c.desk AND c.activa AND NOT c.suspendida AND COALESCE(c.estado, 'activa') <> 'pausada'`)).rows;
+      for (const c of filas) {
+        const tareas = (c.ia && c.ia.tareas) || {}, ahora = ahoraEn(zonaDe(c.emp));
+        for (const parte of PARTES_TAREA) {
+          const t = tareas[parte]; if (!t || !t.activa) continue;
+          if (ahora.hora < (t.hora || '08:00')) continue;
+          const ya = (await pool.query('SELECT 1 FROM desk_avisos WHERE cuenta_id = $1 AND parte = $2 AND fecha = $3', [c.id, parte, ahora.fecha])).rows.length;
+          if (!ya) await hacerAviso(c, parte, ahora.fecha).catch(e => console.error('[desk] aviso', c.id, parte, e.message));
+        }
+      }
+    } catch (e) { if (!/does not exist/.test(e.message)) console.error('[desk] tareas:', e.message); }
+    finally { revisandoTareas = false; }
+  }
+  if (process.env.PANEL_CLIENTE_SIN_TAREAS !== '1') { setTimeout(revisarTareas, 20000); setInterval(revisarTareas, 5 * 60 * 1000).unref(); }
+  const MODS_TAREA = { inventario: ['inventario'], agenda: ['agenda'], gastos: ['gastos'], ventas: ['ventas'], clientes: ['clientes'], general: ['gerente'] };
+  ruta('GET', '/api/desk/avisos-ia', async (req, res) => {
+    const u = await quien(req, res); if (!u) return;
+    const r = await pool.query("SELECT id, parte, fecha, titulo, texto, leido_por, creado FROM desk_avisos WHERE cuenta_id = $1 AND creado > now() - interval '7 days' ORDER BY id DESC LIMIT 30", [u.cuenta_id]);
+    json(res, 200, { avisos: r.rows.filter(a => algunMod(u, MODS_TAREA[a.parte] || ['gerente'])).map(a => ({ ...a, leido: (a.leido_por || []).includes(u.id), leido_por: undefined })) });
+  });
+  ruta('POST', '/api/desk/avisos-ia/:id/leido', async (req, res, [id]) => {
+    const u = await quien(req, res); if (!u) return;
+    await pool.query("UPDATE desk_avisos SET leido_por = leido_por || to_jsonb($3::int) WHERE id = $1 AND cuenta_id = $2 AND NOT leido_por @> to_jsonb($3::int)", [Number(id), u.cuenta_id, u.id]);
+    json(res, 200, { ok: true });
+  });
+  ruta('POST', '/api/desk/ia/tarea-ahora', async (req, res) => {
+    const u = await quien(req, res); if (!u) return;
+    if (!esGerente(u)) return json(res, 403, { error: 'Solo el gerente.' });
+    const f = await leerCuerpo(req), parte = texto(f.parte, 20);
+    if (!PARTES_TAREA.includes(parte)) return json(res, 400, { error: 'Parte no válida.' });
+    const emp = ((await pool.query("SELECT datos FROM desk_datos WHERE cuenta_id = $1 AND coleccion = 'config' AND id = 'empresa'", [u.cuenta_id])).rows[0] || { datos: {} }).datos.valor;
+    await hacerAviso({ id: u.cuenta_id, nombre_empresa: u.nombre_empresa }, parte, ahoraEn(zonaDe(emp)).fecha);
+    json(res, 200, { ok: true });
+  });
+
+  // ---------- Encuestas de satisfacción (página pública, sin sesión) ----------
+  const envios = new Map();
+  ruta('GET', '/api/encuesta/:usuario', async (req, res, [usuario]) => {
+    const c = (await pool.query('SELECT id, nombre_empresa, desk FROM cuentas WHERE usuario = $1 AND activa AND NOT suspendida', [texto(decodeURIComponent(usuario), 60).toLowerCase()])).rows[0];
+    if (!c || !c.desk) return json(res, 404, { error: 'Encuesta no disponible.' });
+    const emp = ((await pool.query("SELECT datos FROM desk_datos WHERE cuenta_id = $1 AND coleccion = 'config' AND id = 'empresa'", [c.id])).rows[0] || { datos: {} }).datos.valor || {};
+    const a = await ajustesDe(c.id);
+    json(res, 200, { empresa: emp.nombre || c.nombre_empresa, logo: a.logo || '' });
+  });
+  ruta('POST', '/api/encuesta/:usuario', async (req, res, [usuario]) => {
+    const ip = String(req.headers['cf-connecting-ip'] || req.socket.remoteAddress || ''), ahora = Date.now();
+    const l = (envios.get(ip) || []).filter(t => ahora - t < 3600000);
+    if (l.length >= 10) return json(res, 429, { error: 'Demasiados envíos. Intenta más tarde.' });
+    const c = (await pool.query('SELECT id, desk FROM cuentas WHERE usuario = $1 AND activa AND NOT suspendida', [texto(decodeURIComponent(usuario), 60).toLowerCase()])).rows[0];
+    if (!c || !c.desk) return json(res, 404, { error: 'Encuesta no disponible.' });
+    const f = await leerCuerpo(req), nota = Math.round(Number(f.nota));
+    if (!(nota >= 1 && nota <= 5)) return json(res, 400, { error: 'Elige de 1 a 5 estrellas.' });
+    l.push(ahora); envios.set(ip, l);
+    const id = 'e' + Date.now().toString(36) + crypto.randomBytes(3).toString('hex');
+    await pool.query('INSERT INTO desk_datos (cuenta_id, coleccion, id, datos) VALUES ($1, $2, $3, $4)', [c.id, 'encuestas', id,
+      { nota, comentario: texto(f.comentario, 1000), nombre: texto(f.nombre, 80), ref: texto(f.ref, 40), quien: Number(f.quien) || null, f: new Date().toISOString() }]);
+    json(res, 200, { ok: true });
+  });
+  const PAGINA_ENCUESTA = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>¿Cómo te atendimos?</title><meta name="robots" content="noindex">
+<style>:root{--bg:#f3f5f9;--panel:#fff;--ink:#0f1b2d;--muted:#5d6b80;--line:#dfe5ee;--accent:#f08a1c}@media (prefers-color-scheme:dark){:root{--bg:#0b1220;--panel:#111a2b;--ink:#e6edf7;--muted:#94a3b8;--line:#22314a}}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,'Segoe UI',sans-serif;padding:16px}
+.c{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px;width:min(420px,100%);text-align:center;box-shadow:0 18px 40px -24px rgba(15,27,45,.5)}
+img{max-width:120px;max-height:60px}h1{font-size:20px;margin:10px 0 4px}p{color:var(--muted);margin:0 0 14px}.e{display:flex;justify-content:center;gap:6px;margin:8px 0 14px}
+.e button{font-size:38px;background:none;border:0;cursor:pointer;filter:grayscale(1);opacity:.45;transition:.15s}.e button.on{filter:none;opacity:1;transform:scale(1.1)}
+textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;background:var(--bg);color:var(--ink);min-height:80px}
+.b{margin-top:12px;width:100%;border:0;border-radius:12px;padding:12px;background:var(--accent);color:#fff;font:700 16px inherit;cursor:pointer}.b:disabled{opacity:.5}.m{margin-top:10px;font-size:14px}</style></head>
+<body><div class="c" id="c"><div id="logo"></div><h1 id="t">¿Cómo te atendimos?</h1><p>Toca las estrellas. Nos ayuda mucho.</p><div class="e" id="e">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-n="${n}" aria-label="${n} estrellas">⭐</button>`).join('')}</div>
+<textarea id="com" placeholder="¿Algo que quieras contarnos? (opcional)" maxlength="1000"></textarea><button class="b" id="env" disabled>Enviar</button><div class="m" id="m"></div></div>
+<script>(()=>{const u=location.pathname.split('/').pop(),q=new URLSearchParams(location.search);let nota=0;const $=s=>document.querySelector(s);
+fetch('/api/encuesta/'+u).then(r=>r.json()).then(d=>{if(d.error){$('#c').innerHTML='<p>'+d.error+'</p>';return;}$('#t').textContent='¿Cómo te atendió '+d.empresa+'?';if(d.logo){const i=document.createElement('img');i.src=d.logo;i.alt='';$('#logo').appendChild(i);}});
+$('#e').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;nota=+b.dataset.n;document.querySelectorAll('#e button').forEach(x=>x.classList.toggle('on',+x.dataset.n<=nota));$('#env').disabled=false;};
+$('#env').onclick=async()=>{$('#env').disabled=true;const r=await fetch('/api/encuesta/'+u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nota,comentario:$('#com').value,nombre:q.get('n')||'',ref:q.get('r')||'',quien:q.get('q')||''})});const d=await r.json().catch(()=>({}));
+if(r.ok)$('#c').innerHTML='<div style="font-size:46px">🙏</div><h1>¡Gracias!</h1><p>Tu opinión ya nos llegó.</p>';else{$('#m').textContent=d.error||'No se pudo enviar.';$('#env').disabled=false;}};})();<\/script></body></html>`;
+
+  return { alEntrarCuenta, entrarTrabajador, salir, borrarCookie, configurar, estadoInterno, mantenimiento, sesion, modelos, guardarModelo, borrarModelo, sembrar, PAGINA_ENCUESTA, textoEntrenamiento, revisarTareas };
 };

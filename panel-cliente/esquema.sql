@@ -310,3 +310,35 @@ CREATE TABLE IF NOT EXISTS desk_ia_uso (
   parte TEXT NOT NULL DEFAULT '',
   creado TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- ===== Zentralia Desk · paquete 2 (3 dic) =====
+-- Modelos de negocio creados o ampliados por Kaizen en Oficina (se suman a modelos-negocio.json; con la misma clave lo reemplazan).
+CREATE TABLE IF NOT EXISTS desk_modelos (
+  clave TEXT PRIMARY KEY,
+  datos JSONB NOT NULL,
+  actualizado TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+-- Documentos para entrenar la IA de cada parte (el texto leído se usa al responder).
+CREATE TABLE IF NOT EXISTS desk_ia_docs (
+  id SERIAL PRIMARY KEY,
+  cuenta_id INTEGER NOT NULL REFERENCES cuentas(id) ON DELETE CASCADE,
+  parte TEXT NOT NULL,
+  nombre TEXT NOT NULL DEFAULT '',
+  archivo_id TEXT NOT NULL DEFAULT '',
+  texto TEXT NOT NULL DEFAULT '',
+  estado TEXT NOT NULL DEFAULT '',
+  creado TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS desk_ia_docs_parte ON desk_ia_docs (cuenta_id, parte);
+-- Avisos que la IA prepara sola cada mañana (inventario, citas, pagos, ventas, resumen).
+CREATE TABLE IF NOT EXISTS desk_avisos (
+  id SERIAL PRIMARY KEY,
+  cuenta_id INTEGER NOT NULL REFERENCES cuentas(id) ON DELETE CASCADE,
+  parte TEXT NOT NULL,
+  fecha TEXT NOT NULL,
+  titulo TEXT NOT NULL DEFAULT '',
+  texto TEXT NOT NULL DEFAULT '',
+  leido_por JSONB NOT NULL DEFAULT '[]'::jsonb,
+  creado TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (cuenta_id, parte, fecha)
+);

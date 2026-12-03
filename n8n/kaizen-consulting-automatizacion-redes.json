@@ -3,7 +3,7 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Automatización multicanal (plantilla por cliente)\n\nUn solo flujo para todos los clientes. Chatwoot recibe **WhatsApp** (prioridad), **Instagram**, **Messenger / Facebook** y **TikTok**, y este flujo responde por el mismo lugar.\n\n1. Copiar este flujo y ponerle el nombre del cliente.\n2. En **Datos del cliente** cambiar los textos que dicen CAMBIAR (subdominio, cuenta de Chatwoot, sede opcional).\n3. Crear dos credenciales (no escribir claves en el flujo):\n   - **Clave del asistente** (Header Auth, cabecera Authorization, valor `Bearer <clave>`): la de Oficina → Clientes → IA.\n   - **Chatwoot** (Header Auth, cabecera api_access_token): token de la cuenta del cliente.\n4. Cambiar la URL del panel en **Pedir respuesta al asistente** y la de Chatwoot en **Responder en Chatwoot**.\n5. Activar el flujo y pegar la URL del webhook en Chatwoot (Integraciones → Webhooks, evento *message created*).\n\nEl asistente decide si responde o si pasa la conversación a un asesor. En ese caso se deja una nota privada y la etiqueta «asesor».",
+        "content": "## Automatización multicanal (plantilla por cliente)\n\nUn solo flujo para todos los clientes. Chatwoot recibe **WhatsApp** (prioridad), **Instagram**, **Messenger / Facebook** y **TikTok**, y este flujo responde por el mismo lugar.\n\n1. Copiar este flujo y ponerle el nombre del cliente.\n2. En **Datos del cliente** cambiar los textos que dicen CAMBIAR (subdominio, cuenta de Chatwoot, sede opcional).\n3. Crear dos credenciales (no escribir claves en el flujo):\n   - **Clave del asistente** (Header Auth, cabecera Authorization, valor `Bearer <clave>`): la de Oficina → Clientes → IA.\n   - **Chatwoot** (Header Auth, cabecera api_access_token): token de la cuenta del cliente.\n4. Cambiar la URL del panel en **Pedir respuesta al asistente** y la de Chatwoot en **Responder en Chatwoot**.\n5. Activar el flujo y pegar la URL del webhook en Chatwoot (Integraciones → Webhooks, evento *message created*).\n\nEl asistente decide si responde o si pasa la conversación a un asesor. En ese caso se deja una nota privada y la etiqueta «asesor».\n\nZentralia Desk: si alguien pone «Responde una persona» en la conversación, Chatwoot le pone la etiqueta «humano» y este flujo NO responde.",
         "height": 380,
         "width": 420
       },
@@ -54,6 +54,16 @@
             {
               "id": "no-privados",
               "leftValue": "={{ $json.body.private }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "sin-humano",
+              "leftValue": "={{ ($json.body.conversation?.labels ?? []).includes('humano') }}",
               "rightValue": false,
               "operator": {
                 "type": "boolean",

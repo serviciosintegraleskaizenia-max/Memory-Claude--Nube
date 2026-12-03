@@ -496,6 +496,16 @@ button.chip { cursor: pointer; font: inherit; font-size: 12px; font-weight: 700;
 .icobtn i[hidden] { display: none; }
 @media (max-width: 860px) { .aviso-corto { bottom: 86px; } .rep-fila { grid-template-columns: 90px minmax(0,1fr) 64px; } }
 @media print { .side, .top { display: none; } }
+html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18,38,.9) 0%, rgba(8,18,38,.62) 45%, rgba(8,18,38,.25) 100%), var(--foto) center / cover no-repeat !important; }
+.hero.con-foto .deco { display: none; }
+.hero .hero-foto { position: absolute; top: 10px; right: 12px; z-index: 2; background: rgba(255,255,255,.16); color: #fff; border-color: rgba(255,255,255,.35); }
+.caja.alerta.aviso-ia { border-color: #a78bfa; background: color-mix(in srgb, #a78bfa 12%, var(--panel)); }
+.aviso-ia .txt { white-space: pre-line; flex: 1 1 320px; }
+.docs-ia { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.docs-ia .doc-fila { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; background: var(--panel-2); }
+.docs-ia .doc-fila small { flex: 0 1 auto; } .docs-ia .doc-fila span { flex: 1 1 140px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tarea-ia { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; font-size: 13px; }
+.comentario { border-left: 3px solid #fbbf24; padding: 4px 10px; font-size: 13px; margin-top: 6px; }
 </style>
 </head>
 <body>
@@ -571,12 +581,12 @@ button.chip { cursor: pointer; font: inherit; font-size: 12px; font-weight: 700;
   }
 
   /* ---------- Estado ---------- */
-  const D = { clientes: [], citas: [], productos: [], categorias: [], ventas: [], cotizaciones: [], compras: [], proveedores: [], gastos: [], nomina: [], fichas: [], tareas: [], config: {} };
+  const D = { clientes: [], citas: [], productos: [], categorias: [], ventas: [], cotizaciones: [], compras: [], proveedores: [], gastos: [], nomina: [], fichas: [], tareas: [], encuestas: [], config: {} };
   let YO = null, INFO = null, USUARIOS = [];
   const S = {
     vista: 'inicio', canal: 'todas', sub: 'todas', sel: null, nota: false, mes: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
     tabVentas: 'ventas', tabClientes: 'tablero', tabGastos: 'fijo', cat: 'Todas', wchat: 'grupo', chatSalas: [], chatMsgs: [],
-    bandeja: { conectado: null, convs: [], agentes: [], estado: 'open', msgs: [], conv: null, cargando: false, error: '' }, metricas: null
+    bandeja: { conectado: null, convs: [], agentes: [], estado: 'open', msgs: [], conv: null, cargando: false, error: '' }, metricas: null, avisosIA: [], iaDocs: null
   };
   const cfg = (k, def) => (D.config[k] === undefined || D.config[k] === null ? def : D.config[k]);
   async function guardarDoc(col, doc) {
@@ -748,6 +758,7 @@ button.chip { cursor: pointer; font: inherit; font-size: 12px; font-weight: 700;
     D.tareas.filter(t => Number(t.para) === YO.id && t.estado !== 'Hecha').forEach(t => A.push(['✅', `Tarea: ${t.t}${t.vence ? ' · vence ' + dm(t.vence) : ''}`, 'Tareas del equipo', esGerente() ? 'gerente' : 'inicio']));
     (INFO.recibos_pendientes || []).forEach(x => A.push(['💵', `Tu mensualidad de Zentralia: ${x.periodo}`, 'Aviso de Kaizen IA', 'kaizen']));
     (INFO.anuncios || []).forEach(x => A.push(['📣', x.titulo, 'Aviso de Kaizen IA', 'kaizen']));
+    S.avisosIA.filter(a => !a.leido).forEach(a => A.unshift(['🧠', a.titulo, 'La IA · ' + dm(a.fecha), 'avisoia:' + a.id]));
     return A;
   }
 
@@ -772,7 +783,11 @@ button.chip { cursor: pointer; font: inherit; font-size: 12px; font-weight: 700;
     const sec = $('#contenido').firstElementChild; if (sec) sec.scrollTop = 0;
     if (v === 'bandeja') cargarBandeja(true);
     if (v === 'gerente' && !S.metricas) cargarMetricas();
+    if (v === 'ia' && esGerente()) cargarDocsIA();
   }
+  async function cargarDocsIA() { try { S.iaDocs = (await api('GET', '/api/desk/ia/docs')).docs; if (S.vista === 'ia') pintar(); } catch (e) {} }
+  async function cargarAvisosIA() { try { S.avisosIA = (await api('GET', '/api/desk/avisos-ia')).avisos; pintarAvisos(); if (S.vista === 'inicio' && !$('#capa .modal')) pintar(); } catch (e) {} }
+  async function leerAvisoIA(id) { const a = S.avisosIA.find(x => x.id === Number(id)); if (a) a.leido = true; await api('POST', `/api/desk/avisos-ia/${id}/leido`).catch(() => {}); pintarAvisos(); }
   window.addEventListener('hashchange', () => { if (YO && location.hash.slice(1) !== S.vista) ir(location.hash.slice(1)); });
 
   /* ---------- Ventanas ---------- */
@@ -892,9 +907,11 @@ button.chip { cursor: pointer; font: inherit; font-size: 12px; font-weight: 700;
     const fijas = YO.prefs.fijas || [];
     let orden = (YO.prefs.orden || lista).filter(k => lista.includes(k)); lista.forEach(k => { if (!orden.includes(k)) orden.push(k); });
     S.orden = orden;
-    return `<div class="hero">${DECO}<div><h1>${esc(saludo())} 👋</h1><p>${fechaLarga()} · ${esc(YO.cargo || ROLES[YO.rol]?.[0] || '')} · ${esc(INFO.empresa.nombre)}</p></div>
+    const portada = cfg('portada', null), avisoHoy = S.avisosIA.find(a => !a.leido);
+    return `<div class="hero ${portada && portada.archivo ? 'con-foto' : ''}" ${portada && portada.archivo ? `style="--foto:url('${urlArchivo(portada.archivo)}')"` : ''}>${DECO}${esGerente() ? '<button class="btn sec mini hero-foto" id="cambiarPortada" title="Poner la foto de tu empresa de fondo">🖼️ Fondo</button>' : ''}<div><h1>${esc(saludo())} 👋</h1><p>${fechaLarga()} · ${esc(YO.cargo || ROLES[YO.rol]?.[0] || '')} · ${esc(INFO.empresa.nombre)}</p></div>
       <div class="chips">${puede('bandeja') ? `<span><b>${S.bandeja.conectado === false ? '—' : sinLeer.length}</b>sin leer</span>` : ''}${puede('agenda') ? `<span><b>${citasDe(HOY()).length}</b>citas hoy</span>` : ''}${puede('inventario') && activo('inventario') ? `<span><b>${vence.length + minimo.length}</b>avisos de inventario</span>` : ''}<span><b>${lista.length}</b>partes para ti</span></div></div>
       ${franjas()}
+      ${avisoHoy ? `<div class="caja alerta aviso-ia"><b>${esc(avisoHoy.titulo)}</b><span class="txt">${esc(avisoHoy.texto)}</span><div class="acciones" style="margin-left:auto"><button class="btn sec mini" data-leeraviso="${avisoHoy.id}">Entendido</button></div></div>` : ''}
       ${vence.length && puede('inventario') && activo('inventario') ? `<div class="caja alerta">⏰ <span><b>${plural(vence.length, 'producto por vencer', 'productos por vencer')}</b> en los próximos ${num(cfg('avisos', {}).dias || 7)} días: ${vence.map(p => esc(p.n) + ' (' + dm(p.vence) + ')').join(', ')}.</span> <button class="btn mini" data-ir2="inventario" style="margin-left:auto">Ver inventario</button></div>` : ''}
       <div class="cab" style="margin-bottom:10px"><h3>Tu tablero</h3><div class="acciones"><span class="sub">Arrastra con ⠿ para ordenar · 📌 deja fija una tarjeta</span><button class="btn sec mini" id="reiniciarInicio">Orden original</button></div></div>
       <div class="tiles ${orden.length <= 4 ? 'pocas' : ''}" id="tiles">${orden.map(k => { const [ico, t, big, sub, prev] = T[k]; return bloque(k, ico, t, big, sub, prev, fijas.includes(k) ? 'fija' : '').replace('class="bloque', `draggable="${fijas.includes(k) ? 'false' : 'true'}" class="bloque`); }).join('')}</div>`;
@@ -920,7 +937,7 @@ button.chip { cursor: pointer; font: inherit; font-size: 12px; font-weight: 700;
       <div class="chat"><div class="chat-cab" id="chatCab"></div><div class="msgs" id="msgs"></div>
         <div class="redactar"><div class="herr">
           <div class="rapidas"><button type="button" id="btnRapidas">📄 Respuestas rápidas ▾</button><div class="menu" id="menuRapidas" hidden>${rap.map(([n, t], i) => `<button data-r="${i}"><b>${esc(n)}</b><small>${esc(String(t).slice(0, 70))}…</small></button>`).join('')}<button id="guardarRapida" style="color:var(--accent);font-weight:700">+ Guardar lo que escribí como respuesta</button></div></div>
-          <button type="button" id="btnAdjuntar">📎 Adjuntar</button><button type="button" id="btnNota" class="${S.nota ? 'on' : ''}">🔒 Nota interna</button>${puede('agenda') ? '<button type="button" id="btnCita">📅 Agendar cita</button>' : ''}${YO.ia && INFO.ia_conectada && cfg('ia', {}).sugerir !== false ? '<button type="button" id="btnSugerir">🧠 Sugerir respuesta</button>' : ''}
+          <button type="button" id="btnAdjuntar">📎 Adjuntar</button><button type="button" id="btnNota" class="${S.nota ? 'on' : ''}">🔒 Nota interna</button>${puede('agenda') ? '<button type="button" id="btnCita">📅 Agendar cita</button>' : ''}${YO.ia && INFO.ia_conectada && cfg('ia', {}).sugerir !== false ? '<button type="button" id="btnSugerir">🧠 Sugerir respuesta</button>' : ''}<button type="button" id="btnEncuesta" title="Pegar el enlace de la encuesta de satisfacción">⭐ Encuesta</button>
           <span class="sub" style="margin-left:auto" id="ventanaTxt"></span></div>
           <div id="adjuntoListo" class="sub" hidden></div>
           <textarea id="txt" placeholder="${S.nota ? 'Nota interna: solo la ve tu equipo…' : 'Escribe la respuesta… (Enter para enviar, Shift+Enter para otra línea)'}"></textarea>
@@ -1534,7 +1551,7 @@ button.chip { cursor: pointer; font: inherit; font-size: 12px; font-weight: 700;
     api('GET', '/api/desk/metricas?dias=30').then(r => { S.metricas = r; if (S.vista === 'gerente' || S.vista === 'reportes') pintar(); }).catch(() => { S.metricas = { conectado: false }; });
   }
   const minutos = s => s === null || s === undefined || s === '' ? '—' : Number(s) < 60 ? Math.round(Number(s)) + ' s' : Number(s) < 3600 ? Math.round(Number(s) / 60) + ' min' : (Number(s) / 3600).toFixed(1) + ' h';
-  const INDICADORES = { nuevos: 'Clientes nuevos por canal', citas: 'Citas cumplidas y faltas', vendedor: 'Ventas por vendedor', alertas: 'Alertas abiertas', cobranza: 'Cobranza del día', top: 'Productos más vendidos', gastosSemana: 'Gastos que vencen esta semana', tareas: 'Tareas por trabajador' };
+  const INDICADORES = { nuevos: 'Clientes nuevos por canal', citas: 'Citas cumplidas y faltas', vendedor: 'Ventas por vendedor', alertas: 'Alertas abiertas', cobranza: 'Cobranza del día', top: 'Productos más vendidos', gastosSemana: 'Gastos que vencen esta semana', tareas: 'Tareas por trabajador', encuestas: 'Encuestas de satisfacción' };
   function indicador(k) {
     const m = MES();
     if (k === 'nuevos') { const l = D.clientes.filter(c => String(c.creado || '').startsWith(m)); return [l.length, Object.entries(CAN).map(([c, n]) => [n, l.filter(x => x.canal === c).length]).filter(x => x[1]).map(x => x.join(' ')).join(' · ') || 'este mes']; }
@@ -1545,6 +1562,7 @@ button.chip { cursor: pointer; font: inherit; font-size: 12px; font-weight: 700;
     if (k === 'top') { const c = {}; D.ventas.filter(v => String(v.f).startsWith(m)).forEach(v => (v.items || []).forEach(i => { c[i.n] = (c[i.n] || 0) + num(i.cant); })); const l = Object.entries(c).sort((a, b) => b[1] - a[1]); return [l.length ? l[0][0] : '—', l.slice(0, 3).map(([n, q]) => `${n} ${q}`).join(' · ') || 'este mes']; }
     if (k === 'gastosSemana') { const d = new Date().getDate(), l = gastosDelMes(m).filter(g => !gastoPagado(g, m) && num(g.dia) >= d && num(g.dia) <= d + 7); return [dinero(l.reduce((t, g) => t + num(g.m), 0)), plural(l.length, 'gasto', 'gastos') + ' en 7 días']; }
     if (k === 'tareas') { const l = D.tareas.filter(t => t.estado !== 'Hecha'); return [l.length, 'abiertas']; }
+    if (k === 'encuestas') { const l = D.encuestas.filter(x => String(x.f || '').startsWith(m)); return [l.length ? (l.reduce((t, x) => t + num(x.nota), 0) / l.length).toFixed(1) + ' / 5' : '—', plural(l.length, 'respuesta', 'respuestas') + ' este mes']; }
     return ['—', ''];
   }
   V.gerente = () => {
@@ -1552,7 +1570,7 @@ button.chip { cursor: pointer; font: inherit; font-size: 12px; font-weight: 700;
     const filas = USUARIOS.map(u => { const v = ventasMes.filter(x => Number(x.vend) === u.id), ag = mt && (mt.agentes || []).find(a => a.id === u.id); return { u, ventas: v.length, monto: v.reduce((t, x) => t + num(x.total), 0), conv: ag && ag.r ? ag.r.conversations_count : null, resp: ag && ag.r ? ag.r.avg_first_response_time : null, tareas: D.tareas.filter(t => Number(t.para) === u.id && t.estado === 'Hecha').length }; })
       .sort((a, b) => (b.monto - a.monto) || ((b.conv || 0) - (a.conv || 0)));
     const max = Math.max(1, ...filas.map(f => f.conv || f.ventas));
-    const ind = YO.prefs.indicadores || ['nuevos', 'citas', 'vendedor', 'alertas', 'top', 'gastosSemana'];
+    const ind = YO.prefs.indicadores || ['nuevos', 'citas', 'vendedor', 'alertas', 'top', 'encuestas'];
     return `<div class="cab"><div><h1>Panel del gerente</h1><p>Quién atiende mejor, tiempos y ventas del mes. Y desde aquí asignas trabajo y permisos.</p></div></div>
       <h3 style="margin-bottom:8px">🏆 Mejores del mes</h3>
       <div class="top3" style="margin-bottom:14px">${filas.slice(0, 3).map((f, i) => `<div class="caja"><div class="medalla">${['🥇', '🥈', '🥉'][i]}</div><b>${esc(f.u.n)}</b><div class="sub">${f.conv !== null ? plural(f.conv, 'conversación', 'conversaciones') + ' · ' : ''}${plural(f.ventas, 'venta', 'ventas')} · ${dinero(f.monto)}</div></div>`).join('')}</div>
@@ -1571,7 +1589,7 @@ button.chip { cursor: pointer; font: inherit; font-size: 12px; font-weight: 700;
   }
 
   /* ---------- Reportes ---------- */
-  const CATS_REP = [['ventas', 'Ventas y cobros (6 meses)'], ['crm', 'Embudo del CRM'], ['nuevos', 'Clientes nuevos por canal'], ['redes', 'Conversaciones abiertas por canal'], ['inventario', 'Inventario y vencimientos'], ['compras', 'Compras por mes'], ['gastos', 'Gastos del mes por tipo'], ['impuestos', 'Impuestos estimados del mes'], ['equipo', 'Ventas por trabajador'], ['citas', 'Citas del mes'], ['top', 'Productos más vendidos'], ['cobranza', 'Cobranza y saldos'], ['proveedores', 'Proveedores por pagar'], ['vence', 'Vencimientos próximos'], ['tareas', 'Tareas del equipo']];
+  const CATS_REP = [['ventas', 'Ventas y cobros (6 meses)'], ['crm', 'Embudo del CRM'], ['nuevos', 'Clientes nuevos por canal'], ['redes', 'Conversaciones abiertas por canal'], ['inventario', 'Inventario y vencimientos'], ['compras', 'Compras por mes'], ['gastos', 'Gastos del mes por tipo'], ['impuestos', 'Impuestos estimados del mes'], ['equipo', 'Ventas por trabajador'], ['citas', 'Citas del mes'], ['top', 'Productos más vendidos'], ['cobranza', 'Cobranza y saldos'], ['proveedores', 'Proveedores por pagar'], ['vence', 'Vencimientos próximos'], ['tareas', 'Tareas del equipo'], ['encuestas', 'Encuestas de satisfacción (mes)']];
   const DATOS_REP = {
     ventas: () => [5, 4, 3, 2, 1, 0].map(i => { const m = mesAnterior(MES(), i); return [MESC[Number(m.slice(5, 7)) - 1], cobradoEn(m)]; }),
     crm: () => etapas().map((e, i) => [e.n, D.clientes.filter(c => (c.etapa || 0) === i).length]),
@@ -1587,12 +1605,13 @@ button.chip { cursor: pointer; font: inherit; font-size: 12px; font-weight: 700;
     cobranza: () => [['Cobrado este mes', cobradoEn(MES())], ['Por cobrar', porCobrar()]],
     proveedores: () => comprasPorPagar().map(c => [c.prov, num(c.total)]),
     vence: () => vencenPronto().map(p => [p.n, diasHasta(p.vence)]),
-    tareas: () => ['Pendiente', 'En curso', 'Hecha'].map(e => [e, D.tareas.filter(t => t.estado === e).length])
+    tareas: () => ['Pendiente', 'En curso', 'Hecha'].map(e => [e, D.tareas.filter(t => t.estado === e).length]),
+    encuestas: () => [5, 4, 3, 2, 1].map(n => ['⭐'.repeat(n), D.encuestas.filter(x => String(x.f || '').startsWith(MES()) && num(x.nota) === n).length])
   };
   const reportesElegidos = () => { const sel = YO.prefs.repCat || ['ventas', 'crm', 'gastos']; return CATS_REP.filter(([k]) => sel.includes(k)); };
   V.reportes = () => `<div class="cab"><div><h1>Reportes</h1><p>Marca lo que quieres ver y descárgalo en Excel o PDF, con el logo de la empresa.</p></div><div class="acciones">${btnExp('Reporte')}</div></div>
       <div class="caja" style="margin-bottom:12px"><div class="chk" id="repCats">${CATS_REP.map(([k, n]) => `<label><input type="checkbox" value="${k}" ${(YO.prefs.repCat || ['ventas', 'crm', 'gastos']).includes(k) ? 'checked' : ''}> ${n}</label>`).join('')}</div></div>
-      <div class="rej r2">${reportesElegidos().map(([k, n]) => { const d = DATOS_REP[k](), mx = Math.max(1, ...d.map(x => Math.abs(x[1]))); return `<div class="caja"><h3 style="margin-bottom:10px">${n}</h3><div class="rej" style="gap:8px">${d.length ? d.map(([a, v]) => `<div class="rep-fila"><span>${esc(a)}</span><div class="barra"><i style="width:${Math.round(100 * Math.abs(v) / mx)}%"></i></div><b class="num" style="text-align:right">${Number.isInteger(v) ? v : Number(v).toFixed(2)}</b></div>`).join('') : '<p class="sub" style="margin:0">Todavía no hay datos.</p>'}</div></div>`; }).join('') || '<div class="caja sub">Marca al menos una categoría arriba.</div>'}
+      <div class="rej r2">${reportesElegidos().map(([k, n]) => { const d = DATOS_REP[k](), mx = Math.max(1, ...d.map(x => Math.abs(x[1]))); return `<div class="caja"><h3 style="margin-bottom:10px">${n}</h3><div class="rej" style="gap:8px">${d.length ? d.map(([a, v]) => `<div class="rep-fila"><span>${esc(a)}</span><div class="barra"><i style="width:${Math.round(100 * Math.abs(v) / mx)}%"></i></div><b class="num" style="text-align:right">${Number.isInteger(v) ? v : Number(v).toFixed(2)}</b></div>`).join('') : '<p class="sub" style="margin:0">Todavía no hay datos.</p>'}</div>${k === 'encuestas' ? `${D.encuestas.filter(x => x.comentario).slice(-4).reverse().map(x => `<div class="comentario">${'⭐'.repeat(num(x.nota))} ${esc(x.comentario)}<br><span class="sub">${esc(x.nombre || 'Cliente')} · ${dm(String(x.f).slice(0, 10))}</span></div>`).join('')}<p class="sub" style="margin:8px 0 0">El enlace se manda desde la Bandeja con «⭐ Encuesta».</p>` : ''}</div>`; }).join('') || '<div class="caja sub">Marca al menos una categoría arriba.</div>'}
       ${puede('reportes') ? cajaIA('reportes', '🧠 Resumen del mes con IA', 'Pídele que te explique cómo va el mes en palabras sencillas.') : ''}</div>`;
 
   /* ---------- Equipo y permisos ---------- */
@@ -1653,6 +1672,15 @@ button.chip { cursor: pointer; font: inherit; font-size: 12px; font-weight: 700;
   const extraDoc = x => `<div class="extra-doc" data-tipo="${x.tipo}" data-archivo="${esc(x.archivo || '')}"><b>${TIT_EXTRA[x.tipo]} <button class="btn sec mini" data-quitar>Quitar</button></b><div class="rej r2" style="gap:8px">${CAMPOS_EXTRA[x.tipo].map(([k, n]) => `<label class="campo">${n}<input data-c="${k}" ${k === 'vence' ? 'type="date"' : ''} value="${esc((x.campos || {})[k] || '')}"></label>`).join('')}</div>${x.tipo !== 'familiar' ? `<div class="subida" data-subirextra role="button" tabindex="0">${x.archivo ? `✅ <a href="${urlArchivo(x.archivo)}" target="_blank" rel="noopener">archivo</a>` : '📎 Subir archivo (opcional)'}</div>` : ''}</div>`;
 
   /* ---------- IA del negocio ---------- */
+  const TAREAS_IA = { inventario: 'Avisar cada mañana qué reponer y qué vence', agenda: 'Mandar las citas del día', gastos: 'Avisar los pagos de la semana (gastos, proveedores, nómina)', ventas: 'Resumen de cobros y cotizaciones abiertas', clientes: 'Decir a quién hacer seguimiento', general: 'Resumen de la mañana de todo el negocio' };
+  const HORAS = ['06:00', '07:00', '07:30', '08:00', '08:30', '09:00', '10:00', '12:00', '18:00'];
+  function bloqueEntreno(k, ia) {
+    if (!esGerente()) return '';
+    const docs = (S.iaDocs || []).filter(d => d.parte === k), t = (ia.tareas || {})[k] || {};
+    return `<div class="docs-ia">${docs.map(d => `<div class="doc-fila">📄 <span title="${esc(d.nombre)}">${esc(d.nombre)}</span><small class="${d.estado === 'Leído' ? '' : 'sub'}" style="color:${d.estado === 'Leído' ? 'var(--ok)' : 'var(--warn)'}">${d.estado === 'Leído' ? '✅ Leído' : '⚠️ ' + esc(d.estado)}</small><button class="btn sec mini" data-borrardoc="${d.id}" title="Quitar">✕</button></div>`).join('')}
+      <button class="btn sec mini" data-subirdocia="${k}" style="align-self:flex-start">📎 Subir documentos para entrenar (PDF, Word, Excel, texto)</button></div>
+      ${TAREAS_IA[k] ? `<div class="tarea-ia"><label class="sw" style="transform:scale(.85)"><input type="checkbox" data-tareaia="${k}" ${t.activa ? 'checked' : ''}><span></span></label><span>⏰ ${TAREAS_IA[k]} a las</span><select class="entrada" data-horaia="${k}">${HORAS.map(h => `<option ${h === (t.hora || '08:00') ? 'selected' : ''}>${h}</option>`).join('')}</select><button class="btn sec mini" data-probartarea="${k}">Probar ahora</button></div>` : ''}`;
+  }
   const PARTES_IA = [['bandeja', '💬 Bandeja', 'Sugiere respuestas; la persona revisa y decide.'], ['clientes', '👥 Clientes', 'Te dice a quién hacer seguimiento.'], ['agenda', '📅 Calendario', 'Te ayuda a organizar las citas.'], ['ventas', '🧾 Ventas', 'Arma cotizaciones con el catálogo.'], ['inventario', '📦 Inventario', 'Avisa qué reponer y qué vence.'], ['compras', '🚚 Compras', 'Sugiere pedidos según lo vendido.'], ['gastos', '💵 Gastos', 'Ordena y explica los gastos del mes.'], ['impuestos', '🏛️ Impuestos', 'Responde con la base del país.'], ['reportes', '📈 Reportes', 'Resume el mes en palabras.']];
   V.ia = () => {
     const ia = cfg('ia', { general: true, sugerir: true, mods: {}, notas: {} }), g = esGerente();
@@ -1661,9 +1689,10 @@ button.chip { cursor: pointer; font: inherit; font-size: 12px; font-weight: 700;
       <div class="rej r2"><div class="caja"><h3 style="margin-bottom:4px">General</h3>
         <div class="fila-sw"><label class="sw"><input type="checkbox" data-iag="general" ${ia.general !== false ? 'checked' : ''} ${g ? '' : 'disabled'}><span></span></label><div><b>IA encendida</b><small>Apagada, todo funciona igual, como un panel normal.</small></div></div>
         <div class="fila-sw"><label class="sw"><input type="checkbox" data-iag="sugerir" ${ia.sugerir !== false ? 'checked' : ''} ${g ? '' : 'disabled'}><span></span></label><div><b>Sugerir respuestas en la bandeja</b><small>El trabajador revisa y decide si la usa.</small></div></div>
+        ${g ? `<h3 style="margin:12px 0 4px">Entrenar a toda la IA</h3><p class="sub" style="margin:0">Documentos que sirven para todas las partes (precios, políticas, preguntas frecuentes).</p>${bloqueEntreno('general', ia)}` : ''}
         <h3 style="margin:12px 0 4px">Quién puede usar la IA</h3>${USUARIOS.map(u => `<div class="fila-sw"><label class="sw"><input type="checkbox" data-iau="${u.id}" ${u.ia ? 'checked' : ''} ${g && !u.es_dueno ? '' : 'disabled'}><span></span></label><div><b>${esc(u.n)}</b><small>${esc(u.cargo || '')}</small></div></div>`).join('')}</div>
       <div class="caja"><h3 style="margin-bottom:4px">IA en cada parte</h3><p class="sub" style="margin:0 0 6px">Qué hace en cada una y cómo la entrenas: escribe tus instrucciones (precios especiales, cómo hablar, qué no decir).</p>
-        ${PARTES_IA.filter(([k]) => activo(k)).map(([k, n, d]) => `<details class="plg"><summary><label class="sw" style="margin-right:4px"><input type="checkbox" data-iam="${k}" ${(ia.mods || {})[k] !== false ? 'checked' : ''} ${g ? '' : 'disabled'}><span></span></label>${n}</summary><div class="cuerpo"><p class="sub" style="margin:0 0 6px">${d}</p><label class="campo">Instrucciones para esta parte<textarea rows="3" data-ianota="${k}" ${g ? '' : 'disabled'} placeholder="Ej.: Siempre ofrece la demostración gratis de 20 minutos.">${esc((ia.notas || {})[k] || '')}</textarea></label></div></details>`).join('')}
+        ${PARTES_IA.filter(([k]) => activo(k)).map(([k, n, d]) => `<details class="plg"><summary><label class="sw" style="margin-right:4px"><input type="checkbox" data-iam="${k}" ${(ia.mods || {})[k] !== false ? 'checked' : ''} ${g ? '' : 'disabled'}><span></span></label>${n}</summary><div class="cuerpo"><p class="sub" style="margin:0 0 6px">${d}</p><label class="campo">Instrucciones para esta parte<textarea rows="3" data-ianota="${k}" ${g ? '' : 'disabled'} placeholder="Ej.: Siempre ofrece la demostración gratis de 20 minutos.">${esc((ia.notas || {})[k] || '')}</textarea></label>${bloqueEntreno(k, ia)}</div></details>`).join('')}
         ${g ? '<button class="btn mini" id="guardarNotasIA" style="margin-top:8px">Guardar instrucciones</button>' : ''}</div></div>
       <div style="margin-top:14px">${cajaIA('general', '🧠 Pregúntale a la IA del negocio', 'Usa los números de este panel. Ej.: «¿cómo va el mes?», «¿qué gasto puedo recortar?».')}</div>`;
   };
@@ -1686,6 +1715,15 @@ button.chip { cursor: pointer; font: inherit; font-size: 12px; font-weight: 700;
     if (b('[data-exp]')) return exportar(b('[data-exp]').dataset.exp, b('[data-exp]').dataset.tipo);
     if (b('[data-pin]')) { const k = b('[data-pin]').dataset.pin, f = YO.prefs.fijas || []; await guardarPrefs({ fijas: f.includes(k) ? f.filter(x => x !== k) : [...f, k] }); return pintar(); }
     if (t.id === 'reiniciarInicio') { await guardarPrefs({ orden: null, fijas: [] }); return pintar(); }
+    if (b('[data-leeraviso]')) { await leerAvisoIA(b('[data-leeraviso]').dataset.leeraviso); return pintar(); }
+    if (t.id === 'cambiarPortada') {
+      const p = cfg('portada', null);
+      ventana('Foto de fondo del Inicio', `<p class="sub" style="margin:0">Pon una foto de tu empresa, tu local o tu equipo. Se ve detrás del saludo, con un velo oscuro para que se lea bien. Mejor si es horizontal.</p>${p && p.archivo ? `<img src="${urlArchivo(p.archivo)}" alt="" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px">` : ''}`,
+        `${p && p.archivo ? '<button class="btn sec" id="quitarPortada" style="margin-right:auto">Quitar foto</button>' : ''}<button class="btn sec" data-cerrar>Cancelar</button><button class="btn" id="subirPortada">Subir foto</button>`);
+      $('#subirPortada').onclick = async () => { const f = await elegirArchivo('image/*'); if (!f) return; const r = await hacer(() => subir(f, 'portada')); if (r) { await hacer(() => guardarCfg('portada', { archivo: r.id }), 'Foto de fondo puesta'); cerrarVentana(); pintar(); } };
+      if ($('#quitarPortada')) $('#quitarPortada').onclick = async () => { await hacer(() => guardarCfg('portada', null), 'Foto quitada'); cerrarVentana(); pintar(); };
+      return;
+    }
     // Bandeja
     if (b('#filtrosCanal button')) { S.canal = b('#filtrosCanal button').dataset.c; return pintarBandeja(); }
     if (b('#subf button')) { const antes = S.sub; S.sub = b('#subf button').dataset.s; $$('#subf button').forEach(x => x.classList.toggle('on', x.dataset.s === S.sub)); if ((antes === 'cerradas') !== (S.sub === 'cerradas')) { S.sel = null; S.bandeja.conv = null; return cargarBandeja(true); } return pintarBandeja(); }
@@ -1701,6 +1739,7 @@ button.chip { cursor: pointer; font: inherit; font-size: 12px; font-weight: 700;
     if (t.id === 'btnSugerir' && S.bandeja.conv) { t.disabled = true; t.textContent = '🧠 Pensando…'; const conv = S.bandeja.msgs.filter(m => m.quien !== 'a').slice(-15).map(m => `${m.quien === 'c' ? 'Cliente' : m.quien === 'n' ? 'Nota interna' : 'Nosotros'}: ${m.texto}`).join('\n');
       const r = await hacer(() => api('POST', '/api/desk/ia', { parte: 'bandeja', pregunta: 'Redacta la mejor respuesta para el cliente, lista para enviar, breve y amable. Solo el texto de la respuesta.', contexto: 'Conversación con ' + S.bandeja.conv.nombre + ':\n' + conv }));
       t.disabled = false; t.textContent = '🧠 Sugerir respuesta'; if (r) { $('#txt').value = r.texto; $('#txt').focus(); } return; }
+    if (t.id === 'btnEncuesta' && S.bandeja.conv) { const c = S.bandeja.conv, url = `${location.origin}/encuesta/${encodeURIComponent(INFO.empresa.usuario)}?n=${encodeURIComponent(c.nombre.split(' ')[0])}&r=${c.id}&q=${YO.id}`; const tx = $('#txt'); tx.value = (tx.value ? tx.value + '\n\n' : '') + `¿Nos ayudas con 1 minuto? Califica cómo te atendimos: ${url}`; return tx.focus(); }
     if (t.id === 'btnCita' && S.bandeja.conv) return nuevaCita(sumarDias(HOY(), 1), clienteDeConv(S.bandeja.conv) || { id: '', n: S.bandeja.conv.nombre });
     if (t.id === 'guardarCliConv' && S.bandeja.conv) return fichaCliente(null, S.bandeja.conv);
     if (b('[data-fcli]')) return fichaCliente(D.clientes.find(x => x.id === b('[data-fcli]').dataset.fcli));
@@ -1761,11 +1800,18 @@ button.chip { cursor: pointer; font: inherit; font-size: 12px; font-weight: 700;
     if (t.id === 'probarTicket') return imprimirRecibo(D.ventas.slice(-1)[0]);
     // IA
     if (b('[data-iaenviar]')) { const k = b('[data-iaenviar]').dataset.iaenviar, i = $(`[data-iaq="${k}"]`), q = i.value.trim(); if (!q) return; i.value = ''; return preguntarIA(k, q); }
+    if (b('[data-subirdocia]')) {
+      const parte = b('[data-subirdocia]').dataset.subirdocia, i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.accept = '.pdf,.docx,.xlsx,.pptx,.txt,.csv,.md,.html';
+      i.onchange = async () => { for (const f of i.files) { if (f.size > 16 * 1024 * 1024) { aviso(f.name + ' pesa más de 16 MB.', true); continue; } aviso('Leyendo ' + f.name + '…'); const r = await hacer(async () => api('POST', '/api/desk/ia/docs', { parte, nombre: f.name, datos: await leerArchivo(f) })); if (r) aviso(r.estado === 'Leído' ? '✅ ' + f.name + ' leído' : '⚠️ ' + f.name + ': ' + r.estado, r.estado !== 'Leído'); } cargarDocsIA(); };
+      i.click(); return;
+    }
+    if (b('[data-borrardoc]')) { await hacer(() => api('DELETE', '/api/desk/ia/docs/' + b('[data-borrardoc]').dataset.borrardoc), 'Documento quitado'); return cargarDocsIA(); }
+    if (b('[data-probartarea]')) { const k = b('[data-probartarea]').dataset.probartarea, bt = b('[data-probartarea]'); bt.disabled = true; bt.textContent = 'Preparando…'; const r = await hacer(() => api('POST', '/api/desk/ia/tarea-ahora', { parte: k })); bt.disabled = false; bt.textContent = 'Probar ahora'; if (r) { await cargarAvisosIA(); aviso('Listo: el aviso está en la campana 🔔 y en el Inicio.'); } return; }
     if (t.id === 'guardarNotasIA') { const ia = cfg('ia', { general: true, sugerir: true, mods: {}, notas: {} }); await hacer(() => guardarCfg('ia', { ...ia, notas: Object.fromEntries($$('[data-ianota]').map(x => [x.dataset.ianota, x.value.trim()])) }), 'Instrucciones guardadas'); return; }
     // Gerente y equipo
     if (t.id === 'nuevaTarea') return ventanaTarea();
     if (b('[data-borrartarea]')) { await hacer(() => borrarDoc('tareas', b('[data-borrartarea]').dataset.borrartarea), 'Tarea borrada'); return pintar(); }
-    if (t.id === 'agregarIndicador') { const sel = YO.prefs.indicadores || ['nuevos', 'citas', 'vendedor', 'alertas', 'top', 'gastosSemana']; ventana('Elegir indicadores del gerente', `<div class="chk" style="flex-direction:column">${Object.entries(INDICADORES).map(([k, n]) => `<label><input type="checkbox" value="${k}" ${sel.includes(k) ? 'checked' : ''}> ${n}</label>`).join('')}</div>`, '<button class="btn" id="okInd">Listo</button>'); $('#okInd').onclick = async () => { await guardarPrefs({ indicadores: $$('#capa .chk input:checked').map(x => x.value) }); cerrarVentana(); pintar(); }; return; }
+    if (t.id === 'agregarIndicador') { const sel = YO.prefs.indicadores || ['nuevos', 'citas', 'vendedor', 'alertas', 'top', 'encuestas']; ventana('Elegir indicadores del gerente', `<div class="chk" style="flex-direction:column">${Object.entries(INDICADORES).map(([k, n]) => `<label><input type="checkbox" value="${k}" ${sel.includes(k) ? 'checked' : ''}> ${n}</label>`).join('')}</div>`, '<button class="btn" id="okInd">Listo</button>'); $('#okInd').onclick = async () => { await guardarPrefs({ indicadores: $$('#capa .chk input:checked').map(x => x.value) }); cerrarVentana(); pintar(); }; return; }
     if (t.id === 'nuevoTrab') return ventanaNuevoTrab();
     if (b('[data-ficha]')) return fichaTrab(USUARIOS.find(u => u.id === Number(b('[data-ficha]').dataset.ficha)));
   });
@@ -1789,6 +1835,7 @@ button.chip { cursor: pointer; font: inherit; font-size: 12px; font-weight: 700;
     if (t.dataset.perm) { const [uid, m] = t.dataset.perm.split(':'), u = USUARIOS.find(x => x.id === Number(uid)); if (u.rol === 'gerente' && !t.checked) { u.rol = 'personal'; u.mods = MODULOS.map(x => x[0]); } else if (u.rol !== 'personal') u.rol = 'personal'; u.mods = t.checked ? [...new Set([...(u.mods || []), m])] : (u.mods || []).filter(x => x !== m); return guardarPermisos(u); }
     if (t.dataset.rol) { const u = USUARIOS.find(x => x.id === Number(t.dataset.rol)); u.rol = t.value; u.mods = (INFO.roles[t.value] || ['inicio']).slice(); u.cargo = u.cargo || ROLES[t.value][0]; await hacer(() => api('PUT', '/api/desk/usuarios/' + u.id, { n: u.n, cargo: u.cargo, rol: u.rol, mods: u.mods, ia: u.ia }), 'Rol guardado'); return pintar(); }
     if (t.dataset.iau) { const u = USUARIOS.find(x => x.id === Number(t.dataset.iau)); u.ia = t.checked; return hacer(() => api('PUT', '/api/desk/usuarios/' + u.id, { n: u.n, cargo: u.cargo, rol: u.rol, mods: u.mods, ia: u.ia }), 'Guardado'); }
+    if (t.dataset.tareaia || t.dataset.horaia) { const k = t.dataset.tareaia || t.dataset.horaia, ia = { ...cfg('ia', { general: true, sugerir: true, mods: {}, notas: {} }) }, tareas = { ...(ia.tareas || {}) }; tareas[k] = { activa: $(`[data-tareaia="${k}"]`).checked, hora: $(`[data-horaia="${k}"]`).value }; return hacer(() => guardarCfg('ia', { ...ia, tareas }), tareas[k].activa ? 'La IA te avisará cada día a las ' + tareas[k].hora : 'Aviso apagado'); }
     if (t.dataset.iag || t.dataset.iam) { const ia = { ...cfg('ia', { general: true, sugerir: true, mods: {}, notas: {} }) }; if (t.dataset.iag) ia[t.dataset.iag] = t.checked; else ia.mods = { ...(ia.mods || {}), [t.dataset.iam]: t.checked }; return hacer(() => guardarCfg('ia', ia), 'Guardado'); }
   });
   C.addEventListener('input', e => {
@@ -1835,7 +1882,9 @@ button.chip { cursor: pointer; font: inherit; font-size: 12px; font-weight: 700;
     $('#dropAvisos').innerHTML = '<h3>Notificaciones</h3>' + (A.map(([i, t, s, v]) => `<div class="item" data-ir3="${v}" role="button" tabindex="0"><span>${i}</span><div>${esc(t)}<small>${esc(s)}</small></div></div>`).join('') || '<p class="sub" style="padding:8px 12px;margin:0">Todo al día ✅</p>');
   }
   $('#btnAvisos').addEventListener('click', e => { e.stopPropagation(); $('#dropYo').hidden = true; $('#dropAvisos').hidden = !$('#dropAvisos').hidden; if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {}); });
-  $('#dropAvisos').addEventListener('click', e => { const it = e.target.closest('[data-ir3]'); if (!it) return; $('#dropAvisos').hidden = true; if (it.dataset.ir3 === 'kaizen') { if (INFO.clasico) location.href = '/?clasico=1'; return; } ir(it.dataset.ir3); });
+  $('#dropAvisos').addEventListener('click', e => { const it = e.target.closest('[data-ir3]'); if (!it) return; $('#dropAvisos').hidden = true; if (it.dataset.ir3 === 'kaizen') { if (INFO.clasico) location.href = '/?clasico=1'; return; }
+    if (it.dataset.ir3.startsWith('avisoia:')) { const a = S.avisosIA.find(x => x.id === Number(it.dataset.ir3.slice(8))); if (a) { ventana(a.titulo, `<p class="sub" style="margin:0">${dma(a.fecha)} · lo preparó la IA</p><div class="cajita" style="white-space:pre-line">${esc(a.texto)}</div>`); leerAvisoIA(a.id); } return; }
+    ir(it.dataset.ir3); });
   function pintarYo() {
     $('#miNombre').textContent = YO.n; $('#miCargo').textContent = YO.cargo || ROLES[YO.rol]?.[0] || '';
     $('#miAv').outerHTML = avatar(YO, 36).replace('class="av"', 'class="av" id="miAv"');
@@ -1979,10 +2028,11 @@ button.chip { cursor: pointer; font: inherit; font-size: 12px; font-weight: 700;
     pintarYo(); pintarMenu();
     ir(location.hash.slice(1) || 'inicio');
     if (puede('bandeja')) cargarBandeja(false);
-    resumenChat();
+    resumenChat(); cargarAvisosIA();
     detener();
     timers.push(setInterval(() => { if (!document.hidden && puede('bandeja') && S.bandeja.conectado !== false) cargarBandeja(false); }, 15000));
     timers.push(setInterval(() => { if (!document.hidden && S.vista === 'bandeja' && S.sel && !$('#txt:focus')) abrirConv(S.sel, true); }, 7000));
+    timers.push(setInterval(() => { if (!document.hidden) cargarAvisosIA(); }, 5 * 60 * 1000));
     timers.push(setInterval(() => { if (!document.hidden) { resumenChat(); if ($('#wmsgs') && !$('#wTexto:focus')) abrirChat(); } }, 12000));
     timers.push(setInterval(async () => { if (document.hidden) return; try { const d = await api('GET', '/api/desk/datos'); const cfgAntes = JSON.stringify(D.config); Object.assign(D, d.colecciones); D.config = d.colecciones.config || {}; if (!$('#capa .modal') && !['bandeja'].includes(S.vista) && !document.activeElement.matches('input,textarea,select')) pintar(); else pintarAvisos(); if (cfgAntes !== JSON.stringify(D.config)) pintarMenu(); } catch (e) {} }, 60000));
   }

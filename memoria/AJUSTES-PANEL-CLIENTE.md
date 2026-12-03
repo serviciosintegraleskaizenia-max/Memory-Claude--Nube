@@ -210,3 +210,24 @@ desk_chat, desk_chat_leido, desk_auditoria, desk_ia_uso; columnas cuentas.desk y
 
 **Pruebas (base desk_prueba, Chatwoot e IA falsos):** `panel-cliente/desk.prueba.js` 68/68, `desk-pantalla.prueba.js` 23/23,
 Oficina 6/6. Errores en pantalla: 0. Celular 390 px: sin desborde.
+
+## Zentralia Desk · paquete 2 (3 dic) · lo que faltaba (puntos 4 a 8)
+- **Modelos de negocio desde Oficina:** recuadro Zentralia Desk → «Modelos de negocio: crear nuevos o ampliar». Se escriben las
+  categorías (ícono | nombre | letra | subcategorías) y los productos base sin precio (nombre | categoría | tipo de venta), una línea
+  cada uno. Ampliar uno de fábrica guarda la versión de Kaizen (tabla `desk_modelos`; «Borrar» vuelve al original). No se puede borrar
+  un modelo que usa alguna empresa. Botón «Cargar a esta empresa los productos base que le falten» (no repite por nombre).
+- **IA con documentos por parte:** IA del negocio → cada parte (y «Entrenar a toda la IA») permite subir PDF, Word, Excel, PowerPoint
+  o texto. Se lee el texto y la IA de esa parte lo usa al responder (los generales llegan a todas). Fotos o escaneados avisan «sin texto».
+  Solo el gerente entrena. Tabla `desk_ia_docs`.
+- **Avisos de la mañana (la IA trabaja sola):** por parte (inventario, citas del día, pagos de la semana, ventas y cobros, seguimiento
+  de clientes, resumen general), con la hora; el servidor revisa cada 5 min en la hora de la empresa (`empresa.zona`, por defecto
+  America/Lima) y lo deja en la campana y en el Inicio. «Probar ahora» lo hace al momento. Sin clave de IA sale igual, con los datos
+  sin redactar. Tabla `desk_avisos`. (PANEL_CLIENTE_SIN_TAREAS=1 lo apaga.)
+- **Foto de fondo propia** en el Inicio (botón «🖼️ Fondo», solo el gerente), con velo oscuro para que se lea.
+- **Encuestas de satisfacción:** página pública `/encuesta/<usuario-de-la-cuenta>` (5 estrellas + comentario, máximo 10 envíos por
+  hora por lugar); en la Bandeja el botón «⭐ Encuesta» pega el enlace; se ven en Reportes (con los comentarios) y en el indicador
+  del gerente.
+- **n8n:** los dos flujos de redes (`n8n/automatizacion-redes.json` y el de Kaizen) ya no responden si la conversación tiene la
+  etiqueta `humano`. Hay que volver a importarlos en n8n cuando se activen.
+- Pruebas: `desk2.prueba.js` 40/40, `desk2-pantalla.prueba.js` 9/9, Oficina 6/6; las de antes siguen 68/68 y 23/23.
+- Sigue dependiendo de otros: SUNAT (proveedor), WhatsApp (plantillas de Meta), probar con el Chatwoot real.

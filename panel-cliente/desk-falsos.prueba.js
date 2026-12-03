@@ -35,7 +35,7 @@ http.createServer((req, res) => {
     const d = JSON.parse(b || '{}'); res.writeHead(200, { 'Content-Type': 'application/json' });
     if (d.modalities) return res.end(JSON.stringify({ choices: [{ message: { content: '', images: [{ image_url: { url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==' } }] } }] }));
     const ult = d.messages[d.messages.length - 1].content, sis = d.messages[0].content;
-    res.end(JSON.stringify({ choices: [{ message: { content: 'Respuesta de prueba a: ' + String(ult).slice(0, 60) + (sis.includes('Datos actuales del panel') ? ' [con datos]' : '') }, finish_reason: 'stop' }] }));
+    res.end(JSON.stringify({ choices: [{ message: { content: 'Respuesta de prueba a: ' + String(ult).slice(0, 60) + (sis.includes('Datos actuales del panel') ? ' [con datos]' : '') + (sis.includes('Documentos del negocio') ? ' [con docs: ' + (sis.match(/HORARIO-\w+/) || ['?'])[0] + ']' : '') + (/aviso de la mañana/.test(sis) ? ' [aviso]' : '') }, finish_reason: 'stop' }] }));
   });
 }).listen(3399, '127.0.0.1');
 console.log('falsos listos');

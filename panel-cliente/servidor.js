@@ -1047,7 +1047,25 @@ ruta('POST', '/api/interno/avisos/leidos', async (req, res) => {
 });
 
 // ---------- Zentralia Desk ----------
-const desk = require('./desk')({ ruta, pool, json, leerCuerpo, texto, cookies, hashClave, claveCorrecta, cifrar, descifrar, SEGURO, llamarIA, ajustesDe, OPENROUTER });
+const desk = require('./desk')({ ruta, pool, json, leerCuerpo, texto, cookies, hashClave, claveCorrecta, cifrar, descifrar, SEGURO, llamarIA, ajustesDe, OPENROUTER, leerArchivo });
+ruta('GET', '/api/interno/desk-modelos', async (req, res) => {
+  if (!internoOk(req, res)) return;
+  json(res, 200, { modelos: await desk.modelos() });
+});
+ruta('POST', '/api/interno/desk-modelos', async (req, res) => {
+  if (!internoOk(req, res)) return;
+  json(res, 200, { ok: true, clave: await desk.guardarModelo(await leerCuerpo(req)) });
+});
+ruta('POST', '/api/interno/desk-modelos/borrar', async (req, res) => {
+  if (!internoOk(req, res)) return;
+  await desk.borrarModelo(texto((await leerCuerpo(req)).clave, 40));
+  json(res, 200, { ok: true });
+});
+ruta('POST', '/api/interno/desk-catalogo-base', async (req, res) => {
+  const f = await leerCuerpo(req);
+  const c = await cuentaInterna(req, res, f.usuario); if (!c) return;
+  json(res, 200, { ok: true, nuevos: await desk.sembrar(c.id, (c.desk_config || {}).modelo || 'otro', true) });
+});
 ruta('POST', '/api/interno/desk-mantenimiento', async (req, res) => {
   const f = await leerCuerpo(req);
   const c = await cuentaInterna(req, res, f.usuario); if (!c) return;
@@ -1065,6 +1083,10 @@ const servidor = http.createServer(async (req, res) => {
     if (req.method === 'GET' && (url.pathname === '/desk' || url.pathname === '/desk.html')) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN' });
       return res.end(fs.readFileSync(DESK));
+    }
+    if (req.method === 'GET' && /^\/encuesta\/[a-z0-9._-]{3,60}$/.test(url.pathname)) {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
+      return res.end(desk.PAGINA_ENCUESTA);
     }
     if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html') && !url.searchParams.has('clasico')) {
       const dz = await desk.sesion(req).catch(() => null);
