@@ -33,3 +33,10 @@ Maqueta: `maquetas/oficina-v2.html` (14 pantallas, datos y precios de ejemplo). 
 - Redes: el cliente da acceso de socio; Oficina **trae de Meta** los ID (página, Instagram, número) en vez de escribirlos.
 - IA: una sola clave por empresa (o la de Kaizen con tope mensual) y un modelo por uso.
 - Ficha de empresa con pestañas por programa (Resumen, Desk, WB, Redes, IA, Cobro, Chat).
+
+## Decisiones del dueño (3 dic)
+- **Redes:** acceso de socio y la Oficina **trae los ID de Meta sola** (no se escriben a mano).
+- **IA:** se elige **por empresa**: Kaizen paga con tope mensual, o la empresa usa su propia clave de OpenRouter.
+- **Precios:** **catálogo con precio base** (mensual e instalación) por programa, **editable por empresa** (descuentos).
+- **Apps:** se **queda en el menú** (no va a Herramientas).
+- Falta: que apruebe las fotos para empezar a programar (o diga ajustes).
