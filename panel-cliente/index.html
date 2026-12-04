@@ -1008,6 +1008,9 @@ async function pintarMarcaEntrada() {
     $('formLogin').querySelector('.aviso').textContent = 'Entra con tu usuario y contraseña.';
     if (m.fondo) { $('entrada').classList.add('con-fondo'); $('entrada').style.backgroundImage = `url('${m.fondo}')`; }
     if ((m.datos || []).length) { $('datosMarca').innerHTML = m.datos.map(esc).join('<br>'); $('datosMarca').hidden = false; }
+    const REDES = { whatsapp: ['#25d366', 'WhatsApp', 'W'], instagram: ['#e1306c', 'Instagram', 'IG'], facebook: ['#1877f2', 'Facebook', 'f'], tiktok: ['#111', 'TikTok', 'TT'], youtube: ['#ff0000', 'YouTube', '▶'], linkedin: ['#0a66c2', 'LinkedIn', 'in'], web: ['#475569', 'Página web', '🌐'] };
+    const ks = Object.keys(m.redes || {}).filter(k => REDES[k]);
+    if (ks.length) $('datosMarca').insertAdjacentHTML('beforebegin', `<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0 4px">${ks.map(k => `<a href="${esc(m.redes[k])}" target="_blank" rel="noopener" title="${REDES[k][1]}" aria-label="${REDES[k][1]}" style="width:34px;height:34px;border-radius:50%;background:${REDES[k][0]};color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px;text-decoration:none">${REDES[k][2]}</a>`).join('')}</div>`);
   } catch (e) {}
 }
 pintarMarcaEntrada();

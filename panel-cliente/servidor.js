@@ -181,12 +181,14 @@ async function marcaDe(req) {
   const cfg = ((await pool.query("SELECT datos FROM desk_datos WHERE cuenta_id = $1 AND coleccion = 'config' AND id = 'empresa'", [c.id])).rows[0] || {}).datos || {};
   const e = cfg.valor || cfg, a = await ajustesDe(c.id);
   const datos = [e.direccion, e.ruc ? (e.docNombre || 'RUC/NIT') + ': ' + e.ruc : '', e.telefono ? 'Tel. ' + e.telefono : '', e.correo].filter(Boolean);
-  return { cuenta: c, nombre: e.nombre || c.nombre_empresa || c.usuario, logoId: e.logoId || '', logoClasico: a.logo || '', fondoId: e.fondoId || '', datos: e.mostrarDatos === false ? [] : datos };
+  // Redes y enlaces de la empresa (⚙️ Ajustes → Redes y enlaces): solo direcciones https.
+  const redes = Object.fromEntries(Object.entries(e.redes && typeof e.redes === 'object' ? e.redes : {}).filter(([k, v]) => /^[a-z]{2,12}$/.test(k) && /^https:\/\/\S{3,300}$/.test(String(v))).slice(0, 8));
+  return { cuenta: c, nombre: e.nombre || c.nombre_empresa || c.usuario, logoId: e.logoId || '', logoClasico: a.logo || '', fondoId: e.fondoId || '', datos: e.mostrarDatos === false ? [] : datos, redes };
 }
 ruta('GET', '/api/marca', async (req, res) => {
   const m = await marcaDe(req);
   if (!m) return json(res, 200, { existe: false });
-  json(res, 200, { existe: true, nombre: m.nombre, logo: m.logoId || m.logoClasico ? '/api/marca/logo' : '', fondo: m.fondoId ? '/api/marca/fondo' : '', datos: m.datos });
+  json(res, 200, { existe: true, nombre: m.nombre, logo: m.logoId || m.logoClasico ? '/api/marca/logo' : '', fondo: m.fondoId ? '/api/marca/fondo' : '', datos: m.datos, redes: m.redes || {} });
 });
 ruta('GET', '/api/marca/:que', async (req, res, [que]) => {
   const m = await marcaDe(req);
@@ -1115,9 +1117,9 @@ ruta('POST', '/api/interno/desk-programador', async (req, res) => {
 // Oficina: los usuarios del Desk de una empresa (para «Usuarios y accesos»).
 ruta('GET', '/api/interno/desk-usuarios', async (req, res, _p, url) => {
   const c = await cuentaInterna(req, res, url.searchParams.get('usuario')); if (!c) return;
-  const r = await pool.query(`SELECT id, usuario, nombre, cargo, rol, activo, es_dueno, oculto, origen, visto, entrenar, (clave_hash IS NOT NULL AND clave_hash <> '') AS tiene_clave
+  const r = await pool.query(`SELECT id, usuario, nombre, cargo, rol, activo, es_dueno, oculto, origen, visto, entrenar, ajustes, (clave_hash IS NOT NULL AND clave_hash <> '') AS tiene_clave
     FROM desk_usuarios WHERE cuenta_id = $1 ORDER BY es_dueno DESC, oculto, lower(nombre)`, [c.id]);
-  json(res, 200, { usuarios: r.rows.map(x => ({ ...x, puede_entrenar: desk.puedeEntrenar(x) })), roles: Object.keys(desk.ROLES), dominio: c.desk_dominio, correo: !!(c.desk_correo_url && c.desk_correo_clave) });
+  json(res, 200, { usuarios: r.rows.map(x => ({ ...x, puede_entrenar: desk.puedeEntrenar(x), puede_ajustes: desk.puedeAjustes(x) })), roles: Object.keys(desk.ROLES), dominio: c.desk_dominio, correo: !!(c.desk_correo_url && c.desk_correo_clave) });
 });
 ruta('POST', '/api/interno/desk-usuarios', async (req, res) => {
   const f = await leerCuerpo(req);
@@ -1149,6 +1151,12 @@ ruta('POST', '/api/interno/desk-usuarios', async (req, res) => {
   if (f.accion === 'entrenar') {
     if (u.es_dueno || u.oculto) return json(res, 400, { error: 'El principal y el usuario de Kaizen siempre lo tienen.' });
     await pool.query('UPDATE desk_usuarios SET entrenar = $2 WHERE id = $1', [u.id, f.entrenar === true]);
+    return json(res, 200, { ok: true });
+  }
+  // Permiso especial «⚙️ Ajustes» (lo enciende Kaizen en Oficina).
+  if (f.accion === 'ajustes') {
+    if (u.es_dueno || u.oculto) return json(res, 400, { error: 'El principal y el usuario de Kaizen siempre lo tienen.' });
+    await pool.query('UPDATE desk_usuarios SET ajustes = $2 WHERE id = $1', [u.id, f.ajustes === true]);
     return json(res, 200, { ok: true });
   }
   // Eliminar (4 dic): cualquiera menos el principal, que es la cuenta misma de la empresa (a ese se le cambia nombre o clave).

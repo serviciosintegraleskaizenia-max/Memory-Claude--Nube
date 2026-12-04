@@ -356,6 +356,8 @@ CREATE TABLE IF NOT EXISTS desk_entradas (
 ALTER TABLE desk_usuarios ADD COLUMN IF NOT EXISTS origen TEXT NOT NULL DEFAULT '';
 -- Permiso especial «🧠 Entrenamiento de la IA» (4 dic): lo enciende Kaizen en Oficina por usuario. NULL = según su rol (el gerente sí).
 ALTER TABLE desk_usuarios ADD COLUMN IF NOT EXISTS entrenar BOOLEAN;
+-- Permiso especial «⚙️ Ajustes» (4 dic): logo, datos fiscales, pantalla de entrada, redes, país y hora. NULL = según su rol (el gerente sí).
+ALTER TABLE desk_usuarios ADD COLUMN IF NOT EXISTS ajustes BOOLEAN;
 
 -- Botón «Zentralia Desk» en el panel de correo de la empresa (3 dic): el panel firma el enlace con esta clave (cifrada aquí;
 -- Oficina se la pasa al panel de correo). Cada firma sirve una sola vez.
@@ -387,4 +389,12 @@ CREATE TABLE IF NOT EXISTS desk_vouchers (
   motivo TEXT NOT NULL DEFAULT '',
   importado BOOLEAN NOT NULL DEFAULT FALSE,
   creado TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Tipo de cambio del día (4 dic): tasas desde el dólar, leídas de internet una vez al día (ExchangeRate-API, open.er-api.com, sin clave).
+CREATE TABLE IF NOT EXISTS desk_tasas (
+  base TEXT PRIMARY KEY,
+  tasas JSONB NOT NULL DEFAULT '{}'::jsonb,
+  fuente_fecha TIMESTAMPTZ,
+  leido TIMESTAMPTZ NOT NULL DEFAULT now()
 );

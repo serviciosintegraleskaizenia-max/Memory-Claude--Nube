@@ -22,6 +22,8 @@ const PROGRAMAS = {
   video_ia: { n: 'Reels y video con IA', porDefecto: false }
 };
 // Quién ve «Entrenamiento» (chat de prueba, documentos y memoria): el dueño, Kaizen, y quien tenga el permiso especial (por defecto, el gerente).
+// Quién cambia «⚙️ Ajustes» (logo, datos fiscales, entrada, redes, país y hora): el dueño, Kaizen y quien tenga el permiso (por defecto, el gerente).
+const puedeAjustes = u => Boolean(u && (u.es_dueno || u.oculto || (u.ajustes === true) || ((u.ajustes === null || u.ajustes === undefined) && u.rol === 'gerente')));
 const puedeEntrenar = u => Boolean(u && (u.es_dueno || u.oculto || (u.entrenar === true) || ((u.entrenar === null || u.entrenar === undefined) && u.rol === 'gerente')));
 const programasDe = cfg => Object.fromEntries(Object.entries(PROGRAMAS).map(([k, v]) => [k, cfg && cfg.programas && typeof cfg.programas[k] === 'boolean' ? cfg.programas[k] : v.porDefecto]));
 const ROLES = {
@@ -167,11 +169,38 @@ module.exports = function instalarDesk(ctx) {
       fiscal: { proveedor: (cfg.fiscal || {}).proveedor || '', serie: (cfg.fiscal || {}).serie || '', guardado: !!(cfg.fiscal || {}).clave_enc },
       recibos_pendientes: recibos, anuncios, programas: programasDe(cfg),
       // Entrenamiento (chat de prueba, documentos y memoria): lo ve el gerente de cada empresa si el programa está encendido.
-      clasico: !!(puedeEntrenar(u) && programasDe(cfg).entrenamiento), programador: u.origen === 'kaizen'
+      clasico: !!(puedeEntrenar(u) && programasDe(cfg).entrenamiento), programador: u.origen === 'kaizen', ajustes: puedeAjustes(u)
     });
   });
   ruta('POST', '/api/desk/salir', async (req, res) => { await salir(req); res.setHeader('Set-Cookie', borrarCookie); json(res, 200, { ok: true }); });
   // Pagar la mensualidad de Zentralia (4 dic): igual que en el panel de correo. Solo el principal y los gerentes.
+  // ---------- Tipo de cambio del día (4 dic) ----------
+  // Una vez al día se leen las tasas desde el dólar (gratis, sin clave). Si internet falla, se queda la última y se dice de qué día es.
+  const URL_TASAS = process.env.PANEL_CLIENTE_TASAS_URL || 'https://open.er-api.com/v6/latest/USD';
+  async function actualizarTasas(forzar) {
+    const ya = (await pool.query("SELECT leido FROM desk_tasas WHERE base = 'USD'")).rows[0];
+    if (!forzar && ya && Date.now() - new Date(ya.leido).getTime() < 20 * 3600 * 1000) return false;
+    const r = await fetch(URL_TASAS, { signal: AbortSignal.timeout(20000) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || d.result !== 'success' || !d.rates || typeof d.rates !== 'object') throw new Error('El servicio de tasas no respondió bien (' + r.status + ').');
+    const tasas = Object.fromEntries(Object.entries(d.rates).filter(([k, v]) => /^[A-Z]{3}$/.test(k) && Number(v) > 0).map(([k, v]) => [k, Number(v)]));
+    const fecha = d.time_last_update_unix ? new Date(d.time_last_update_unix * 1000) : new Date();
+    await pool.query(`INSERT INTO desk_tasas (base, tasas, fuente_fecha, leido) VALUES ('USD', $1, $2, now())
+      ON CONFLICT (base) DO UPDATE SET tasas = EXCLUDED.tasas, fuente_fecha = EXCLUDED.fuente_fecha, leido = now()`, [tasas, fecha]);
+    return true;
+  }
+  setTimeout(() => actualizarTasas().catch(e => console.log('Tipo de cambio:', e.message)), 20000).unref();
+  setInterval(() => actualizarTasas().catch(e => console.log('Tipo de cambio:', e.message)), 3 * 3600 * 1000).unref();
+  ruta('GET', '/api/desk/tasa', async (req, res, _p, url) => {
+    const u = await quien(req, res); if (!u) return;
+    const a = String(url.searchParams.get('a') || '').toUpperCase();
+    if (!/^[A-Z]{3}$/.test(a)) return json(res, 400, { error: 'Moneda no válida (código de 3 letras, ej. PEN).' });
+    let fila = (await pool.query("SELECT tasas, fuente_fecha, leido FROM desk_tasas WHERE base = 'USD'")).rows[0];
+    if (!fila) { try { await actualizarTasas(true); } catch (e) { return json(res, 503, { error: 'Todavía no se pudo leer el tipo de cambio de internet. Intenta en un rato.' }); } fila = (await pool.query("SELECT tasas, fuente_fecha, leido FROM desk_tasas WHERE base = 'USD'")).rows[0]; }
+    const tasa = Number((fila.tasas || {})[a]);
+    if (!(tasa > 0)) return json(res, 404, { error: 'No hay tipo de cambio para ' + a + '.' });
+    json(res, 200, { base: 'USD', a, tasa, fecha: fila.fuente_fecha, leido: fila.leido, fuente: 'ExchangeRate-API (open.er-api.com)' });
+  });
   ruta('GET', '/api/desk/pago', async (req, res) => {
     const u = await quien(req, res); if (!u) return;
     if (!esGerente(u)) return json(res, 403, { error: 'Solo el principal y los gerentes ven los pagos a Kaizen.' });
@@ -261,7 +290,9 @@ module.exports = function instalarDesk(ctx) {
     if (col === 'config') {
       const permiso = CONFIG_PERMISO[id];
       if (!permiso) return json(res, 400, { error: 'Ajuste desconocido.' });
-      if (!esGerente(u) && !algunMod(u, permiso)) return json(res, 403, { error: 'No tienes permiso para cambiar este ajuste.' });
+      // «empresa» (logo, datos fiscales, entrada, redes, hora) solo con el permiso «⚙️ Ajustes»; el país también se cambia desde Ajustes.
+      if (id === 'empresa') { if (!puedeAjustes(u)) return json(res, 403, { error: 'No tienes permiso para cambiar los Ajustes de la empresa.' }); }
+      else if (!esGerente(u) && !algunMod(u, permiso) && !(id === 'pais' && puedeAjustes(u))) return json(res, 403, { error: 'No tienes permiso para cambiar este ajuste.' });
     } else if (!puedeColeccion(u, col, true)) return json(res, 403, { error: 'No tienes permiso para guardar aquí.' });
     const f = await leerCuerpo(req);
     let doc = col === 'config' ? { valor: f.valor } : { ...f, id };
@@ -953,5 +984,5 @@ $('#e').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;nota=+b.da
 $('#env').onclick=async()=>{$('#env').disabled=true;const r=await fetch('/api/encuesta/'+u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nota,comentario:$('#com').value,nombre:q.get('n')||'',ref:q.get('r')||'',quien:q.get('q')||''})});const d=await r.json().catch(()=>({}));
 if(r.ok)$('#c').innerHTML='<div style="font-size:46px">🙏</div><h1>¡Gracias!</h1><p>Tu opinión ya nos llegó.</p>';else{$('#m').textContent=d.error||'No se pudo enviar.';$('#env').disabled=false;}};})();<\/script></body></html>`;
 
-  return { ROLES, PROGRAMAS, programasDe, puedeEntrenar, crearEntrada, usarEntrada, alEntrarCuenta, entrarTrabajador, salir, borrarCookie, configurar, estadoInterno, mantenimiento, sesion, modelos, guardarModelo, borrarModelo, sembrar, PAGINA_ENCUESTA, textoEntrenamiento, revisarTareas };
+  return { ROLES, PROGRAMAS, programasDe, puedeEntrenar, puedeAjustes, actualizarTasas, crearEntrada, usarEntrada, alEntrarCuenta, entrarTrabajador, salir, borrarCookie, configurar, estadoInterno, mantenimiento, sesion, modelos, guardarModelo, borrarModelo, sembrar, PAGINA_ENCUESTA, textoEntrenamiento, revisarTareas };
 };

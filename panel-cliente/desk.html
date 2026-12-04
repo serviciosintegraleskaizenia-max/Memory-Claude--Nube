@@ -67,6 +67,24 @@ h1 { font-size: 22px; } h3 { font-size: 15px; }
 .empresa .logo-emp { width: 46px; height: 46px; border-radius: 10px; background: #fff; border: 1px solid var(--line); display: grid; place-items: center; overflow: hidden; flex: none; font-size: 20px; }
 .empresa .logo-emp img { width: 100%; height: 100%; object-fit: contain; }
 .empresa .logo-emp:empty { display: none; }
+/* Recuadro de la empresa arriba (4 dic): logo, nombre, tipo e identificación fiscal con dirección */
+.empresa { border: 1.5px solid rgba(243,156,31,.45); background: rgba(243,156,31,.07); border-radius: 14px; padding: 5px 14px 5px 6px; box-shadow: 0 2px 8px rgba(243,156,31,.10); min-width: 0; }
+.empresa .emp-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.empresa .emp-l1 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.empresa .fiscal { font-weight: 500; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 46vw; }
+.empresa .fiscal:empty { display: none; }
+.reloj-top { font-size: 12.5px; font-weight: 700; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hero .reloj { font-size: 22px; font-weight: 800; margin: 4px 0 0; font-variant-numeric: tabular-nums; }
+.aj-tabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+.aj-tabs button { background: none; border: 0; border-bottom: 2.5px solid transparent; padding: 9px 12px; font: inherit; font-weight: 700; color: var(--muted); cursor: pointer; }
+.aj-tabs button.on { color: #c2410c; border-bottom-color: #f39c1f; }
+.aj-red { display: flex; gap: 10px; align-items: center; margin: 7px 0; }
+.aj-red .bol { width: 30px; height: 30px; border-radius: 50%; color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 12px; flex: none; }
+.aj-red input { flex: 1; }
+.prev-entrada { border-radius: 12px; min-height: 260px; background: linear-gradient(135deg,#0b1a33,#163463 62%,#1d3f78) center/cover; display: grid; place-items: center; padding: 16px; }
+.prev-entrada .tarjeta { background: rgba(255,255,255,.96); color: #0f172a; border-radius: 14px; padding: 14px; width: 250px; text-align: center; }
+.prev-entrada .tarjeta img { max-width: 70px; max-height: 70px; object-fit: contain; }
+.prev-entrada .in { border: 1px solid #d1d5db; border-radius: 8px; height: 28px; margin: 6px 0; font-size: 11px; color: #94a3b8; text-align: left; padding: 6px 8px; }
 .top .der { margin-left: auto; }
 .buscar input { width: 100%; padding: 8px 12px 8px 34px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel-2); }
 .buscar::before { content: '⌕'; position: absolute; left: 11px; top: 5px; font-size: 18px; color: var(--muted); }
@@ -551,13 +569,13 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
   <aside class="side" aria-label="Partes del panel" id="side"></aside>
   <div class="main">
     <header class="top">
-      <div class="empresa"><div class="logo-emp" id="logoEmpresaTop" title="Logo de la empresa (se cambia en Fiscal y facturación → Datos de la empresa)"></div><span id="empresaNombre">Zentralia Desk</span><span class="tipo" id="tipoNegocio" title="El modelo de negocio lo elige Kaizen en Oficina"></span></div>
+      <div class="empresa"><div class="logo-emp" id="logoEmpresaTop" title="Logo de la empresa (se cambia en ⚙️ Ajustes)"></div><div class="emp-txt"><div class="emp-l1"><span id="empresaNombre">Zentralia Desk</span><span class="tipo" id="tipoNegocio" title="El modelo de negocio lo elige Kaizen en Oficina"></span></div><small class="fiscal" id="empresaFiscal"></small></div></div>
       <div class="der">
         <div class="buscar" id="cajaBuscar" hidden><input id="buscarGlobal" type="search" placeholder="Buscar cliente, venta, código o producto… (Enter)" aria-label="Buscar"></div>
         <button class="icobtn" id="btnBuscar" title="Buscar">🔍</button>
         <button class="icobtn" id="btnChatInt" title="Chat del equipo">💬<i id="ctChat" hidden>0</i></button>
         <button class="icobtn" id="btnAvisos" title="Notificaciones">🔔<i id="ctAvisos" hidden>0</i></button>
-        <button class="yo" id="btnYo" aria-haspopup="true"><div class="av" id="miAv">·</div><div class="nm"><b id="miNombre"></b><br><small class="sub" id="miCargo"></small></div></button>
+        <span class="reloj-top" id="relojTop" title="Hora de la empresa (se cambia en ⚙️ Ajustes → País y hora)"></span><button class="yo" id="btnYo" aria-haspopup="true"><div class="av" id="miAv">·</div><div class="nm"><b id="miNombre"></b><br><small class="sub" id="miCargo"></small></div></button>
       </div>
       <div class="drop" id="dropAvisos" hidden></div>
       <div class="drop" id="dropYo" hidden></div>
@@ -649,7 +667,8 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
 
   const OPCIONALES = ['negocio', 'catalogo', 'ventas', 'inventario', 'compras', 'gastos', 'impuestos'];
   const esGerente = () => YO && (YO.rol === 'gerente' || YO.es_dueno);
-  const puede = m => esGerente() || (YO && YO.mods.includes(m));
+  // «⚙️ Ajustes»: con el permiso especial (lo da Kaizen en Oficina; por defecto el gerente) o, para entrar solo a «Equipo y permisos», con ese permiso.
+  const puede = m => m === 'ajustes' ? Boolean(INFO && INFO.ajustes) || puede('equipo') : (esGerente() || Boolean(YO && YO.mods.includes(m)));
   // Programas que Kaizen enciende por empresa (Oficina): Redes sociales, IA del panel, Entrenamiento, Catálogo con IA…
   const prog = k => Boolean(INFO && INFO.programas && INFO.programas[k]);
   const activo = m => m === 'redes' ? prog('redes') : m === 'ia' ? (prog('ia_panel') || Boolean(INFO && INFO.clasico)) : (!OPCIONALES.includes(m) || m === 'negocio' || (INFO && INFO.empresa.modelo.mods.includes(m)));
@@ -672,7 +691,7 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
     ['compras', '🚚', 'Compras y proveedores', 'Negocio'], ['gastos', '💵', 'Gastos, nómina y capital', 'Negocio'], ['impuestos', '🏛️', 'Fiscal y facturación', 'Negocio'],
     ['gerente', '📊', 'Panel del gerente', 'Dirigir'], ['reportes', '📈', 'Reportes', 'Dirigir'],
     ['redes', '📣', 'Redes sociales', 'Marketing'],
-    ['equipo', '🔐', 'Equipo y permisos', 'Ajustes'], ['ia', '🧠', 'IA del negocio', 'Ajustes']
+    ['equipo', '🔐', 'Equipo y permisos', 'Ajustes'], ['ia', '🧠', 'IA del negocio', 'Ajustes'], ['ajustes', '⚙️', 'Ajustes', 'Ajustes']
   ];
   const NOMBRE = Object.fromEntries(MODULOS.map(m => [m[0], m[2]]));
   const CORTO = { redes: 'Redes', inicio: 'Inicio', bandeja: 'Bandeja', clientes: 'Clientes', agenda: 'Calendario', negocio: 'Negocio', catalogo: 'Catálogo', ventas: 'Ventas', inventario: 'Inventario', compras: 'Compras', gastos: 'Gastos', impuestos: 'Fiscal', gerente: 'Gerente', reportes: 'Reportes', equipo: 'Equipo', ia: 'IA' };
@@ -697,6 +716,8 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
     equipo: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
     ia: '<rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4"/>'
   };
+  ICONOS.ajustes = '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>';
+  CORTO.ajustes = 'Ajustes';
   const icono = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONOS[k] || ICONOS.negocio}</svg>`;
   const cvar = k => `--c1:${COLOR[k] || '#1e40af'};--c2:${COLOR[k] || '#1e40af'};--v1:${(VIVO[k] || VIVO.gerente)[0]};--v2:${(VIVO[k] || VIVO.gerente)[1]}`;
   const DECO = `<svg class="deco" viewBox="0 0 460 170" aria-hidden="true" fill="none"><g stroke="#c9a45c" stroke-width="1.2" opacity=".5">${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => `<line x1="${40 + i * 48}" y1="${150 - [30, 52, 44, 70, 62, 88, 80, 104, 120][i]}" x2="${40 + i * 48}" y2="150"/>`).join('')}</g><path d="M40 120 L88 98 L136 106 L184 80 L232 88 L280 62 L328 70 L376 46 L424 30" stroke="#e9d3a3" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="424" cy="30" r="5" fill="#e9d3a3"/><circle cx="424" cy="30" r="11" stroke="#e9d3a3" stroke-opacity=".4"/><line x1="20" y1="150" x2="450" y2="150" stroke="#c9a45c" stroke-opacity=".5"/></svg>`;
@@ -836,9 +857,9 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
 
   /* ---------- Menú lateral ---------- */
   function pintarMenu() {
-    let g = '', html = `<div class="marca"><div class="logo" aria-hidden="true">Z</div><div><b>Zentralia Desk</b><small>${esc(INFO.empresa.nombre)}</small></div></div>`;
+    let g = '', html = `<div class="marca"><div class="logo" aria-hidden="true">Z</div><div><b>Zentralia Desk</b><small>${esc(empresa().nombre || INFO.empresa.nombre)}</small></div></div>`;
     for (const [k, ico, n, grupo] of MODULOS) {
-      if (!puede(k) || !activo(k)) continue;
+      if (k === 'equipo' || !puede(k) || !activo(k)) continue;   // Equipo y permisos está dentro de ⚙️ Ajustes
       if (grupo !== g) { html += `<div class="grupo">${grupo}</div>`; g = grupo; }
       const ct = k === 'bandeja' ? S.bandeja.convs.filter(c => c.sin_leer).length : 0;
       html += `<button class="nav ${S.vista === k ? 'on' : ''}" data-ir="${k}"><span class="ico">${icono(k)}</span><span class="nl">${esc(n)}</span><span class="nc">${CORTO[k]}</span>${ct ? `<span class="ct">${ct}</span>` : ''}</button>`;
@@ -849,6 +870,7 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
   $('#side').addEventListener('click', e => { const b = e.target.closest('[data-ir]'); if (b) ir(b.dataset.ir); });
   const VISTAS = MODULOS.map(m => m[0]);
   function ir(v) {
+    if (v === 'equipo') { S.tabAj = 'equipo'; v = 'ajustes'; }
     if (!VISTAS.includes(v) || !puede(v) || !activo(v)) v = 'inicio';
     S.vista = v; pintarMenu(); pintar();
     if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
@@ -904,7 +926,38 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
   const empresa = () => ({ nombre: INFO.empresa.nombre, ruc: '', direccion: '', telefono: '', correo: '', pie: 'Gracias por su compra', ...cfg('empresa', {}) });
   const logoEmpresa = () => { const e = empresa(); return e.logoId ? urlArchivo(e.logoId) : (INFO.empresa.logo || ''); };
   // El logo de la empresa va en la barra de arriba, en su cuadrito blanco (el menú lateral queda con el de Zentralia).
-  function pintarLogoTop() { const l = logoEmpresa(), c = $('#logoEmpresaTop'); if (c) c.innerHTML = l ? `<img src="${esc(l)}" alt="Logo de ${esc(empresa().nombre || '')}">` : ''; }
+  // Nombre de la identificación fiscal de cada país (4 dic): en Perú RUC, en otros países el suyo. Se puede escribir otro en Ajustes.
+  const DOC_FISCAL = { PE: 'RUC', DO: 'RNC', MX: 'RFC', CO: 'NIT', ES: 'NIF', US: 'EIN', AR: 'CUIT', CL: 'RUT', EC: 'RUC', VE: 'RIF', PA: 'RUC', CR: 'Cédula jurídica', GT: 'NIT', SV: 'NIT', HN: 'RTN', NI: 'RUC', BO: 'NIT', PY: 'RUC', UY: 'RUT', PR: 'EIN', BR: 'CNPJ', CA: 'BN', IT: 'Partita IVA', FR: 'SIRET', PT: 'NIF', OT: 'N.º fiscal' };
+  // Zonas horarias de cada país (la primera es la de la capital).
+  const ZONAS = { PE: ['America/Lima'], DO: ['America/Santo_Domingo'], MX: ['America/Mexico_City', 'America/Cancun', 'America/Monterrey', 'America/Chihuahua', 'America/Hermosillo', 'America/Mazatlan', 'America/Tijuana'],
+    CO: ['America/Bogota'], ES: ['Europe/Madrid', 'Atlantic/Canary'], US: ['America/New_York', 'America/Chicago', 'America/Denver', 'America/Phoenix', 'America/Los_Angeles', 'America/Anchorage', 'Pacific/Honolulu'],
+    AR: ['America/Argentina/Buenos_Aires'], CL: ['America/Santiago', 'America/Punta_Arenas', 'Pacific/Easter'], EC: ['America/Guayaquil', 'Pacific/Galapagos'], VE: ['America/Caracas'], PA: ['America/Panama'],
+    CR: ['America/Costa_Rica'], GT: ['America/Guatemala'], SV: ['America/El_Salvador'], HN: ['America/Tegucigalpa'], NI: ['America/Managua'], BO: ['America/La_Paz'], PY: ['America/Asuncion'], UY: ['America/Montevideo'],
+    PR: ['America/Puerto_Rico'], BR: ['America/Sao_Paulo', 'America/Manaus', 'America/Fortaleza', 'America/Recife', 'America/Belem', 'America/Cuiaba', 'America/Rio_Branco', 'America/Noronha'],
+    CA: ['America/Toronto', 'America/Vancouver', 'America/Edmonton', 'America/Winnipeg', 'America/Halifax', 'America/St_Johns', 'America/Regina'], IT: ['Europe/Rome'], FR: ['Europe/Paris'], PT: ['Europe/Lisbon', 'Atlantic/Azores'] };
+  // Moneda → código de 3 letras para el tipo de cambio (si la escribe a mano, se puede poner el código).
+  const ISO_MONEDA = { 'US$': 'USD', 'S/': 'PEN', 'RD$': 'DOP', MXN: 'MXN', COP: 'COP', '€': 'EUR', ARS: 'ARS', CLP: 'CLP', 'Bs.': 'VES', '₡': 'CRC', Q: 'GTQ', L: 'HNL', 'C$': 'NIO', Bs: 'BOB', '₲': 'PYG', '$U': 'UYU', 'R$': 'BRL', 'CA$': 'CAD' };
+  const isoDe = (m, iso) => (iso && /^[A-Z]{3}$/.test(iso) ? iso : ISO_MONEDA[m] || (/^[A-Z]{3}$/.test(m || '') ? m : ''));
+  let TASA = null;
+  async function cargarTasa() {
+    const em = empresa(), iso = isoDe(em.moneda, em.monedaIso);
+    if (!em.verTasa || !iso || iso === 'USD') { TASA = null; return; }
+    try { TASA = { ...(await api('GET', '/api/desk/tasa?a=' + iso)), simbolo: em.moneda }; } catch (e) { TASA = { error: e.message }; }
+    if (S.vista === 'inicio' || S.vista === 'ajustes') pintar();
+  }
+  const textoTasa = () => TASA && TASA.tasa ? `💱 1 US$ = ${TASA.simbolo} ${TASA.tasa.toLocaleString('es', { minimumFractionDigits: 2, maximumFractionDigits: 4 })}` : '';
+  const docFiscal = () => empresa().docNombre || DOC_FISCAL[pais().codigo] || 'N.º fiscal';
+  const zonaEmp = () => { const z = empresa().zona; if (!z) return undefined; try { new Intl.DateTimeFormat('es', { timeZone: z }); return z; } catch (e) { return undefined; } };
+  const h12 = () => empresa().hora12 === true;
+  const horaDe = d => new Date(d).toLocaleTimeString('es', { hour: h12() ? 'numeric' : '2-digit', minute: '2-digit', hour12: h12(), timeZone: zonaEmp() });
+  function pintarReloj() { if (!INFO) return; const t = '🕐 ' + horaDe(Date.now()); const a = $('#relojTop'); if (a) a.textContent = t; $$('[data-reloj]').forEach(x => { x.textContent = t; }); }
+  setInterval(pintarReloj, 15000);
+  function pintarLogoTop() {
+    const l = logoEmpresa(), c = $('#logoEmpresaTop'); if (c) c.innerHTML = l ? `<img src="${esc(l)}" alt="Logo de ${esc(empresa().nombre || '')}">` : '';
+    const em = empresa(), f = $('#empresaFiscal'), nb = $('#empresaNombre'); if (nb && INFO) nb.textContent = em.nombre || INFO.empresa.nombre;
+    if (f) f.textContent = em.mostrarArriba === false ? '' : [em.ruc ? docFiscal() + ' ' + em.ruc : '', em.direccion].filter(Boolean).join(' · ');
+    pintarReloj();
+  }
   function imprimir(titulo, cuerpo, papel = 'A4') {
     const ancho = papel === '58' ? '58mm' : papel === '80' ? '80mm' : '210mm';
     const w = window.open('', '_blank', 'width=820,height=900');
@@ -972,9 +1025,96 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
 
   /* ---------- Vistas ---------- */
   const V = {};
+  /* ---------- ⚙️ Ajustes (4 dic): empresa y logo, pantalla de entrada, redes, país y hora, equipo ---------- */
+  const REDES_AJ = [['whatsapp', 'WhatsApp', '#25d366', 'W', 'Número con código de país o enlace wa.me'], ['instagram', 'Instagram', '#e1306c', 'IG', 'instagram.com/tuempresa'], ['facebook', 'Facebook', '#1877f2', 'f', 'facebook.com/tuempresa'],
+    ['tiktok', 'TikTok', '#111', 'TT', 'tiktok.com/@tuempresa'], ['youtube', 'YouTube', '#ff0000', '▶', 'youtube.com/@tuempresa'], ['linkedin', 'LinkedIn', '#0a66c2', 'in', 'linkedin.com/company/tuempresa'], ['web', 'Página web', '#475569', '🌐', 'www.tuempresa.com']];
+  const enlaceRed = (k, v) => { v = String(v || '').trim(); if (!v) return ''; if (k === 'whatsapp' && /^\+?[\d\s()-]{7,}$/.test(v)) return 'https://wa.me/' + v.replace(/\D/g, ''); if (!/^https?:\/\//i.test(v)) v = 'https://' + v.replace(/^\/+/, ''); return v.replace(/^http:\/\//i, 'https://'); };
+  async function guardarEmpresa(cambios, ok) { await hacer(() => guardarCfg('empresa', { ...cfg('empresa', {}), ...cambios }), ok || 'Guardado'); MONEDA = cfg('empresa', {}).moneda || 'US$'; pintarLogoTop(); pintar(); }
+  function previaEntrada() {
+    const em = empresa(), l = logoEmpresa(), redes = em.redes || {};
+    return `<div class="prev-entrada" ${em.fondoId ? `style="background-image:linear-gradient(rgba(11,26,51,.35),rgba(11,26,51,.35)),url('${urlArchivo(em.fondoId)}')"` : ''}><div class="tarjeta">${l ? `<img src="${esc(l)}" alt="">` : '<div style="font-size:28px">🏢</div>'}<div style="font-weight:800;margin:4px 0">${esc(em.nombre || INFO.empresa.nombre)}</div>
+      <div class="in">Usuario</div><div class="in">Contraseña</div><div style="background:#f39c1f;color:#fff;border-radius:8px;padding:6px;font-weight:700;font-size:12px">Entrar</div>
+      ${Object.keys(redes).length ? `<div style="display:flex;gap:6px;justify-content:center;margin-top:8px">${REDES_AJ.filter(r => redes[r[0]]).map(r => `<span class="bol" style="width:24px;height:24px;border-radius:50%;background:${r[2]};color:#fff;display:grid;place-items:center;font-size:10px;font-weight:800">${r[3]}</span>`).join('')}</div>` : ''}
+      ${em.mostrarDatos === false ? '' : `<div style="font-size:10.5px;color:#475569;margin-top:6px">${esc([em.ruc ? docFiscal() + ' ' + em.ruc : '', em.direccion].filter(Boolean).join(' · '))}</div>`}</div></div>`;
+  }
+  V.ajustes = () => {
+    const verAj = Boolean(INFO && INFO.ajustes), verEq = puede('equipo');
+    const tabs = [...(verAj ? [['empresa', '🏢 Empresa y logo'], ['entrada', '🖼️ Pantalla de entrada'], ['redes', '🔗 Redes y enlaces'], ['pais', '🌎 País y hora']] : []), ...(verEq ? [['equipo', '👥 Equipo y permisos']] : [])];
+    if (!tabs.length) return '<div class="vacio">No tienes permiso para los Ajustes. Pídeselo a tu gerente o a Kaizen.</div>';
+    if (!tabs.some(t => t[0] === S.tabAj)) S.tabAj = tabs[0][0];
+    const tab = S.tabAj, em = empresa(), p = pais();
+    const cab = `<div class="cab"><div><h1>⚙️ Ajustes</h1><p>La imagen de tu empresa, la pantalla de entrada, tus redes, el país y la hora${verEq ? ', y tu equipo' : ''}.</p></div></div>
+      <div class="aj-tabs">${tabs.map(([k, n]) => `<button data-ajtab="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+    if (tab === 'equipo') return cab + V.equipo();
+    if (tab === 'empresa') return cab + `<div class="rej r2" style="gap:14px;align-items:start"><div class="caja"><h3>🏢 Datos de la empresa</h3>
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><div class="miniatura" style="width:76px;height:76px">${logoEmpresa() ? `<img src="${esc(logoEmpresa())}" alt="">` : '🏢'}</div><button class="btn mini" id="ajLogo">Subir logo</button>${em.logoId ? '<button class="btn sec mini" id="ajQuitarLogo">Quitar</button>' : ''}<small class="sub" style="flex-basis:100%">PNG o JPG. Sale arriba, en la entrada, en los recibos y al compartir el enlace.</small></div>
+      <div class="rej r2" style="gap:10px"><label class="campo">Nombre o razón social<input id="ajN" value="${esc(em.nombre || '')}"></label>
+        <label class="campo">Identificación fiscal (en ${esc(p.n)}: ${esc(DOC_FISCAL[p.codigo] || 'N.º fiscal')})<input id="ajDoc" value="${esc(em.docNombre || '')}" placeholder="${esc(DOC_FISCAL[p.codigo] || 'N.º fiscal')}"></label>
+        <label class="campo">Número<input id="ajRuc" value="${esc(em.ruc || '')}"></label><label class="campo">Teléfono<input id="ajTel" value="${esc(em.telefono || '')}"></label>
+        <label class="campo" style="grid-column:1/-1">Dirección<input id="ajDir" value="${esc(em.direccion || '')}"></label>
+        <label class="campo">Correo<input id="ajMail" value="${esc(em.correo || '')}"></label><label class="campo">Pie de página de los recibos<input id="ajPie" value="${esc(em.pie || '')}"></label></div>
+      <label class="chk" style="margin-top:8px"><input type="checkbox" id="ajArriba" ${em.mostrarArriba === false ? '' : 'checked'}> Mostrar la identificación fiscal y la dirección arriba, junto al nombre</label>
+      <div class="acciones" style="margin-top:10px"><button class="btn" id="ajGuardarEmp">Guardar</button></div></div>
+      <div class="caja"><h3>👀 Así se ve arriba</h3><div class="empresa" style="display:inline-flex"><div class="logo-emp">${logoEmpresa() ? `<img src="${esc(logoEmpresa())}" alt="">` : ''}</div><div class="emp-txt"><div class="emp-l1"><span>${esc(em.nombre || INFO.empresa.nombre)}</span><span class="tipo">${esc(INFO.empresa.modelo.n)}</span></div><small class="fiscal">${esc(em.mostrarArriba === false ? '' : [em.ruc ? docFiscal() + ' ' + em.ruc : '', em.direccion].filter(Boolean).join(' · '))}</small></div></div></div></div>`;
+    if (tab === 'entrada') return cab + `<div class="rej r2" style="gap:14px;align-items:start"><div class="caja"><h3>🖼️ Pantalla de entrada</h3><p class="sub" style="margin-top:0">Lo que ven tus trabajadores y clientes al entrar por la dirección de tu empresa.</p>
+      <div class="acciones"><button class="btn mini" id="ajFondo">${em.fondoId ? 'Cambiar foto de fondo' : 'Poner foto de fondo'}</button>${em.fondoId ? '<button class="btn sec mini" id="ajQuitarFondo">Quitar foto</button>' : ''}</div>
+      <label class="chk" style="margin-top:10px"><input type="checkbox" id="ajMostrarDatos" ${em.mostrarDatos === false ? '' : 'checked'}> Mostrar la identificación fiscal, la dirección y el teléfono en la entrada</label>
+      <p class="sub">Los íconos de tus redes salen solos: se cargan en «🔗 Redes y enlaces».</p><div class="acciones"><button class="btn" id="ajGuardarEntrada">Guardar</button></div></div>
+      <div class="caja"><h3>👀 Vista previa</h3>${previaEntrada()}</div></div>`;
+    if (tab === 'redes') { const r = em.redes || {}; return cab + `<div class="caja aj-redes" style="max-width:760px"><h3>🔗 Redes y enlaces</h3><p class="sub" style="margin-top:0">Salen como íconos en la pantalla de entrada. Deja vacío lo que no tengas.</p>
+      ${REDES_AJ.map(([k, n, c, i, ph]) => `<div class="aj-red"><span class="bol" style="background:${c}">${i}</span><label class="campo" style="flex:1;margin:0">${n}<input data-ajred="${k}" value="${esc(r[k] || '')}" placeholder="${esc(ph)}"></label></div>`).join('')}
+      <div class="acciones" style="margin-top:10px"><button class="btn" id="ajGuardarRedes">Guardar</button></div></div>`; }
+    // País y hora
+    const cod = p.codigo, zonas = ZONAS[cod] || [], zona = em.zona || zonas[0] || '';
+    const monedas = [...new Set([...Object.values(PAISES).map(x => x.mon), 'US$', '€'])];
+    return cab + `<div class="rej r2" style="gap:14px;align-items:start"><div class="caja"><h3>🌎 País, moneda y hora</h3>
+      <label class="campo">País (define impuestos, identificación fiscal, moneda y zona horaria)<select id="ajPais">${Object.entries(PAISES).map(([k, x]) => `<option value="${k}" ${k === cod ? 'selected' : ''}>${esc(x.n)}</option>`).join('')}<option value="OT" ${cod === 'OT' ? 'selected' : ''}>Otro país</option></select></label>
+      <div class="rej r2" style="gap:10px"><label class="campo">Moneda (elige o escribe la tuya)<input id="ajMoneda" list="ajMonedas" maxlength="8" value="${esc(em.moneda || p.mon || 'US$')}"><datalist id="ajMonedas">${monedas.map(x => `<option value="${esc(x)}">`).join('')}</datalist></label>
+        <label class="campo">Zona horaria<select id="ajZona">${(zonas.length ? zonas : [zona || 'America/Lima']).map(z => `<option value="${esc(z)}" ${z === zona ? 'selected' : ''}>${esc(z.replace(/_/g, ' ').replace(/^[^/]+\//, ''))}</option>`).join('')}</select></label></div>
+      <div class="rej r2" style="gap:10px"><label class="campo">Código de la moneda (3 letras, para el cambio)<input id="ajIso" maxlength="3" value="${esc(isoDe(em.moneda || p.mon, em.monedaIso))}" placeholder="PEN" style="text-transform:uppercase"></label>
+        <label class="chk" style="align-self:end;margin-bottom:8px;display:flex;gap:8px;align-items:center"><input type="checkbox" id="ajVerTasa" ${em.verTasa ? 'checked' : ''}><span>💱 Mostrar el tipo de cambio del dólar del día</span></label></div>
+      <div class="campo">Formato de la hora<div class="acciones"><label class="chk"><input type="radio" name="ajH" id="ajH12" ${h12() ? 'checked' : ''}> AM / PM (3:30 p. m.)</label><label class="chk"><input type="radio" name="ajH" id="ajH24" ${h12() ? '' : 'checked'}> 24 horas (15:30)</label></div></div>
+      <div class="acciones" style="margin-top:10px"><button class="btn" id="ajGuardarPais">Guardar</button></div></div>
+      <div class="caja"><h3>🧾 Lo que aplica en ${esc(p.n)}</h3><p><b>${esc(p.imp)} ${esc(String(p.tasa))} %</b> · ${esc(p.ent)}<br>Identificación fiscal: <b>${esc(docFiscal())}</b><br>Moneda: <b>${esc(em.moneda || p.mon || 'US$')}</b><br>Hora de la empresa: <b>${esc(horaDe(Date.now()))}</b>${zonaEmp() ? ' · ' + esc(zonaEmp()) : ''}</p>
+      <p class="sub">Las tasas son de referencia: se ajustan en «Fiscal y facturación» y las confirma el contador.</p>
+      ${em.verTasa ? `<h3 style="margin-top:12px">💱 Tipo de cambio del día</h3>${TASA && TASA.tasa ? `<p><b>${esc(textoTasa())}</b><br><small class="sub">Actualizado ${esc(new Date(TASA.fecha || TASA.leido).toLocaleDateString('es', { day: 'numeric', month: 'long', timeZone: zonaEmp() }))} · se actualiza solo cada día · ${esc(TASA.fuente)}</small></p>
+        <div class="acciones"><input id="ajConvUsd" type="number" min="0" step="0.01" value="100" style="width:110px"> <span>US$ =</span> <b id="ajConvRes">${esc(TASA.simbolo)} ${(100 * TASA.tasa).toLocaleString('es', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</b></div>`
+        : `<p class="sub">${TASA && TASA.error ? esc(TASA.error) : 'Cargando el tipo de cambio…'}</p>`}` : ''}</div></div>`;
+  };
+  document.addEventListener('input', e => {
+    if (e.target.id === 'ajConvUsd' && TASA && TASA.tasa) { const r = $('#ajConvRes'); if (r) r.textContent = TASA.simbolo + ' ' + (num(e.target.value) * TASA.tasa).toLocaleString('es', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    if (e.target.id === 'ajMoneda') { const i = $('#ajIso'); if (i && ISO_MONEDA[e.target.value]) i.value = ISO_MONEDA[e.target.value]; }
+  });
+  document.addEventListener('change', e => {
+    if (e.target.id !== 'ajPais') return;
+    const c = e.target.value, z = $('#ajZona'), m = $('#ajMoneda');
+    if (z) z.innerHTML = (ZONAS[c] || ['America/Lima']).map(x => `<option value="${esc(x)}">${esc(x.replace(/_/g, ' ').replace(/^[^/]+\//, ''))}</option>`).join('');
+    if (m && PAISES[c]) { m.value = PAISES[c].mon; const i = $('#ajIso'); if (i) i.value = ISO_MONEDA[PAISES[c].mon] || ''; }
+  });
+  document.addEventListener('click', async e => {
+    const t = e.target.closest('[data-ajtab],#ajLogo,#ajQuitarLogo,#ajGuardarEmp,#ajFondo,#ajQuitarFondo,#ajGuardarEntrada,#ajGuardarRedes,#ajGuardarPais'); if (!t) return;
+    if (t.dataset.ajtab) { S.tabAj = t.dataset.ajtab; return pintar(); }
+    if (t.id === 'ajLogo' || t.id === 'ajFondo') { const f = await elegirArchivo('image/*'); if (!f) return; const r = await hacer(() => subir(f, 'empresa'), t.id === 'ajLogo' ? 'Logo subido' : 'Foto de fondo subida'); if (r) await guardarEmpresa(t.id === 'ajLogo' ? { logoId: r.id } : { fondoId: r.id }); return; }
+    if (t.id === 'ajQuitarLogo') return guardarEmpresa({ logoId: '' }, 'Logo quitado');
+    if (t.id === 'ajQuitarFondo') return guardarEmpresa({ fondoId: '' }, 'Foto quitada');
+    if (t.id === 'ajGuardarEmp') return guardarEmpresa({ nombre: val('ajN'), docNombre: val('ajDoc'), ruc: val('ajRuc'), telefono: val('ajTel'), direccion: val('ajDir'), correo: val('ajMail'), pie: val('ajPie'), mostrarArriba: marcado('ajArriba') }, 'Datos guardados');
+    if (t.id === 'ajGuardarEntrada') return guardarEmpresa({ mostrarDatos: marcado('ajMostrarDatos') }, 'Pantalla de entrada guardada');
+    if (t.id === 'ajGuardarRedes') { const redes = {}; $$('[data-ajred]').forEach(i => { const v = enlaceRed(i.dataset.ajred, i.value); if (v) redes[i.dataset.ajred] = v; }); return guardarEmpresa({ redes }, 'Redes guardadas'); }
+    if (t.id === 'ajGuardarPais') {
+      const c = val('ajPais'), antes = cfg('pais', {});
+      const cambia = c !== (antes.codigo || 'PE');
+      await hacer(() => guardarCfg('pais', cambia ? { codigo: c } : { ...antes, codigo: c }));
+      const em = cfg('empresa', {});
+      // Si cambió el país y el nombre del documento era el del país anterior (o estaba vacío), toma el del país nuevo.
+      const doc = cambia && (!em.docNombre || Object.values(DOC_FISCAL).includes(em.docNombre)) ? DOC_FISCAL[c] || '' : em.docNombre;
+      await guardarEmpresa({ moneda: val('ajMoneda') || 'US$', monedaIso: val('ajIso').toUpperCase(), verTasa: marcado('ajVerTasa'), zona: val('ajZona'), hora12: marcado('ajH12'), docNombre: doc }, 'País y hora guardados');
+      return cargarTasa();
+    }
+  });
   const vacio = (t, boton = '') => `<div class="caja vacio"><div style="font-size:30px">🗂️</div><p style="margin:6px 0">${t}</p>${boton}</div>`;
-  function saludo() { const h = new Date().getHours(); return (h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches') + ', ' + YO.n.split(' ')[0]; }
-  const fechaLarga = () => { const d = new Date(); return ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'][d.getDay()] + ' ' + d.getDate() + ' de ' + MESES[d.getMonth()]; };
+  function partesAhora() { const p = {}; for (const x of new Intl.DateTimeFormat('es', { timeZone: zonaEmp(), hour: 'numeric', hourCycle: 'h23', weekday: 'long', day: 'numeric', month: 'long' }).formatToParts(new Date())) p[x.type] = x.value; return p; }
+  function saludo() { const h = Number(partesAhora().hour); return (h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches') + ', ' + YO.n.split(' ')[0]; }
+  const fechaLarga = () => { const p = partesAhora(); return p.weekday.charAt(0).toUpperCase() + p.weekday.slice(1) + ' ' + p.day + ' de ' + p.month; };
   function bloque(k, ico, titulo, grande, sub, prev = '', extra = '') {
     return `<div class="bloque ${extra}" style="${cvar(k)}" data-k="${k}"><div class="patron"></div><div class="arte" aria-hidden="true"><span class="emo">${ico}</span>${icono(k)}</div>
       <div class="tt"><span class="ico"><span class="emo">${ico}</span>${icono(k)}</span>${esc(titulo)}${extra.includes('chico') ? '' : `<button class="pin" data-pin="${k}" title="Dejar fija o soltar">📌</button><span class="mano" title="Arrastrar">⠿</span>`}</div>
@@ -1008,7 +1148,7 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
     let orden = (YO.prefs.orden || lista).filter(k => lista.includes(k)); lista.forEach(k => { if (!orden.includes(k)) orden.push(k); });
     S.orden = orden;
     const portada = cfg('portada', null), avisoHoy = S.avisosIA.find(a => !a.leido);
-    return `<div class="hero ${portada && portada.archivo ? 'con-foto' : ''}" ${portada && portada.archivo ? `style="--foto:url('${urlArchivo(portada.archivo)}')"` : ''}>${DECO}${esGerente() ? '<button class="btn sec mini hero-foto" id="cambiarPortada" title="Poner la foto de tu empresa de fondo">🖼️ Fondo</button>' : ''}<div><h1>${esc(saludo())} 👋</h1><p>${fechaLarga()} · ${esc(YO.cargo || ROLES[YO.rol]?.[0] || '')} · ${esc(INFO.empresa.nombre)}</p></div>
+    return `<div class="hero ${portada && portada.archivo ? 'con-foto' : ''}" ${portada && portada.archivo ? `style="--foto:url('${urlArchivo(portada.archivo)}')"` : ''}>${DECO}${esGerente() ? '<button class="btn sec mini hero-foto" id="cambiarPortada" title="Poner la foto de tu empresa de fondo">🖼️ Fondo</button>' : ''}<div><h1>${esc(saludo())} 👋</h1><p>${fechaLarga()} · ${esc(YO.cargo || ROLES[YO.rol]?.[0] || '')} · ${esc(INFO.empresa.nombre)}</p><p class="reloj" data-reloj>🕐 ${esc(horaDe(Date.now()))}</p>${textoTasa() ? `<p style="margin:2px 0 0;font-weight:700" title="Tipo de cambio del día · ${esc(TASA.fuente || '')}">${esc(textoTasa())}</p>` : ''}</div>
       <div class="chips">${puede('bandeja') ? `<span><b>${S.bandeja.conectado === false ? '—' : sinLeer.length}</b>sin leer</span>` : ''}${puede('agenda') ? `<span><b>${citasDe(HOY()).length}</b>citas hoy</span>` : ''}${puede('inventario') && activo('inventario') ? `<span><b>${vence.length + minimo.length}</b>avisos de inventario</span>` : ''}<span><b>${lista.length}</b>partes para ti</span></div></div>
       ${franjas()}
       ${avisoHoy ? `<div class="caja alerta aviso-ia"><b>${esc(avisoHoy.titulo)}</b><span class="txt">${esc(avisoHoy.texto)}</span><div class="acciones" style="margin-left:auto"><button class="btn sec mini" data-leeraviso="${avisoHoy.id}">Entendido</button></div></div>` : ''}
@@ -1049,7 +1189,7 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
     return S.bandeja.convs.filter(c => (S.canal === 'todas' || c.canal === S.canal) && (S.sub === 'cerradas' || S.sub === 'todas' || (S.sub === 'mias' ? mi && c.asignado === mi : !c.asignado)))
       .sort((a, b) => b.hora - a.hora);
   }
-  const horaCorta = t => { if (!t) return ''; const d = new Date(t * 1000), h = new Date(); return iso(d) === iso(h) ? d.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' }) : iso(d) === sumarDias(iso(h), -1) ? 'ayer' : dm(iso(d)); };
+  const horaCorta = t => { if (!t) return ''; const d = new Date(t * 1000), h = new Date(); return iso(d) === iso(h) ? horaDe(d) : iso(d) === sumarDias(iso(h), -1) ? 'ayer' : dm(iso(d)); };
   const clienteDeConv = c => c && (D.clientes.find(x => x.chatwoot && Number(x.chatwoot) === Number(c.contacto)) || (c.tel && D.clientes.find(x => x.tel && x.tel.replace(/\D/g, '') === c.tel.replace(/\D/g, ''))));
   function pintarBandeja() {
     if (!$('#convs')) return;
@@ -1817,7 +1957,7 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
     if (S.vista === 'redes') pintar();
   }
   const chipEstado = e => { const [n, c, f] = ESTADO_RD[e] || [e, '#334155', '#f1f5f9']; return `<span class="chip" style="color:${c};background:${f};border-color:${f}">${n}</span>`; };
-  const fechaHora = d => d ? new Date(d).toLocaleString('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }) : '';
+  const fechaHora = d => d ? new Date(d).toLocaleString('es', { day: 'numeric', month: 'short', hour: h12() ? 'numeric' : '2-digit', minute: '2-digit', hour12: h12(), timeZone: zonaEmp() }) : '';
   function sugerirHora() {
     const horas = (RD.datos && RD.datos.config.horas) || ['18:30'], ahora = new Date();
     for (let d = 0; d < 8; d++) for (const h of horas) { const [hh, mm] = h.split(':').map(Number); const f = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() + d, hh, mm); if (f > new Date(ahora.getTime() + 30 * 60000)) return f; }
@@ -2187,7 +2327,7 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
       $('#emSubirFondo').onclick = async () => { const f = await elegirArchivo('image/*'); if (!f) return; const r = await hacer(() => subir(f, 'empresa'), 'Foto de fondo subida'); if (r) { fondoId = r.id; $('#emFondo').innerHTML = `<img src="${urlArchivo(r.id)}" alt="" style="object-fit:cover">`; } };
       if ($('#emQuitarFondo')) $('#emQuitarFondo').onclick = () => { fondoId = ''; $('#emFondo').textContent = '🖼️'; };
       let logoId = em.logoId || ''; $('#emSubir').onclick = async () => { const f = await elegirArchivo('image/*'); if (!f) return; const r = await hacer(() => subir(f, 'empresa'), 'Logo subido'); if (r) { logoId = r.id; $('#emLogo').innerHTML = `<img src="${urlArchivo(r.id)}" alt="">`; } };
-      $('#okEmp').onclick = async () => { await hacer(() => guardarCfg('empresa', { nombre: val('emN'), docNombre: val('emDocN'), fondoId, mostrarDatos: marcado('emMostrar'), ruc: val('emRuc'), direccion: val('emDir'), telefono: val('emTel'), correo: val('emMail'), pie: val('emPie'), moneda: val('emMoneda'), logoId }), 'Datos guardados'); MONEDA = val('emMoneda') || 'US$'; cerrarVentana(); pintar(); pintarLogoTop(); }; return; }
+      $('#okEmp').onclick = async () => { await hacer(() => guardarCfg('empresa', { ...cfg('empresa', {}), nombre: val('emN'), docNombre: val('emDocN'), fondoId, mostrarDatos: marcado('emMostrar'), ruc: val('emRuc'), direccion: val('emDir'), telefono: val('emTel'), correo: val('emMail'), pie: val('emPie'), moneda: val('emMoneda'), logoId }), 'Datos guardados'); MONEDA = val('emMoneda') || 'US$'; cerrarVentana(); pintar(); pintarLogoTop(); }; return; }
     if (t.id === 'masCampoTicket') { ventana('Agregar línea al ticket', '<label class="campo">Texto<input id="tkX" placeholder="Ej.: No se aceptan devoluciones después de 7 días"></label>', '<button class="btn sec" data-cerrar>Cancelar</button><button class="btn" id="okTk">Agregar</button>'); $('#okTk').onclick = async () => { const x = val('tkX'); if (!x) return; const tk = cfg('ticket', { papel: '80', campos: {}, extras: [] }); await hacer(() => guardarCfg('ticket', { ...tk, extras: [...(tk.extras || []), x] })); cerrarVentana(); pintar(); }; return; }
     if (b('[data-quitarextra]')) { const tk = cfg('ticket', { papel: '80', campos: {}, extras: [] }), i = Number(b('[data-quitarextra]').dataset.quitarextra); await hacer(() => guardarCfg('ticket', { ...tk, extras: (tk.extras || []).filter((_, j) => j !== i) })); return pintar(); }
     if (t.id === 'probarTicket') return imprimirRecibo(D.ventas.slice(-1)[0]);
@@ -2281,8 +2421,8 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
   function pintarYo() {
     $('#miNombre').textContent = YO.n; $('#miCargo').textContent = YO.cargo || ROLES[YO.rol]?.[0] || '';
     $('#miAv').outerHTML = avatar(YO, 36).replace('class="av"', 'class="av" id="miAv"');
-    $('#empresaNombre').textContent = INFO.empresa.nombre; $('#tipoNegocio').textContent = INFO.empresa.modelo.n;
-    pintarLogoTop();
+    $('#empresaNombre').textContent = empresa().nombre || INFO.empresa.nombre; $('#tipoNegocio').textContent = INFO.empresa.modelo.n;
+    pintarLogoTop(); cargarTasa();
     $('#dropYo').innerHTML = `<div class="item">${avatar(YO, 44)}<div><b>${esc(YO.n)}</b><small>${esc(YO.cargo || '')} · ${esc(YO.usuario)}</small></div></div>
       <div class="item" role="button" tabindex="0" data-yo="ajustes">⚙️ <div>Ajustes<small>Foto, nombre, cargo, contraseña y modo claro u oscuro</small></div></div>
       ${INFO.programador ? '<div class="item" role="button" tabindex="0" data-yo="empresa">🔁 <div>Cambiar de empresa<small>Tu usuario Programador entra a todas</small></div></div>' : ''}
@@ -2343,7 +2483,7 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
     } catch (e) {}
   }
   function burbuja(m) {
-    const mio = m.de === YO.id, u = USUARIOS.find(x => x.id === m.de), hora = new Date(m.creado).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
+    const mio = m.de === YO.id, u = USUARIOS.find(x => x.id === m.de), hora = horaDe(m.creado);
     const cuerpo = m.tipo === 'voz' ? `<audio controls preload="none" src="${urlArchivo(m.archivo_id)}"></audio>` : m.tipo === 'foto' ? `<a href="${urlArchivo(m.archivo_id)}" target="_blank" rel="noopener"><img class="foto-chat" src="${urlArchivo(m.archivo_id)}" alt=""></a>${m.texto ? esc(m.texto) : ''}` : m.tipo === 'doc' ? `<a class="doc" href="${urlArchivo(m.archivo_id)}" target="_blank" rel="noopener">📄 <b>${esc(m.archivo_nombre || 'Documento')}</b></a>` : esc(m.texto).replace(/\n/g, '<br>');
     return `<div class="wb ${mio ? 'mio' : ''}">${S.wchat === 'grupo' && !mio ? `<b style="font-size:12px;color:${esc(u ? u.color : '#64748b')}">${esc(u ? u.n : 'Alguien')}</b><br>` : ''}${cuerpo}<small>${dm(iso(new Date(m.creado)))} ${hora}${mio ? ' ✓✓' : ''}</small></div>`;
   }
