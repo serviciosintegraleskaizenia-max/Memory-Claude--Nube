@@ -41,7 +41,8 @@ El detalle de Meta (historial, capturas, hallazgos) sigue en `CHECKLIST-META.md`
 - [x] Pagar desde el Desk (hecho el 4 dic: voucher desde el Desk → Oficina → Ingresos).
 - [ ] Probar Redes contra Meta y fal.ai de verdad cuando estén los permisos y la clave (hoy probado con servicios simulados).
 - [ ] H7 del plan: pruebas completas con Kaizen y la demo, y manuales cortos para los trabajadores.
-- [ ] Alta de clientes desde Oficina (cuenta de Chatwoot + subdominio con Cloudflare), si lo pides.
+- [x] Alta de clientes desde Oficina (hecho el 4 dic: 🚀 Alta de clientes, Probar todo y manuales PDF).
+- [ ] **Tú:** token de Cloudflare y Platform App de Chatwoot → Oficina → 🚀 Alta de clientes → Conexiones (nunca en el chat). Luego la primera alta real juntos.
 
 **6 · Al final (recordatorio)**
 - [ ] Chat de las páginas web y TikTok; ideas guardadas (bloque F y CHECKLIST-META).

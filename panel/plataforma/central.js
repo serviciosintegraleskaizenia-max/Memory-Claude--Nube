@@ -166,6 +166,7 @@ module.exports = function crearCentral({ client, config, registrar, CARPETA }) {
   async function preparar() {
     if (!activo) return;
     await client.query(`CREATE TABLE IF NOT EXISTS automatizacion_config (clave TEXT PRIMARY KEY, valor TEXT NOT NULL)`);
+    await alta.preparar();
     await client.query("INSERT INTO automatizacion_config (clave, valor) VALUES ('clave_n8n', $1) ON CONFLICT (clave) DO NOTHING",
       [crypto.randomBytes(24).toString('hex')]);
     // Token que Meta usa para verificar el receptor de WhatsApp (se muestra en Oficina).
@@ -1668,6 +1669,8 @@ module.exports = function crearCentral({ client, config, registrar, CARPETA }) {
         return json(res, 200, await guardarAutomatizacion(u, await leerCuerpo(req)));
       }
       if (url.startsWith('/api/central/panel-cliente/')) return await manejarPanelCliente(req, res, url, u, { json, leerCuerpo });
+      // 🚀 Alta de clientes (4 dic): empresa + Desk + gerente + dirección en Cloudflare + Chatwoot, «Probar todo» y manuales.
+      if (url === '/api/central/alta' || url.startsWith('/api/central/alta/')) return await alta.manejar(req, res, url, u, { json, leerCuerpo });
 
       // Agregar una empresa que ya funciona (ej. Somos Viajes) para administrarla desde aquí.
       if (req.method === 'POST' && url === '/api/central/existente') {
@@ -2012,5 +2015,6 @@ module.exports = function crearCentral({ client, config, registrar, CARPETA }) {
   async function enviarPlantilla(f) {
     return enviarPlantillaWa({ usuario: 'crm', nombre: 'CRM' }, f);
   }
+  const alta = require('./alta-clientes')({ client, puente, registrar, cifrar: cifrarAuto, descifrar: descifrarAuto, leerConfig: leerConfigAuto, claveIA: claveIAGeneral });
   return { activo, deskDelCorreo, deskEntrarCorreo, preparar, iniciar, manejar, manejarN8n, manejarWhatsapp, ayudantes, enviarPlantilla, _probar: { alertasDe, revisarPlantilla, variablesDe, payloadPlantillaMeta } };
 };

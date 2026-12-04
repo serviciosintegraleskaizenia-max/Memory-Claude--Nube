@@ -93,3 +93,13 @@ Se enciende en **su misma cuenta**: no se migra ni se borra nada. Pasos, uno por
 3. Para el video con IA: en esa fila, botón «🔑 Clave de video IA» → pega la clave de fal.ai. La pega el dueño; nunca va al chat.
 4. En el Desk de la empresa: menú «📣 Redes sociales» → pestaña «🎨 Voz de la marca» → llenar y guardar.
 5. Para publicar de verdad hace falta lo de CHECKLIST-META → «Publicar desde el Desk».
+
+## 🚀 Alta de clientes (paquete del 4 dic)
+Después de instalar, una sola vez (claves solo en Oficina, nunca en el chat):
+1. **Cloudflare:** dash.cloudflare.com → arriba a la derecha, Mi perfil → **Tokens de API** → Crear token → «Crear token personalizado».
+   - Permisos: **Cuenta → Cloudflare Tunnel → Editar** y **Zona → DNS → Editar**. Recursos de zona: solo `kaizenia.app`.
+   - Copia el token → Oficina → **🚀 Alta de clientes** → Cloudflare → Conectar → pegar → «Guardar y comprobar». Debe decir «túnel pc-kaizen».
+2. **Chatwoot:** entra a tu Chatwoot como Super Admin en `/super_admin` → **Platform Apps** → New → nombre «Zentralia» → guardar → copia el **Access token**.
+   - Oficina → 🚀 Alta de clientes → Chatwoot → Conectar: dirección `http://localhost:3000` (desde el servidor) y la clave → «Guardar y comprobar».
+3. Para dar de alta: «+ Nueva alta» → nombre, dirección, gerente (nombre, correo, usuario) → «Crear todo». Copia las contraseñas que salen (una sola vez).
+4. «🧪 Probar todo» → todo en verde o amarillo → descarga los dos manuales y entrégalos.

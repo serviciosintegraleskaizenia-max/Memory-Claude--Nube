@@ -518,6 +518,7 @@
   <span hidden><span id="numConocimiento"></span><span id="numAprobar"></span></span>
   <div class="sep">Administrar</div>
   <button class="nav" data-ir="empresas"><b>🏗️ Empresas y programas</b><small>Clientes, programas y demo</small></button>
+  <button class="nav" data-ir="alta"><b>🚀 Alta de clientes</b><small>Empresa, Desk, dirección y Bandeja</small></button>
   <button class="nav" data-ir="accesos"><b>👥 Usuarios y accesos</b><small>Correo, Desk y tu Programador</small></button>
   <button class="nav" data-ir="herramientas"><b>🛠️ Herramientas</b><small>Enlaces, APIs, integraciones, respaldos…</small><span class="num" id="numRespaldo" style="display:none"></span></button>
   <div class="pie">
@@ -593,6 +594,13 @@ function haceCuanto(f) { if (!f) return ''; const m = Math.round((Date.now() - n
 
 /* ---------- Ayudas (botón ?) ---------- */
 const AYUDA = {
+  alta: `<b>Dar de alta a un cliente nuevo en un solo paso.</b>
+    <ul><li><b>Conexiones</b> (una sola vez): la clave de Cloudflare (crea la dirección empresa.kaizenia.app) y la clave de plataforma de Chatwoot (crea su Bandeja). Se guardan cifradas.</li>
+    <li><b>+ Nueva alta</b>: nombre, dirección y gerente. Se crean la empresa, el Desk con su IA y Entrenamiento, el usuario del gerente, la dirección y la cuenta de Chatwoot.</li>
+    <li>Las contraseñas nuevas salen <b>una sola vez</b>: cópialas para entregarlas.</li>
+    <li>Si un paso falla, arréglalo y pulsa «Reintentar»: lo que ya está hecho no se repite.</li>
+    <li><b>🧪 Probar todo</b> antes de entregar: verde = bien, amarillo = falta algo que no impide entregar, rojo = arreglar.</li>
+    <li><b>📄 Manuales</b>: PDF para el gerente y para su equipo, con el nombre y la dirección de la empresa.</li></ul>`,
   inicio: `<b>Tu negocio en una pantalla.</b> Arriba ves lo cobrado, lo que falta por cobrar, lo que gastas y lo que te queda en el mes elegido.
     <ul><li><b>Requiere tu atención</b>: cobros vencidos o que vencen pronto, negocios con fallas, servicios caídos, tareas de hoy y saldo de IA bajo.</li>
     <li>Cambia el mes con el selector de arriba para ver meses anteriores.</li><li>Todo se actualiza solo cada minuto.</li></ul>`,
@@ -781,6 +789,7 @@ function barraCarga(on) {
 async function cargarSeccion(v) {
   const tareas = [];
   if (['inicio', 'clientes', 'gastos', 'administracion', 'calendario', 'enlaces'].includes(v)) tareas.push(cargarDatos());
+  if (v === 'alta') tareas.push(cargarAlta());
   if (v === 'accesos') tareas.push((D ? Promise.resolve() : cargarDatos()).then(() => cargarAccesos()));
   if (v === 'inicio' || v === 'negocios') tareas.push(cargarNegocios());
   if (v === 'inicio' && YO && YO.grupo === 'Programador') tareas.push(cargarEntrenamiento());
@@ -802,7 +811,7 @@ async function cargarSeccion(v) {
   if (v === 'conocimiento' && kTab === 'config' && R && R.tieneToken && R.cuenta && !rProbe) { const r = await api('/api/oficina/redes/probar', { empresa_id: kEmpresa }); if (r.ok) rProbe = r.data; }
 }
 function pintar() {
-  const f = { caja: vCaja, inicio: vInicio, negocios: vNegocios, clientes: vAdministracion, gastos: vAdministracion, administracion: vAdministracion, calendario: vCalendario, chat: vChat, enlaces: vEnlaces, apis: vApis, apps: vApps, integraciones: vIntegraciones, conocimiento: vConocimiento, redes: vRedes, respaldos: vRespaldos, empresas: vEmpresas, herramientas: vHerramientas, programas: vProgramas, accesos: vAccesos }[vista];
+  const f = { caja: vCaja, inicio: vInicio, negocios: vNegocios, clientes: vAdministracion, gastos: vAdministracion, administracion: vAdministracion, calendario: vCalendario, chat: vChat, enlaces: vEnlaces, apis: vApis, apps: vApps, integraciones: vIntegraciones, conocimiento: vConocimiento, redes: vRedes, respaldos: vRespaldos, empresas: vEmpresas, alta: vAlta, herramientas: vHerramientas, programas: vProgramas, accesos: vAccesos }[vista];
   if ((['inicio', 'clientes', 'gastos', 'administracion', 'calendario', 'enlaces', 'accesos'].includes(vista) && !D)) { document.getElementById('vista').innerHTML = `<div class="vacio">${ERR_DATOS ? esc(ERR_DATOS) : 'Cargando…'}</div>`; return; }
   if ((vista === 'conocimiento' || vista === 'redes') && !K) { document.getElementById('vista').innerHTML = '<div class="vacio">Cargando…</div>'; return; }
   let html = f();
@@ -4251,6 +4260,131 @@ async function cargarAccesosEmpresa() {
 }
 const ORIGEN_DESK = u => u.es_dueno ? '<span class="chip az">Principal</span>' : u.origen === 'correo' ? '<span class="chip">Panel de correo</span>' : u.origen === 'oficina' ? '<span class="chip ok">Creado en Oficina</span>' : u.origen === 'kaizen' || u.oculto ? '<span class="chip mor">Kaizen</span>' : '<span class="chip gris">Del Desk</span>';
 const NOMBRE_ROL = { gerente: 'Gerente (todo)', redes: 'Redes', crm: 'Clientes y agenda', citas: 'Citas', admin: 'Administración', vendedor: 'Ventas' };
+/* ---------- 🚀 Alta de clientes (4 dic) ---------- */
+let ALTA = null, ALTA_MODELOS = null;
+async function cargarAlta() {
+  const r = await api('/api/central/alta');
+  ALTA = r.ok ? r.data : { error: r.data.error || 'No se pudo cargar.', altas: [], conexiones: { cloudflare: {}, chatwoot: {} } };
+  if (!ALTA_MODELOS) { const m = await api('/api/central/panel-cliente/desk-modelos'); ALTA_MODELOS = m.ok ? (m.data.modelos || {}) : {}; }
+}
+function chipAlta(a) {
+  if (!a.listo) return '<span class="chip ambar">Pasos pendientes</span>';
+  if (a.probado === true) return '<span class="chip ok">✅ Lista para entregar</span>';
+  if (a.probado === false) return '<span class="chip mal">❌ Revisar fallas</span>';
+  return '<span class="chip gris">Falta «Probar todo»</span>';
+}
+function vAlta() {
+  if (!ALTA) return cabecera('🚀 Alta de clientes', 'Cargando…') + '<div class="vacio">Cargando…</div>';
+  const cf = ALTA.conexiones.cloudflare || {}, cw = ALTA.conexiones.chatwoot || {};
+  const conex = `<div class="caja"><div class="cab"><div><h2>🔌 Conexiones (una sola vez)</h2><p class="sub">Las claves se guardan cifradas en Oficina y no vuelven a mostrarse. Nunca las pegues en el chat.</p></div></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px">
+      <div class="caja" style="margin:0"><b>☁️ Cloudflare</b> ${cf.guardada ? '<span class="chip ok">Conectado</span>' : '<span class="chip ambar">Falta la clave</span>'}
+        <p class="sub" style="margin:6px 0">${cf.guardada ? `Túnel «${esc(cf.tunel_nombre || cf.tunel)}» · ${esc(cf.dominio)} → ${esc(cf.destino)}` : 'Crea la dirección empresa.kaizenia.app del Desk de cada cliente.'}</p>
+        <button class="btn-mini p" data-alta-conex="cloudflare">${cf.guardada ? 'Cambiar' : 'Conectar'}</button></div>
+      <div class="caja" style="margin:0"><b>💬 Chatwoot</b> ${cw.guardada ? '<span class="chip ok">Conectado</span>' : '<span class="chip ambar">Falta la clave</span>'}
+        <p class="sub" style="margin:6px 0">${cw.guardada ? `${esc(cw.url)}` : 'Crea la cuenta y la Bandeja de cada cliente.'}</p>
+        <button class="btn-mini p" data-alta-conex="chatwoot">${cw.guardada ? 'Cambiar' : 'Conectar'}</button></div></div></div>`;
+  const filas = (ALTA.altas || []).map(a => { const n = Object.values(a.pasos || {}).filter(x => x.estado === 'ok').length; return `<tr>
+      <td><b>${esc(a.nombre)}</b><br><small class="sub">${esc(a.creado)}</small></td><td><small>${esc(a.slug)}.${esc(cf.dominio || 'kaizenia.app')}</small></td>
+      <td>${esc((a.gerente || {}).nombre || '')}<br><small class="sub">${esc((a.gerente || {}).usuario || '')}</small></td><td>${n}/5 ${chipAlta(a)}</td>
+      <td style="white-space:nowrap"><button class="btn-mini" data-alta-ver="${esc(a.slug)}">Ver</button> <button class="btn-mini p" data-alta-probar="${esc(a.slug)}">🧪 Probar todo</button>
+        <a class="btn-mini" href="/api/central/alta/manual?slug=${encodeURIComponent(a.slug)}&rol=gerente">📄 Gerente</a> <a class="btn-mini" href="/api/central/alta/manual?slug=${encodeURIComponent(a.slug)}&rol=equipo">📄 Equipo</a></td></tr>`; }).join('');
+  return cabecera('🚀 Alta de clientes', 'Empresa + Zentralia Desk + gerente + dirección + Bandeja en un paso. Antes de entregar: «Probar todo» y los manuales.', '<button class="btn" data-alta-nueva>+ Nueva alta</button>')
+    + (ALTA.error ? `<div class="caja" style="border-left:5px solid var(--rojo)">${esc(ALTA.error)}</div>` : '') + conex
+    + `<div class="caja"><h2>📋 Altas</h2><div class="tabla-wrap"><table><thead><tr><th>Empresa</th><th>Dirección</th><th>Gerente</th><th>Estado</th><th></th></tr></thead><tbody>${filas || '<tr><td colspan="5"><div class="vacio">Todavía no hay altas. Pulsa «+ Nueva alta».</div></td></tr>'}</tbody></table></div></div>`;
+}
+function modalAltaResultado(d) {
+  const ico = e => e === 'ok' ? '✅' : e === 'error' ? '❌' : '⏳';
+  const claves = d.claves ? `<div class="caja" style="border-left:5px solid var(--ambar);margin:10px 0"><b>🔑 Contraseñas nuevas: cópialas ahora, no se vuelven a mostrar.</b>
+      ${d.claves.gerente ? `<div style="margin-top:6px">Gerente → usuario <b>${esc(d.claves.gerente.usuario)}</b> · contraseña <code style="user-select:all">${esc(d.claves.gerente.clave)}</code></div>` : ''}
+      ${d.claves.principal ? `<div>Cuenta principal de la empresa (la guarda Kaizen) → usuario <b>${esc(d.claves.principal.usuario)}</b> · contraseña <code style="user-select:all">${esc(d.claves.principal.clave)}</code></div>` : ''}</div>` : '';
+  const pruebas = d.pruebas && d.pruebas.puntos ? `<h3 style="margin:12px 0 4px">🧪 Última prueba</h3>${pintarPuntosAlta(d.pruebas)}` : '';
+  abrirModal(`<h2>🚀 ${esc(d.nombre)}</h2><p class="sub">${esc(d.direccion)} · gerente ${esc((d.gerente || {}).nombre || '')} (${esc((d.gerente || {}).usuario || '')})</p>
+    ${d.pasos.map(p => `<div style="display:flex;gap:8px;padding:6px 0;border-top:1px solid var(--borde)"><span>${ico(p.estado)}</span><div><b>${esc(p.nombre)}</b><br><small class="sub">${esc(p.detalle || (p.estado === 'pendiente' ? 'Pendiente' : ''))}</small></div></div>`).join('')}
+    ${claves}${pruebas}
+    <div class="pie">${d.listo ? '' : `<button class="btn" data-alta-continuar="${esc(d.slug)}">↻ Reintentar lo que falta</button>`}<button class="btn-sec" data-alta-probar="${esc(d.slug)}">🧪 Probar todo</button>
+      <a class="btn-sec" href="/api/central/alta/manual?slug=${encodeURIComponent(d.slug)}&rol=gerente">📄 Manual del gerente</a><a class="btn-sec" href="/api/central/alta/manual?slug=${encodeURIComponent(d.slug)}&rol=equipo">📄 Manual del equipo</a>
+      <button class="btn-sec" data-cerrar-modal>Listo</button></div>`);
+}
+function pintarPuntosAlta(t) {
+  const c = { verde: '🟢', amarillo: '🟡', rojo: '🔴' };
+  return `${t.puntos.map(p => `<div style="display:flex;gap:8px;padding:5px 0;border-top:1px solid var(--borde)"><span>${c[p.estado] || '⚪'}</span><div><b>${esc(p.nombre)}</b><br><small class="sub">${esc(p.detalle)}</small></div></div>`).join('')}
+    <p style="margin:8px 0 0"><b>${t.listo ? '✅ Lista para entregar (lo amarillo se puede completar después).' : '❌ Hay puntos en rojo: arréglalos antes de entregar.'}</b></p>`;
+}
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-alta-nueva],[data-alta-conex],[data-alta-ver],[data-alta-probar],[data-alta-continuar],#altaCrear,#altaGuardarConex');
+  if (!b) return;
+  const d = b.dataset;
+  if (d.altaNueva !== undefined) {
+    const mods = Object.entries(ALTA_MODELOS || {}).map(([k, v]) => `<option value="${esc(k)}" ${k === 'otro' ? 'selected' : ''}>${esc(v.n || k)}</option>`).join('') || '<option value="otro">Otro negocio</option>';
+    return abrirModal(`<h2>🚀 Nueva alta</h2><p class="sub">Se crea todo junto. Las contraseñas salen al final, una sola vez.</p>
+      <div class="form-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+        <label>Nombre de la empresa<input id="altaNombre" placeholder="PEX Solutions"></label>
+        <label>Dirección (sin espacios)<input id="altaSlug" placeholder="pexsolutions"><small class="sub" id="altaSlugVer">→ …${esc((ALTA.conexiones.cloudflare || {}).dominio ? '.' + ALTA.conexiones.cloudflare.dominio : '.kaizenia.app')}</small></label>
+        <label>Tipo de negocio (catálogo base)<select id="altaModelo">${mods}</select></label>
+        <label>Nombre del gerente<input id="altaGNombre" placeholder="Andrés Pérez"></label>
+        <label>Correo del gerente (para Chatwoot)<input id="altaGCorreo" type="email" placeholder="andres@empresa.com"></label>
+        <label>Usuario del gerente<input id="altaGUsuario" placeholder="andres.pex"></label></div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:10px">
+        <label class="chk"><input type="checkbox" id="altaDir" checked> Crear su dirección en Cloudflare</label>
+        <label class="chk"><input type="checkbox" id="altaCw" checked> Crear su Bandeja en Chatwoot</label>
+        <label class="chk"><input type="checkbox" id="altaCat"> Catálogo con IA</label>
+        <label class="chk"><input type="checkbox" id="altaRedes"> Redes sociales con IA</label></div>
+      <div class="pie"><button class="btn-sec" data-cerrar-modal>Cancelar</button><button class="btn" id="altaCrear">Crear todo</button></div>`);
+  }
+  if (b.id === 'altaCrear') {
+    const v = id => (document.getElementById(id) || {}).value || '', m = id => !!(document.getElementById(id) || {}).checked;
+    b.disabled = true; b.textContent = 'Creando… (puede tardar un minuto)';
+    const r = await api('/api/central/alta/crear', { nombre: v('altaNombre'), slug: v('altaSlug').trim().toLowerCase(), modelo: v('altaModelo'),
+      gerente: { nombre: v('altaGNombre'), correo: v('altaGCorreo'), usuario: v('altaGUsuario').trim().toLowerCase() },
+      con_direccion: m('altaDir'), con_chatwoot: m('altaCw'), programas: { catalogo_ia: m('altaCat'), redes: m('altaRedes') } });
+    b.disabled = false; b.textContent = 'Crear todo';
+    if (!r.ok) return aviso(r.data.error || 'No se pudo crear.');
+    await cargarAlta(); pintar(); return modalAltaResultado(r.data);
+  }
+  if (d.altaConex) {
+    const cf = ALTA.conexiones.cloudflare || {}, cw = ALTA.conexiones.chatwoot || {};
+    return abrirModal(d.altaConex === 'cloudflare'
+      ? `<h2>☁️ Conectar Cloudflare</h2><ol class="sub"><li>Cloudflare → Mi perfil → <b>Tokens de API</b> → Crear token → «Plantilla personalizada».</li><li>Permisos: <b>Cuenta → Cloudflare Tunnel → Editar</b> y <b>Zona → DNS → Editar</b> (zona: ${esc(cf.dominio || 'kaizenia.app')}).</li><li>Copia el token y pégalo aquí (no en el chat). Oficina busca solo la cuenta, el dominio y el túnel.</li></ol>
+        <label>Token de Cloudflare<input id="cxToken" type="password" autocomplete="off" placeholder="${cf.guardada ? '(guardado · vacío = no cambiar)' : ''}"></label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label>Dominio<input id="cxDominio" value="${esc(cf.dominio || 'kaizenia.app')}"></label><label>Destino del Desk<input id="cxDestino" value="${esc(cf.destino || 'http://127.0.0.1:3110')}"></label></div>
+        <div class="pie"><button class="btn-sec" data-cerrar-modal>Cancelar</button><button class="btn" id="altaGuardarConex" data-tipo="cloudflare">Guardar y comprobar</button></div>`
+      : `<h2>💬 Conectar Chatwoot</h2><ol class="sub"><li>Entra a Chatwoot como Super Admin: <b>/super_admin</b> → <b>Platform Apps</b> → New.</li><li>Ponle un nombre (ej. Zentralia) y guarda; copia su <b>Access token</b>.</li><li>Pégalo aquí (no en el chat).</li></ol>
+        <label>Dirección de Chatwoot (desde el servidor)<input id="cxUrl" value="${esc(cw.url || 'http://localhost:3000')}"></label>
+        <label>Clave de la app de plataforma<input id="cxToken" type="password" autocomplete="off" placeholder="${cw.guardada ? '(guardada · vacío = no cambiar)' : ''}"></label>
+        <div class="pie"><button class="btn-sec" data-cerrar-modal>Cancelar</button><button class="btn" id="altaGuardarConex" data-tipo="chatwoot">Guardar y comprobar</button></div>`);
+  }
+  if (b.id === 'altaGuardarConex') {
+    const v = id => (document.getElementById(id) || {}).value || '';
+    b.disabled = true;
+    const r = d.tipo === 'cloudflare' ? await api('/api/central/alta/cloudflare', { token: v('cxToken'), dominio: v('cxDominio'), destino: v('cxDestino') })
+      : await api('/api/central/alta/chatwoot', { token: v('cxToken'), url: v('cxUrl') });
+    b.disabled = false;
+    if (!r.ok) return aviso(r.data.error || 'No se pudo guardar.');
+    cerrarModal(); await cargarAlta(); pintar();
+    return aviso(d.tipo === 'cloudflare' ? `Cloudflare conectado: túnel «${r.data.cloudflare.tunel_nombre}».` : 'Chatwoot conectado.');
+  }
+  if (d.altaVer) { const r = await api('/api/central/alta/ver?slug=' + encodeURIComponent(d.altaVer)); return r.ok ? modalAltaResultado(r.data) : aviso(r.data.error || 'No se pudo abrir.'); }
+  if (d.altaContinuar) {
+    b.disabled = true; b.textContent = 'Reintentando…';
+    const r = await api('/api/central/alta/continuar', { slug: d.altaContinuar });
+    if (!r.ok) { b.disabled = false; b.textContent = '↻ Reintentar lo que falta'; return aviso(r.data.error || 'No se pudo.'); }
+    await cargarAlta(); pintar(); return modalAltaResultado(r.data);
+  }
+  if (d.altaProbar) {
+    b.disabled = true; const t = b.textContent; b.textContent = 'Probando… (hasta 1 minuto)';
+    const r = await api('/api/central/alta/probar', { slug: d.altaProbar });
+    b.disabled = false; b.textContent = t;
+    if (!r.ok) return aviso(r.data.error || 'No se pudo probar.');
+    await cargarAlta(); pintar();
+    return abrirModal(`<h2>🧪 Probar todo · ${esc(d.altaProbar)}</h2>${pintarPuntosAlta(r.data)}
+      <div class="pie"><a class="btn-sec" href="/api/central/alta/manual?slug=${encodeURIComponent(d.altaProbar)}&rol=gerente">📄 Manual del gerente</a><a class="btn-sec" href="/api/central/alta/manual?slug=${encodeURIComponent(d.altaProbar)}&rol=equipo">📄 Manual del equipo</a><button class="btn" data-cerrar-modal>Listo</button></div>`);
+  }
+});
+document.addEventListener('input', ev => {
+  if (ev.target.id !== 'altaSlug') return;
+  const el = document.getElementById('altaSlugVer'); if (el) el.textContent = '→ ' + (ev.target.value.trim().toLowerCase() || '…') + '.' + ((((ALTA || {}).conexiones || {}).cloudflare || {}).dominio || 'kaizenia.app');
+});
 function vAccesos() {
   if (!ACC.prog) return cabecera('👥 Usuarios y accesos', 'Cargando…');
   const p = ACC.prog, e = D.empresas.find(x => String(x.id) === String(ACC.empresa)) || {};
@@ -6445,7 +6579,7 @@ document.addEventListener('dragover', e => { if (EDITANDO_ADM && e.target.closes
     return;
   }
   if (inicial === 'aprobaciones' || inicial === 'conocimiento') inicial = 'inicio';
-  await ir(['inicio', 'negocios', 'administracion', 'clientes', 'gastos', 'calendario', 'chat', 'apps', 'redes', 'empresas', 'herramientas', 'enlaces', 'apis', 'integraciones', 'respaldos', 'programas', 'accesos'].includes(inicial) && puedeSec(inicial) ? inicial : primeraSec());
+  await ir(['inicio', 'negocios', 'administracion', 'clientes', 'gastos', 'calendario', 'chat', 'apps', 'redes', 'empresas', 'herramientas', 'enlaces', 'apis', 'integraciones', 'respaldos', 'programas', 'accesos', 'alta'].includes(inicial) && puedeSec(inicial) ? inicial : primeraSec());
   if (vueltaMeta) {
     history.replaceState(null, '', '/oficina');
     if (vueltaMeta === 'elegir') formElegirMeta();

@@ -26,9 +26,9 @@ function crearPuente(config = {}) {
     return m[1].trim();
   }
 
-  async function pedir(metodo, ruta, cuerpo, { binario = false } = {}) {
+  async function pedir(metodo, ruta, cuerpo, { binario = false, espera = 10000 } = {}) {
     const control = new AbortController();
-    const reloj = setTimeout(() => control.abort(), 10000);
+    const reloj = setTimeout(() => control.abort(), espera);
     let r;
     try {
       r = await fetch(base + ruta, {
@@ -80,6 +80,7 @@ function crearPuente(config = {}) {
     vouchers: usuario => pedir('GET', '/api/interno/vouchers' + q(usuario)),
     vouchersImportados: (usuario, ids) => pedir('POST', '/api/interno/vouchers/importados', { usuario, ids }),
     voucherResultado: (usuario, id, estado, motivo) => pedir('POST', '/api/interno/voucher/resultado', { usuario, id, estado, motivo: motivo || '' }),
+    iaProbar: usuario => pedir('POST', '/api/interno/ia-probar', { usuario }, { espera: 95000 }),
     datosPago: (usuario, datos) => pedir('POST', '/api/interno/datos-pago', { usuario, datos }),
     anuncio: (usuario, titulo, textoAnuncio) => pedir('POST', '/api/interno/anuncio', { usuario, titulo, texto: textoAnuncio }),
     reporteAnuncios: (usuario, datos) => pedir('POST', '/api/interno/reporte-anuncios', { usuario, datos }),

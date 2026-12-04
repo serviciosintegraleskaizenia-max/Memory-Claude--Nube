@@ -1249,6 +1249,16 @@ ruta('POST', '/api/interno/recibo/pagado', async (req, res) => {
   await pool.query('INSERT INTO notificaciones (cuenta_id, texto) VALUES ($1, $2)', [c.id, `Kaizen registró tu pago de ${r.rows[0].periodo}. Gracias.`]);
   json(res, 200, { ok: true });
 });
+// «Probar todo» del alta de clientes (4 dic): una pregunta corta a la IA de la empresa para ver que responde de verdad.
+ruta('POST', '/api/interno/ia-probar', async (req, res) => {
+  const f = await leerCuerpo(req);
+  const c = await cuentaInterna(req, res, f.usuario); if (!c) return;
+  const a = await ajustesDe(c.id);
+  if (!descifrar(a.ia_clave)) return json(res, 200, { ok: false, texto: 'No hay clave de IA conectada para esta empresa.' });
+  const r = await llamarIA(a, `Eres el asistente de ${c.nombre_empresa || c.usuario}. Responde en una sola frase corta.`, [{ role: 'user', content: 'Prueba de conexión: ¿estás funcionando? Responde solo «Sí, estoy listo».' }]);
+  const fallo = /^(Todavía no hay IA|La clave de IA no es válida|La IA no respondió|La IA tardó|La IA respondió vacío)/.test(r.texto);
+  json(res, 200, { ok: Boolean(r.modelo) && !fallo, texto: String(r.texto || '').slice(0, 300), modelo: r.modelo || '' });
+});
 // Vouchers que subieron desde el Desk (4 dic): Oficina los trae, los marca como traídos y devuelve el resultado; también deja los datos para pagar.
 ruta('GET', '/api/interno/vouchers', async (req, res, _p, url) => {
   const c = await cuentaInterna(req, res, url.searchParams.get('usuario')); if (!c) return;
