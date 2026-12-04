@@ -848,3 +848,9 @@ Pedido (para pensarlo): registrar la marca y poner en el sistema un código / se
 - Parte legal (la hace el dueño, con abogado de propiedad intelectual): **marca** en INDECOPI (Dirección de Signos Distintivos) para «Zentralia» y «Kaizen IA» (clases de Niza sugeridas: 9 software, 42 software en la nube/desarrollo, 35 publicidad y gestión); **derecho de autor del software** en INDECOPI (Dirección de Derecho de Autor, registro de programa de ordenador). Costos y requisitos: verificarlos en indecopi.gob.pe (no inventados aquí).
 - Parte técnica (la puede hacer Claude): aviso «© Kaizen IA · Zentralia® (cuando esté registrada)» en pantallas, PDF, correos y manuales; licencia propietaria en el repositorio y encabezado en los archivos; **código de verificación + QR** en cada PDF (recibos, vouchers, proformas, cierres de caja, manuales) que se comprueba en una página de Zentralia; metadatos de autor en PDF e imágenes; marca de agua opcional.
 - Estado: **pendiente de las respuestas del dueño** (qué cubrir y si se hace ya).
+
+## 4 dic (14) · Documentos de Manychat estudiados (pedido del dueño: «apréndetelo y dime qué podemos usar»)
+- El dueño subió 5 documentos públicos de Manychat (términos, privacidad, acuerdo de tratamiento de datos, proveedores, soporte). Resumen y lista priorizada en **`memoria/documentos/MANYCHAT-LECCIONES-PARA-ZENTRALIA.md`** (en palabras propias, sin copiar su texto).
+- Hallazgo comprobado en el código: **«BAJA» no está programado** aunque `web-kaizenia/politica-privacidad.html` y `eliminacion-datos.html` lo prometen → primer pendiente (ver PLAN-MAESTRO 5c).
+- Patrones útiles: términos nuevos publicados antes de que rijan, con enlace a la versión anterior; lista pública de proveedores; aviso de incidentes con plazo; acuerdo de tratamiento de datos para cada cliente; soporte por niveles según el plan.
+

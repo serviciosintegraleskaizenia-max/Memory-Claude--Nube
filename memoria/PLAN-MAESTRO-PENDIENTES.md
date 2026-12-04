@@ -48,6 +48,14 @@ El detalle de Meta (historial, capturas, hallazgos) sigue en `CHECKLIST-META.md`
 - [ ] Decidir: ¿las respuestas de los asesores a sus clientes llevan «Enviado con Zentralia App»? (hoy no).
 - [ ] Seguridad (de la revisión de arquitectura, sin apuro): cifrar el token de Chatwoot en Oficina, revisar la clave que va a n8n, sesiones del Desk con hash y `PANEL_CLIENTE_SEGURO=1` en el servidor.
 
+**5c · Lecciones de Manychat (4 dic) → `memoria/documentos/MANYCHAT-LECCIONES-PARA-ZENTRALIA.md`**
+- [ ] **URGENTE (Claude):** que «BAJA» funcione de verdad en WhatsApp. Las páginas de privacidad y eliminación de datos lo prometen, pero el código no lo atiende (revisado 4 dic) y `whatsapp-auto.js` sigue mandando bienvenida, encuestas y «retomar». Importante también para la revisión de Meta.
+- [ ] Acuerdo de tratamiento de datos (DPA) para cada empresa cliente (Claude redacta, abogado ajusta a la Ley 29733, el dueño lo firma con cada cliente).
+- [ ] Términos y privacidad versión 2 + página pública «Proveedores que usamos» (faltan fal.ai, Cloudflare, Microsoft 365 y el respaldo en Google Drive; el dueño confirma dónde está el servidor).
+- [ ] Qué hacer si hay un incidente de seguridad (aviso en 48 h) y lista honesta de medidas de seguridad, después de arreglar los pendientes de seguridad del 5b.
+- [ ] Avisos de IA («Sugerido por IA — revisa antes de enviar»), registro de quién aceptó qué versión de los términos, política de uso aceptable, reglas de cobro y reembolso.
+- [ ] Media: botón de soporte con ticket, soporte por plan, página de estado y novedades, exportar/borrar datos con aviso previo, suspensión por pasos, quién es dueño de los activos de Meta.
+
 **6 · Al final**
 - [ ] Chat de las páginas web y TikTok; ideas guardadas (bloque F y CHECKLIST-META).
 
