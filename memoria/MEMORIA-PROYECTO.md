@@ -879,3 +879,8 @@ Pedido (para pensarlo): registrar la marca y poner en el sistema un código / se
 - P0 abiertos: decidir el CRM maestro (dueño), mandar la orden de trabajo completa (págs. 11–41 en blanco), seguridad (token de Chatwoot sin cifrar, clave de IA a n8n, sesiones sin hash, `PANEL_CLIENTE_SEGURO=1`, usuario de base propio en vez de `postgres`),
   privacidad para prospectos con casilla de consentimiento (Ley 29733), confirmar en el servidor por dónde entra el WhatsApp de Kaizen. P0-1 (BAJA) ya hecho.
 - Otro hallazgo: zona horaria por defecto Santo Domingo (1 h más que Lima) en `whatsapp-auto.js` y notas de `meta-anuncios.js` → P1.
+
+## 4 dic (18) — Llegó la orden completa de Kaizen Comercial
+- El dueño mandó el documento completo (`memoria/documentos/Orden-Kaizen-Comercial-v1.docx`, versión 1.0, hecho con otra IA). Pide primero una **auditoría de solo lectura** (Anexo A): inventario, infraestructura, datos (ERD), catálogo de APIs y webhooks, funcionalidad, seguridad, duplicados y recomendación. Primer paso: plan de inspección + inventario; esperar aprobación antes de cualquier cambio.
+- Ojo: el documento dice «Kaizer»; el dueño ya confirmó **Kaizen Consulting IA** (se pregunta de nuevo).
+- Hallazgo del inventario: la rama vieja `claude/great-bohr-mrxk2c` (7 nov, sin historia común) tiene un **cotizador de reservas con tarifarios** (`panel/cotizador.js`, `panel/tarifas/`) que no está en el código actual. Preguntar si se usa en el servidor.
