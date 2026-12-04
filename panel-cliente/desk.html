@@ -67,6 +67,9 @@ h1 { font-size: 22px; } h3 { font-size: 15px; }
 .empresa .logo-emp { width: 46px; height: 46px; border-radius: 10px; background: #fff; border: 1px solid var(--line); display: grid; place-items: center; overflow: hidden; flex: none; font-size: 20px; }
 .empresa .logo-emp img { width: 100%; height: 100%; object-fit: contain; }
 .empresa .logo-emp:empty { display: none; }
+.rd-ver { display: inline-flex; align-items: center; gap: 6px; }
+.rd-ver .lg { width: 18px; height: 18px; }
+.rd-ver .lg svg { width: 12px; height: 12px; }
 /* Recuadro de la empresa arriba (4 dic): logo, nombre, tipo e identificación fiscal con dirección */
 .empresa { border: 1.5px solid rgba(243,156,31,.45); background: rgba(243,156,31,.07); border-radius: 14px; padding: 5px 14px 5px 6px; box-shadow: 0 2px 8px rgba(243,156,31,.10); min-width: 0; }
 .empresa .emp-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
@@ -2039,7 +2042,7 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
         <div style="flex:1;min-width:0"><b>${FORMATO_N[p.formato]} · ${esc((p.texto || p.idea || 'Sin texto').slice(0, 90))}</b><small class="sub">${p.redes.map(r => r === 'instagram' ? 'Instagram' : 'Facebook').join(' y ')} · ${p.estado === 'publicado' ? 'publicado ' + fechaHora(p.publicado_en) : p.programado_para ? 'para ' + fechaHora(p.programado_para) : 'sin fecha'}${p.metricas && p.metricas.actualizado ? ` · ♡ ${p.metricas.me_gusta} · 💬 ${p.metricas.comentarios}` : ''}${p.error ? ' · ⚠️ ' + esc(p.error) : ''}</small></div>
         ${chipEstado(p.estado)}<div class="acciones">${p.estado === 'por_aprobar' && g && RD.datos.programas.publicar ? `<button class="btn mini" data-rdaprobar="${p.id}">✔ Aprobar</button>` : ''}
         ${['borrador', 'por_aprobar', 'programado', 'error'].includes(p.estado) ? `<button class="btn sec mini" data-rdeditar="${p.id}">Editar</button>` : ''}
-        ${Object.values(p.resultado || {}).filter(x => x && x.permalink).map(x => `<a class="btn sec mini" href="${esc(x.permalink)}" target="_blank" rel="noopener">Ver ↗</a>`).join('')}
+        ${Object.entries(p.resultado || {}).filter(([, x]) => x && x.permalink).map(([k, x]) => `<a class="btn sec mini rd-ver" href="${esc(x.permalink)}" target="_blank" rel="noopener" title="Ver en ${k === 'instagram' ? 'Instagram' : 'Facebook'}">${k === 'instagram' ? lg('ig') : '<span class="lg fb"><svg viewBox="0 0 24 24"><path d="M14 8h3V4h-3c-2.8 0-5 2.2-5 5v2H7v4h2v7h4v-7h3l1-4h-4V9c0-.6.4-1 1-1z"/></svg></span>'} ${k === 'instagram' ? 'Instagram' : 'Facebook'}</a>`).join('')}
         <button class="btn sec mini" data-rdborrar="${p.id}" title="Borrar">🗑</button></div></div>`).join('') : '<p class="sub">Todavía no hay publicaciones. Toca «+ Nueva publicación».</p>'}</div>`;
   }
   function rdVoz() {
