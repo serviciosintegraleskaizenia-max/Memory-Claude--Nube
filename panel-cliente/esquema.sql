@@ -354,6 +354,8 @@ CREATE TABLE IF NOT EXISTS desk_entradas (
   expira TIMESTAMPTZ NOT NULL
 );
 ALTER TABLE desk_usuarios ADD COLUMN IF NOT EXISTS origen TEXT NOT NULL DEFAULT '';
+-- Permiso especial «🧠 Entrenamiento de la IA» (4 dic): lo enciende Kaizen en Oficina por usuario. NULL = según su rol (el gerente sí).
+ALTER TABLE desk_usuarios ADD COLUMN IF NOT EXISTS entrenar BOOLEAN;
 
 -- Botón «Zentralia Desk» en el panel de correo de la empresa (3 dic): el panel firma el enlace con esta clave (cifrada aquí;
 -- Oficina se la pasa al panel de correo). Cada firma sirve una sola vez.

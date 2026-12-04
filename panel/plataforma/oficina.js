@@ -1463,6 +1463,26 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
         await registrar(u, activar ? 'oficina_usuario_activar' : 'oficina_usuario_desactivar', 'empresa', e.slug, '', '', 'usuario #' + id);
         return json(res, 200, { ok: true });
       }
+      // Eliminar un usuario del panel de correo (4 dic, pedido del dueño): cualquiera, también administradores.
+      // Solo se cuida que no quede el panel sin ningún Programador. Lo que hizo (auditoría, reservas) queda con su nombre.
+      if (req.method === 'POST' && url === '/api/oficina/usuarios/borrar') {
+        const f = await leerCuerpo(req);
+        const e = await A.empresa(Number(f.empresa_id));
+        if (!e) return json(res, 404, { error: 'No encontrado.' });
+        const id = Number(f.usuario_id);
+        let nombre = '';
+        const error = await A.conEmpresa(e, async db => {
+          const fila = (await q(db, 'SELECT id, usuario, grupo FROM usuarios WHERE id = $1', [id]))[0];
+          if (!fila) return 'Ese usuario ya no existe.';
+          if (fila.grupo === 'Programador' && Number((await q(db, "SELECT count(*)::int AS n FROM usuarios WHERE grupo = 'Programador' AND activo")) [0].n) <= 1) return 'Es el único Programador de este panel: crea otro antes de eliminarlo.';
+          nombre = fila.usuario;
+          await db.query('DELETE FROM usuarios WHERE id = $1', [id]);
+          return '';
+        });
+        if (error) return json(res, 400, { error });
+        await registrar(u, 'oficina_usuario_eliminar', 'empresa', e.slug, nombre, '', 'usuario #' + id);
+        return json(res, 200, { ok: true });
+      }
       // Cambiar la clave de un usuario del panel: se guarda con el mismo método del panel y debe cambiarla al entrar.
       if (req.method === 'POST' && url === '/api/oficina/usuarios/clave') {
         const f = await leerCuerpo(req);

@@ -719,3 +719,22 @@ Maquetas: `maqueta-1-redes-desk.png` y `maqueta-2-programas-oficina.png` (en el 
   - Los documentos llegan como «[Oficina] …» (se reemplazan al volver a pasarlos) y las respuestas aprobadas entran a la memoria sin repetirse.
   - Las instrucciones van a la «Base que puso Kaizen» solo si está vacía.
   - Prueba: `panel/plataforma/desk-ia-importar.prueba.js` 6/6.
+
+## 4 dic (3) · Entrenamiento del panel de correo al Desk, botón Eliminar usuarios y permiso especial «🧠 Entrenamiento» (paquete desde la carpeta)
+- **Git ya funciona:** commit y push a `claude/intelligent-bell-t2ku4q` probados (el dueño lo desbloqueó).
+- **«Pasar el entrenamiento» ahora trae también el panel de correo** (pedido del dueño: «todos los documentos que estaban ahí»):
+  - Todos los documentos de 🧠 Conocimiento: publicados **y borradores** (de cada nombre, el publicado o el borrador más nuevo).
+  - Las reglas del Entrenamiento del panel de correo de la empresa (`reglas_entrenamiento`): las aprobadas en un documento «Reglas aprobadas del panel de correo» y las que faltan por aprobar en otro.
+  - Al terminar sale una ventana con la lista de lo que pasó. Se puede repetir: no duplica.
+  - Prueba: `panel/plataforma/desk-ia-importar.prueba.js` 7/7.
+- **🗑 Eliminar usuarios** en Oficina → 👥 Usuarios y accesos (pedido: «no me lo bloquees»):
+  - Panel de correo: cualquiera, también administradores. Ruta `/api/oficina/usuarios/borrar`. Solo se cuida que no quede el panel sin ningún Programador.
+  - Desk: cualquiera menos el principal (la cuenta misma de la empresa; a ese se le cambia nombre o clave). Se borran también sus sesiones.
+  - Prueba: `panel/plataforma/eliminar-usuarios.prueba.js` 6/6.
+- **Permiso especial «🧠 Entrenamiento» por usuario del Desk** (para Andrés, fundador de PEX, y para todas las empresas):
+  - Columna nueva en Oficina → 👥 Usuarios y accesos → tabla del Desk. Kaizen marca la casilla y esa persona ve IA del negocio → Entrenamiento (chat de prueba, documentos y memoria).
+  - Columna `desk_usuarios.entrenar` (vacía = según su rol: el gerente sí, los demás no). El principal y Kaizen siempre lo tienen.
+  - Función `puedeEntrenar(u)` en `panel-cliente/desk.js`; la usan `/api/desk/yo` (`clasico`) y `sesionDeGerenteDesk` en `servidor.js`.
+  - Hace falta además que el programa «Entrenamiento de la IA» esté encendido en esa empresa.
+  - Prueba: `panel/plataforma/permiso-entrenar.prueba.js` 11/11 y en el navegador (marcar la casilla → se guarda → aviso).
+- **Video con IA gratis:** no conozco un servicio de video con IA confiable que dé una clave gratis permanente para usarla desde el servidor (algunos dan créditos de prueba al registrarse, que se acaban). La opción sin costo que ya está: «Reel con las láminas» (se arma en el navegador). Las imágenes usan OpenRouter con la clave que ya tienen.

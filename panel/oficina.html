@@ -4265,7 +4265,7 @@ function vAccesos() {
       <div class="tabla-wrap"><table><thead><tr><th>Nombre</th><th>Usuario</th><th>Grupo</th><th>Estado</th><th>Entra al Desk</th><th></th></tr></thead><tbody>
       ${ACC.correo.map(x => `<tr><td>${esc(x.nombre || '')}</td><td>${esc(x.usuario)}</td><td>${esc(x.grupo || '')}</td><td>${x.activo ? '<span class="chip ok">Activo</span>' : '<span class="chip gris">Desactivado</span>'}</td>
         <td>${x.grupo === 'Programador' ? '<span class="chip ok">Siempre</span>' : x.desk === undefined ? '<small>actualiza su panel</small>' : `<label class="sw chico ${x.desk ? 'on' : ''}"><input type="checkbox" data-acc-desk="${x.id}" ${x.desk ? 'checked' : ''} ${deskOn ? '' : 'disabled'}></label>`}</td>
-        <td style="white-space:nowrap">${x.grupo === 'Programador' ? '' : `<button class="btn-mini" data-acc-correo-activo="${x.id}" data-activo="${x.activo ? '0' : '1'}">${x.activo ? 'Desactivar' : 'Activar'}</button>`} <button class="btn-mini" data-acc-correo-clave="${x.id}" data-usuario="${esc(x.usuario)}">Cambiar clave</button></td></tr>`).join('')}
+        <td style="white-space:nowrap">${x.grupo === 'Programador' ? '' : `<button class="btn-mini" data-acc-correo-activo="${x.id}" data-activo="${x.activo ? '0' : '1'}">${x.activo ? 'Desactivar' : 'Activar'}</button>`} <button class="btn-mini" data-acc-correo-clave="${x.id}" data-usuario="${esc(x.usuario)}">Cambiar clave</button> <button class="btn-mini" data-acc-correo-borrar="${x.id}" data-usuario="${esc(x.usuario)}" title="Eliminar este usuario" style="color:#b91c1c">🗑 Eliminar</button></td></tr>`).join('')}
       </tbody></table></div>${deskOn ? '' : '<p class="sub">Para usar «Entra al Desk», primero enciende Zentralia Desk de esta empresa.</p>'}</div>`
     : `<div class="caja"><h2>📧 Panel de correo</h2><div class="vacio">${esc((ACC.correo && ACC.correo.error) || 'Cargando…')}</div></div>`;
   const desk = !dk.slug ? `<div class="caja"><h2>🖥️ Zentralia Desk</h2><div class="vacio">Esta empresa todavía no tiene Zentralia Desk. Se activa en Empresas y programas → la empresa → Automatización → Panel del cliente.</div></div>`
@@ -4273,15 +4273,15 @@ function vAccesos() {
     : `<div class="caja"><div class="cab"><div><h2>🖥️ Zentralia Desk · ${esc(e.nombre || '')}</h2><p class="sub">Usuario principal: <b>${esc(dk.slug)}</b> (con él entra el dueño). Los del panel de correo aparecen aquí cuando entran por primera vez.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn-sec" data-acc="nuevo-desk">+ Nuevo usuario del Desk</button><button class="btn" data-acc="entrar">🖥️ Entrar como Kaizen</button></div></div>
       ${est.desk.programas ? `<div class="prog-desk"><b>🧩 Programas de este Desk</b><span class="sub">Marca lo que esta empresa compró; aparece en su menú y su gerente decide quién lo usa.</span>
         <div class="prog-desk-l">${Object.entries(est.desk.programas_nombres || {}).map(([k, n]) => `<label><input type="checkbox" class="dprog-chk" data-dprog="${esc(dk.slug)}" data-prog-k="${k}" ${est.desk.programas[k] ? 'checked' : ''}> ${esc(n)}</label>`).join('')}</div>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><button class="btn-mini" data-dimportar="${esc(dk.slug)}">🧠 Pasar el entrenamiento de Oficina a este Desk</button><span class="sub">Documentos publicados de 🧠 Conocimiento, instrucciones del asistente y respuestas aprobadas → «Entrenamiento» del Desk.</span></div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><button class="btn-mini" data-dimportar="${esc(dk.slug)}">🧠 Pasar el entrenamiento de Oficina a este Desk</button><span class="sub">Todos los documentos de 🧠 Conocimiento (también borradores), las reglas del Entrenamiento del panel de correo, las instrucciones del asistente y las respuestas aprobadas → «Entrenamiento» del Desk. Se puede repetir: no duplica.</span></div>
         ${est.desk.programas.video_ia ? `<button class="btn-mini" data-dvideo="${esc(dk.slug)}" data-nombre="${esc(e.nombre || '')}" style="margin-top:6px">${est.desk.video_ia && est.desk.video_ia.conectado ? '🎬 Video IA conectado' : '🔑 Clave de video IA'}</button>` : ''}</div>` : ''}
       <div class="fila2" style="align-items:end">${campo('accDominio', 'Dirección del Desk de esta empresa (en Cloudflare → http://localhost:3110)', `<input id="accDominio" value="${esc(est.desk_dominio || '')}" placeholder="ej. ${esc(dk.slug)}.kaizenia.app">`)}<div style="display:flex;gap:8px;padding-bottom:12px"><button class="btn-sec" data-acc="dominio">Guardar dirección</button>${est.desk_dominio ? `<a class="btn-sec" href="https://${esc(est.desk_dominio)}" target="_blank" rel="noopener">Abrir ↗</a>` : ''}</div></div>
-      <div class="tabla-wrap"><table><thead><tr><th>Nombre</th><th>Usuario</th><th>Cargo</th><th>Qué ve</th><th>Viene de</th><th>Estado</th><th></th></tr></thead><tbody>
+      <div class="tabla-wrap"><table><thead><tr><th>Nombre</th><th>Usuario</th><th>Cargo</th><th>Qué ve</th><th title="Ve IA del negocio → Entrenamiento: chat de prueba, documentos y memoria">🧠 Entrenamiento</th><th>Viene de</th><th>Estado</th><th></th></tr></thead><tbody>
       ${(dk.usuarios || []).map(x => { const fijo = x.es_dueno || x.origen === 'correo' || x.oculto; return `<tr data-acc-fila="${x.id}"><td><input data-f="nombre" value="${esc(x.nombre || '')}" style="min-width:150px"></td>
         <td><input data-f="nuevo_usuario" value="${esc(x.usuario)}" ${fijo ? 'disabled title="Este usuario no se renombra"' : ''} style="min-width:150px"></td><td><input data-f="cargo" value="${esc(x.cargo || '')}" style="min-width:110px"></td>
-        <td>${x.es_dueno ? 'Todo' : `<select data-f="rol">${(dk.roles || []).map(r => `<option value="${r}" ${r === x.rol ? 'selected' : ''}>${esc(NOMBRE_ROL[r] || r)}</option>`).join('')}</select>`}</td><td>${ORIGEN_DESK(x)}</td>
+        <td>${x.es_dueno ? 'Todo' : `<select data-f="rol">${(dk.roles || []).map(r => `<option value="${r}" ${r === x.rol ? 'selected' : ''}>${esc(NOMBRE_ROL[r] || r)}</option>`).join('')}</select>`}</td><td style="text-align:center">${x.es_dueno || x.oculto ? '<span class="chip ok" title="Siempre">Siempre</span>' : `<label style="display:inline-flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" class="dprog-chk" data-acc-entrenar="${x.id}" ${x.puede_entrenar ? 'checked' : ''}> ${x.puede_entrenar ? 'Sí' : 'No'}</label>`}</td><td>${ORIGEN_DESK(x)}</td>
         <td>${x.activo ? '<span class="chip ok">Activo</span>' : '<span class="chip gris">Desactivado</span>'}</td>
-        <td style="white-space:nowrap"><button class="btn-mini p" data-acc-desk-guardar="${x.id}">Guardar</button> ${x.origen === 'correo' ? '' : `<button class="btn-mini" data-acc-desk-clave="${x.id}" data-usuario="${esc(x.usuario)}">${x.es_dueno ? 'Clave principal' : 'Clave'}</button>`} ${x.es_dueno ? '' : `<button class="btn-mini" data-acc-desk-activo="${x.id}" data-activo="${x.activo ? '0' : '1'}">${x.activo ? 'Desactivar' : 'Activar'}</button>`}</td></tr>`; }).join('')}
+        <td style="white-space:nowrap"><button class="btn-mini p" data-acc-desk-guardar="${x.id}">Guardar</button> ${x.origen === 'correo' ? '' : `<button class="btn-mini" data-acc-desk-clave="${x.id}" data-usuario="${esc(x.usuario)}">${x.es_dueno ? 'Clave principal' : 'Clave'}</button>`} ${x.es_dueno ? '' : `<button class="btn-mini" data-acc-desk-activo="${x.id}" data-activo="${x.activo ? '0' : '1'}">${x.activo ? 'Desactivar' : 'Activar'}</button> <button class="btn-mini" data-acc-desk-borrar="${x.id}" data-usuario="${esc(x.usuario)}" title="Eliminar este usuario" style="color:#b91c1c">🗑 Eliminar</button>`}</td></tr>`; }).join('')}
       </tbody></table></div><p class="sub">Los que vienen del panel de correo entran con la clave del correo (se cambia arriba). «Qué ve» se puede afinar parte por parte dentro del Desk → Equipo y permisos.</p></div>`;
   return cabecera('👥 Usuarios y accesos', 'Todos los usuarios de cada empresa en un solo lugar: panel de correo, Zentralia Desk y tu usuario Programador') + cajaProg + selector + correo + desk;
 }
@@ -4296,7 +4296,7 @@ document.addEventListener('change', async ev => {
   }
 });
 document.addEventListener('click', async ev => {
-  const b = ev.target.closest('[data-acc],[data-acc-correo-activo],[data-acc-correo-clave],[data-acc-desk-guardar],[data-acc-desk-clave],[data-acc-desk-activo]');
+  const b = ev.target.closest('[data-acc],[data-acc-correo-activo],[data-acc-correo-clave],[data-acc-correo-borrar],[data-acc-desk-guardar],[data-acc-desk-clave],[data-acc-desk-activo],[data-acc-desk-borrar]');
   if (!b || ev.target.closest('.prog-desk')) return;   // las casillas de programas se manejan aparte
   ev.preventDefault();
   const slug = ACC.desk && ACC.desk.slug;
@@ -4329,6 +4329,16 @@ document.addEventListener('click', async ev => {
   if (a === 'dominio') { const r = await api('/api/central/panel-cliente/desk-dominio', { slug, dominio: v('accDominio') }); if (!r.ok) return aviso(r.data.error || 'No se pudo guardar.'); return recargar('Dirección guardada. Recuerda la ruta en Cloudflare hacia http://localhost:3110.'); }
   if (a === 'entrar') { const w = window.open('about:blank', '_blank'); const r = await api('/api/central/panel-cliente/desk-entrar', { slug }); if (!r.ok) { if (w) w.close(); return aviso(r.data.error || 'No se pudo entrar.'); } if (w) w.location.href = r.data.url; return; }
   if (b.dataset.accCorreoActivo) { const r = await api('/api/oficina/usuarios/activo', { empresa_id: Number(ACC.empresa), usuario_id: Number(b.dataset.accCorreoActivo), activo: b.dataset.activo === '1' }); if (!r.ok) return aviso(r.data.error || 'No se pudo cambiar.'); return recargar('Listo.'); }
+  if (b.dataset.accCorreoBorrar) {
+    if (!confirm(`¿Eliminar a «${b.dataset.usuario}» del panel de correo?\n\nYa no podrá entrar. Lo que hizo (reservas, historial) queda guardado con su nombre. No se puede deshacer: si lo necesitas otra vez, lo creas de nuevo.`)) return;
+    const r = await api('/api/oficina/usuarios/borrar', { empresa_id: Number(ACC.empresa), usuario_id: Number(b.dataset.accCorreoBorrar) });
+    if (!r.ok) return aviso(r.data.error || 'No se pudo eliminar.'); return recargar('Usuario eliminado.');
+  }
+  if (b.dataset.accDeskBorrar) {
+    if (!confirm(`¿Eliminar a «${b.dataset.usuario}» del Desk?\n\nYa no podrá entrar y se borran sus mensajes del chat interno. No se puede deshacer: si lo necesitas otra vez, lo creas de nuevo.`)) return;
+    const r = await api('/api/central/panel-cliente/desk-usuario', { slug, id: Number(b.dataset.accDeskBorrar), accion: 'borrar' });
+    if (!r.ok) return aviso(r.data.error || 'No se pudo eliminar.'); return recargar('Usuario eliminado.');
+  }
   if (b.dataset.accCorreoClave) return pedirClave('Nueva clave para ' + b.dataset.usuario + ' (panel de correo)', 8, c => api('/api/oficina/usuarios/clave', { empresa_id: Number(ACC.empresa), usuario_id: Number(b.dataset.accCorreoClave), clave: c }));
   if (b.dataset.accDeskClave) return pedirClave('Nueva clave para ' + b.dataset.usuario + ' (Zentralia Desk)', 8, c => api('/api/central/panel-cliente/desk-usuario', { slug, id: Number(b.dataset.accDeskClave), accion: 'clave', clave: c }));
   if (b.dataset.accDeskActivo) { const r = await api('/api/central/panel-cliente/desk-usuario', { slug, id: Number(b.dataset.accDeskActivo), accion: 'activo', activo: b.dataset.activo === '1' }); if (!r.ok) return aviso(r.data.error || 'No se pudo cambiar.'); return recargar('Listo.'); }
@@ -4359,6 +4369,14 @@ function cajaDeskProgramas() {
       </tbody></table></div>` : '<div class="vacio">Ninguna empresa tiene el Desk encendido todavía.</div>'}
     <p class="sub" style="margin-top:8px">«Redes: publicar» necesita la página de Facebook e Instagram conectada en 📣 Redes sociales de esa empresa, con los permisos de publicar de Meta.</p></div>`;
 }
+// Permiso especial «🧠 Entrenamiento de la IA» por usuario del Desk (4 dic).
+document.addEventListener('change', async ev => {
+  const el = ev.target; if (!el.dataset || !el.dataset.accEntrenar) return;
+  const r = await api('/api/central/panel-cliente/desk-usuario', { slug: ACC.desk && ACC.desk.slug, id: Number(el.dataset.accEntrenar), accion: 'entrenar', entrenar: el.checked });
+  if (!r.ok) { el.checked = !el.checked; return aviso(r.data.error || 'No se pudo cambiar.'); }
+  const x = ((ACC.desk || {}).usuarios || []).find(y => y.id === Number(el.dataset.accEntrenar)); if (x) { x.entrenar = el.checked; x.puede_entrenar = el.checked; }
+  aviso(el.checked ? 'Ahora ve el Entrenamiento de la IA (que recargue su Desk).' : 'Ya no ve el Entrenamiento.'); pintar();
+});
 document.addEventListener('change', async ev => {
   const el = ev.target; if (!el.dataset || !el.dataset.dprog) return;
   const r = await api('/api/central/panel-cliente/desk-programas', { slug: el.dataset.dprog, programas: { [el.dataset.progK]: el.checked } });
@@ -4375,7 +4393,10 @@ document.addEventListener('click', async ev => {
     const r = await api('/api/central/panel-cliente/desk-ia-importar', { slug: im.dataset.dimportar });
     im.disabled = false; im.textContent = '🧠 Pasar el entrenamiento de Oficina a este Desk';
     if (!r.ok) return aviso(r.data.error || 'No se pudo.');
-    return aviso(`Listo: ${r.data.archivos} documento(s) y ${r.data.memoria} respuesta(s) nuevas en el Desk${r.data.instrucciones ? ' · instrucciones: ' + r.data.instrucciones : ''}.`);
+    const d = r.data;
+    return abrirModal(`<h2>🧠 Entrenamiento pasado al Desk</h2><p class="sub">De ${esc(d.empresa || '')}: ${d.documentos_oficina} documento(s) de 🧠 Conocimiento${d.borradores ? ` (${d.borradores} en borrador)` : ''}, ${d.reglas_correo} regla(s) del panel de correo y ${d.memoria} respuesta(s) aprobada(s) nuevas.${d.instrucciones ? ' Instrucciones: ' + esc(d.instrucciones) + '.' : ''}</p>
+      ${(d.nombres || []).length ? `<div style="max-height:46vh;overflow:auto;border:1px solid var(--borde);border-radius:10px;padding:8px 12px">${d.nombres.map(n => `<div>📄 [Oficina] ${esc(n)}</div>`).join('')}</div>` : '<div class="vacio">No había documentos ni reglas para pasar.</div>'}
+      <p class="sub">En el Desk se ven en IA del negocio → Entrenamiento → «Archivos de entrenamiento» y «Memoria».</p><div class="pie"><button class="btn" data-cerrar-modal>Listo</button></div>`);
   }
   const b = ev.target.closest('[data-dvideo]'); if (!b) return;
   const e = (DPROG && DPROG.empresas.find(x => x.slug === b.dataset.dvideo)) || { nombre: b.dataset.nombre || '', video_ia: (ACC && ACC.desk && ACC.desk.estado && ACC.desk.estado.desk && ACC.desk.estado.desk.video_ia) || {} };

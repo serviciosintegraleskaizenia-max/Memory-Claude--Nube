@@ -110,7 +110,7 @@ async function sesionDe(req) {
 async function sesionDeGerenteDesk(req) {
   if (!cookies(req).zd_sesion) return null;
   const u = await desk.sesion(req).catch(() => null);
-  if (!u || !u.desk || !u.cuenta_activa || !(u.rol === 'gerente' || u.es_dueno || u.oculto)) return null;
+  if (!u || !u.desk || !u.cuenta_activa || !desk.puedeEntrenar(u)) return null;
   if (!desk.programasDe(u.desk_config || {}).entrenamiento) return null;
   return (await pool.query('SELECT * FROM cuentas WHERE id = $1 AND activa = TRUE', [u.cuenta_id])).rows[0] || null;
 }
@@ -1110,9 +1110,9 @@ ruta('POST', '/api/interno/desk-programador', async (req, res) => {
 // Oficina: los usuarios del Desk de una empresa (para «Usuarios y accesos»).
 ruta('GET', '/api/interno/desk-usuarios', async (req, res, _p, url) => {
   const c = await cuentaInterna(req, res, url.searchParams.get('usuario')); if (!c) return;
-  const r = await pool.query(`SELECT id, usuario, nombre, cargo, rol, activo, es_dueno, oculto, origen, visto, (clave_hash IS NOT NULL AND clave_hash <> '') AS tiene_clave
+  const r = await pool.query(`SELECT id, usuario, nombre, cargo, rol, activo, es_dueno, oculto, origen, visto, entrenar, (clave_hash IS NOT NULL AND clave_hash <> '') AS tiene_clave
     FROM desk_usuarios WHERE cuenta_id = $1 ORDER BY es_dueno DESC, oculto, lower(nombre)`, [c.id]);
-  json(res, 200, { usuarios: r.rows, roles: Object.keys(desk.ROLES), dominio: c.desk_dominio, correo: !!(c.desk_correo_url && c.desk_correo_clave) });
+  json(res, 200, { usuarios: r.rows.map(x => ({ ...x, puede_entrenar: desk.puedeEntrenar(x) })), roles: Object.keys(desk.ROLES), dominio: c.desk_dominio, correo: !!(c.desk_correo_url && c.desk_correo_clave) });
 });
 ruta('POST', '/api/interno/desk-usuarios', async (req, res) => {
   const f = await leerCuerpo(req);
@@ -1138,6 +1138,19 @@ ruta('POST', '/api/interno/desk-usuarios', async (req, res) => {
     if (u.es_dueno) { await pool.query('UPDATE cuentas SET clave_hash = $2 WHERE id = $1', [c.id, hashClave(clave)]); await pool.query('DELETE FROM sesiones WHERE cuenta_id = $1', [c.id]); }
     else await pool.query('UPDATE desk_usuarios SET clave_hash = $2 WHERE id = $1', [u.id, hashClave(clave)]);
     await pool.query('DELETE FROM desk_sesiones WHERE usuario_id = $1', [u.id]);
+    return json(res, 200, { ok: true });
+  }
+  // Permiso especial «🧠 Entrenamiento de la IA» (lo enciende Kaizen en Oficina).
+  if (f.accion === 'entrenar') {
+    if (u.es_dueno || u.oculto) return json(res, 400, { error: 'El principal y el usuario de Kaizen siempre lo tienen.' });
+    await pool.query('UPDATE desk_usuarios SET entrenar = $2 WHERE id = $1', [u.id, f.entrenar === true]);
+    return json(res, 200, { ok: true });
+  }
+  // Eliminar (4 dic): cualquiera menos el principal, que es la cuenta misma de la empresa (a ese se le cambia nombre o clave).
+  if (f.accion === 'borrar') {
+    if (u.es_dueno) return json(res, 400, { error: 'El usuario principal es la cuenta de la empresa: no se elimina. Cámbiale el nombre o la clave.' });
+    await pool.query('DELETE FROM desk_sesiones WHERE usuario_id = $1', [u.id]);
+    await pool.query('DELETE FROM desk_usuarios WHERE id = $1', [u.id]);
     return json(res, 200, { ok: true });
   }
   if (f.accion === 'activo') {

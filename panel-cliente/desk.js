@@ -21,6 +21,8 @@ const PROGRAMAS = {
   redes_publicar: { n: 'Redes sociales: publicar y programar', porDefecto: false },
   video_ia: { n: 'Reels y video con IA', porDefecto: false }
 };
+// Quién ve «Entrenamiento» (chat de prueba, documentos y memoria): el dueño, Kaizen, y quien tenga el permiso especial (por defecto, el gerente).
+const puedeEntrenar = u => Boolean(u && (u.es_dueno || u.oculto || (u.entrenar === true) || ((u.entrenar === null || u.entrenar === undefined) && u.rol === 'gerente')));
 const programasDe = cfg => Object.fromEntries(Object.entries(PROGRAMAS).map(([k, v]) => [k, cfg && cfg.programas && typeof cfg.programas[k] === 'boolean' ? cfg.programas[k] : v.porDefecto]));
 const ROLES = {
   gerente: MODULOS,
@@ -165,7 +167,7 @@ module.exports = function instalarDesk(ctx) {
       fiscal: { proveedor: (cfg.fiscal || {}).proveedor || '', serie: (cfg.fiscal || {}).serie || '', guardado: !!(cfg.fiscal || {}).clave_enc },
       recibos_pendientes: recibos, anuncios, programas: programasDe(cfg),
       // Entrenamiento (chat de prueba, documentos y memoria): lo ve el gerente de cada empresa si el programa está encendido.
-      clasico: !!((u.es_dueno || u.oculto || u.rol === 'gerente') && programasDe(cfg).entrenamiento), programador: u.origen === 'kaizen'
+      clasico: !!(puedeEntrenar(u) && programasDe(cfg).entrenamiento), programador: u.origen === 'kaizen'
     });
   });
   ruta('POST', '/api/desk/salir', async (req, res) => { await salir(req); res.setHeader('Set-Cookie', borrarCookie); json(res, 200, { ok: true }); });
@@ -923,5 +925,5 @@ $('#e').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;nota=+b.da
 $('#env').onclick=async()=>{$('#env').disabled=true;const r=await fetch('/api/encuesta/'+u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nota,comentario:$('#com').value,nombre:q.get('n')||'',ref:q.get('r')||'',quien:q.get('q')||''})});const d=await r.json().catch(()=>({}));
 if(r.ok)$('#c').innerHTML='<div style="font-size:46px">🙏</div><h1>¡Gracias!</h1><p>Tu opinión ya nos llegó.</p>';else{$('#m').textContent=d.error||'No se pudo enviar.';$('#env').disabled=false;}};})();<\/script></body></html>`;
 
-  return { ROLES, PROGRAMAS, programasDe, crearEntrada, usarEntrada, alEntrarCuenta, entrarTrabajador, salir, borrarCookie, configurar, estadoInterno, mantenimiento, sesion, modelos, guardarModelo, borrarModelo, sembrar, PAGINA_ENCUESTA, textoEntrenamiento, revisarTareas };
+  return { ROLES, PROGRAMAS, programasDe, puedeEntrenar, crearEntrada, usarEntrada, alEntrarCuenta, entrarTrabajador, salir, borrarCookie, configurar, estadoInterno, mantenimiento, sesion, modelos, guardarModelo, borrarModelo, sembrar, PAGINA_ENCUESTA, textoEntrenamiento, revisarTareas };
 };

@@ -1322,16 +1322,28 @@ module.exports = function crearCentral({ client, config, registrar, CARPETA }) {
     if (req.method === 'POST' && accion === 'desk-ia-importar') {
       const f = await leerCuerpo(req);
       const c = await clienteAuto(f.slug);
-      const e = (await client.query('SELECT a.empresa_id, e.nombre, e.conocimiento_ajustes FROM automatizacion_clientes a JOIN empresas e ON e.id = a.empresa_id WHERE a.slug = $1', [c.slug]).catch(() => ({ rows: [] }))).rows[0];
+      const e = (await client.query('SELECT a.empresa_id, e.* FROM automatizacion_clientes a JOIN empresas e ON e.id = a.empresa_id WHERE a.slug = $1', [c.slug]).catch(() => ({ rows: [] }))).rows[0];
       if (!e) return json(res, 400, { error: 'Esta automatización no está unida a una empresa de Oficina.' });
-      const docs = (await client.query("SELECT nombre, carpeta, subcarpeta, documentos FROM conocimiento_archivos WHERE empresa_id = $1 AND estado = 'publicado' ORDER BY carpeta, nombre", [e.empresa_id]).catch(() => ({ rows: [] }))).rows;
-      const archivos = docs.map(d => ({ nombre: [d.carpeta === 'chatbot' ? '' : d.carpeta, d.subcarpeta, d.nombre].filter(Boolean).join(' · '),
-        texto: (Array.isArray(d.documentos) ? d.documentos : []).map(x => [x.titulo ? '# ' + x.titulo : '', Array.isArray(x.lineas) ? x.lineas.join('\n') : (x.texto || '')].filter(Boolean).join('\n')).join('\n\n') }));
+      // Todos los documentos de 🧠 Conocimiento (publicados y borradores; de cada nombre, el publicado o el borrador más nuevo).
+      const docs = (await client.query(`SELECT DISTINCT ON (lower(nombre)) nombre, carpeta, subcarpeta, estado, documentos FROM conocimiento_archivos
+        WHERE empresa_id = $1 AND estado IN ('publicado', 'borrador') ORDER BY lower(nombre), (estado = 'publicado') DESC, id DESC`, [e.empresa_id]).catch(() => ({ rows: [] }))).rows;
+      const textoDoc = d => (Array.isArray(d.documentos) ? d.documentos : []).map(x => [x.titulo ? '# ' + x.titulo : '', Array.isArray(x.lineas) ? x.lineas.join('\n') : (x.texto || '')].filter(Boolean).join('\n')).join('\n\n');
+      const archivos = docs.map(d => ({ nombre: [d.carpeta === 'chatbot' ? '' : d.carpeta, d.subcarpeta, d.nombre].filter(Boolean).join(' · '), texto: textoDoc(d) }));
+      // Lo que el equipo le enseñó al asistente en el panel de correo (Entrenamiento → reglas aprobadas).
+      let reglas = [];
+      if (e.base_datos && !e.sin_panel) {
+        try { reglas = await conEmpresa(e, async db => (await db.query("SELECT texto, estado FROM reglas_entrenamiento WHERE estado IN ('aprobada', 'confirmada', 'por_aprobar') ORDER BY id")).rows); }
+        catch (err) { reglas = []; }
+      }
+      const aprobadas = reglas.filter(x => x.estado === 'aprobada'), otras = reglas.filter(x => x.estado !== 'aprobada');
+      if (aprobadas.length) archivos.push({ nombre: 'Reglas aprobadas del panel de correo', texto: 'Reglas que el equipo le enseñó al asistente (aprobadas):\n\n' + aprobadas.map((x, n) => `${n + 1}. ${x.texto}`).join('\n') });
+      if (otras.length) archivos.push({ nombre: 'Reglas por aprobar del panel de correo', texto: 'Reglas que el equipo propuso y todavía no se aprobaron (úsalas con cuidado):\n\n' + otras.map((x, n) => `${n + 1}. ${x.texto}`).join('\n') });
       const ejemplos = (await client.query("SELECT cliente, ideal FROM conocimiento_ejemplos WHERE empresa_id = $1 AND estado = 'aprobado' AND ideal <> '' ORDER BY id DESC LIMIT 300", [e.empresa_id]).catch(() => ({ rows: [] }))).rows;
       const aj = e.conocimiento_ajustes || {};
       const r = await puente.iaImportar(c.slug, { archivos, memoria: ejemplos.map(x => ({ pregunta: x.cliente, respuesta: x.ideal })), instrucciones: aj.instrucciones || '' });
-      await registrar(u, 'desk_ia_importar', 'automatizacion', c.slug, '', `${r.archivos} doc · ${r.memoria} resp.`, '');
-      return json(res, 200, { ...r, documentos_oficina: docs.length, respuestas_oficina: ejemplos.length });
+      await registrar(u, 'desk_ia_importar', 'automatizacion', c.slug, '', `${r.archivos} doc · ${r.memoria} resp. · ${reglas.length} reglas`, '');
+      return json(res, 200, { ...r, documentos_oficina: docs.length, borradores: docs.filter(d => d.estado === 'borrador').length, reglas_correo: reglas.length, respuestas_oficina: ejemplos.length,
+        nombres: archivos.map(a => a.nombre), empresa: e.nombre });
     }
     if (req.method === 'POST' && accion === 'desk-video') {
       const f = await leerCuerpo(req);
