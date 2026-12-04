@@ -821,6 +821,9 @@ Decisiones del dueño: una caja por local · precio con IGV incluido (la factura
   6. Diseño con IA de carruseles: se pedía 1:1 y se recortaba a 4:5; ahora se pide 4:5.
   7. PDF: «€ ₡ ₲ −» se perdían (ahora EUR, CRC, PYG, -); «Probar todo» ya no se cae si los datos del banco están mal; ver un alta que no existe dice «No existe esa alta».
 
+- **Después de los arreglos: tanda completa otra vez, 36 archivos de pruebas en verde** (diseno-ia y redes piden el Desk con la IA falsa en 3394; desk3 y alta-clientes, en 3399). Paquete `zentralia-actualizacion.zip` del 4 dic (mañana) armado con todo esto + el instalador del Desk arreglado.
+  Al instalar: revisar en Oficina → Ingresos que la mensualidad de Somos Viajes diga «🧾 mensualidad del sistema» (si dice «otro servicio», tocar «(cambiar)»).
+
 ## 4 dic (13) · Idea nueva del dueño: registrar la marca y que todo lo que sale de la oficina «tenga dueño»
 Pedido (para pensarlo): registrar la marca y poner en el sistema un código / sello / firma en todo lo que sale de Zentralia.
 - Parte legal (la hace el dueño, con abogado de propiedad intelectual): **marca** en INDECOPI (Dirección de Signos Distintivos) para «Zentralia» y «Kaizen IA» (clases de Niza sugeridas: 9 software, 42 software en la nube/desarrollo, 35 publicidad y gestión); **derecho de autor del software** en INDECOPI (Dirección de Derecho de Autor, registro de programa de ordenador). Costos y requisitos: verificarlos en indecopi.gob.pe (no inventados aquí).
