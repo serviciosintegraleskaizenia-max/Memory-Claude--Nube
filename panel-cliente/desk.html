@@ -641,7 +641,7 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
   }
 
   /* ---------- Estado ---------- */
-  const D = { clientes: [], citas: [], productos: [], categorias: [], ventas: [], cotizaciones: [], compras: [], proveedores: [], gastos: [], nomina: [], fichas: [], tareas: [], encuestas: [], config: {} };
+  const D = { clientes: [], citas: [], productos: [], categorias: [], ventas: [], cotizaciones: [], compras: [], proveedores: [], gastos: [], nomina: [], fichas: [], tareas: [], encuestas: [], cajas: [], cierres: [], config: {} };
   let YO = null, INFO = null, USUARIOS = [];
   const S = {
     vista: 'inicio', canal: 'todas', sub: 'todas', sel: null, nota: false, mes: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
@@ -985,10 +985,10 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
     const pagado = pagadoDe(v), ult = (v.pagos || []).slice(-1)[0] || {};
     const cuerpo = `${on('logo') && l ? `<div class="c"><img class="logo" src="${location.origin}${esc(l)}" alt=""></div>` : ''}
       <div class="c"><b>${esc(e.nombre)}</b>${on('ruc') ? `<br>${esc(e.ruc || '')}<br>${esc(e.direccion || '')}` : ''}</div><hr>
-      ${on('numero') ? `<div class="c"><b>${esCotizacion ? 'COTIZACIÓN' : 'RECIBO'} ${esc(v.n)}</b><br>${dma(v.f)}</div><hr>` : ''}
-      ${on('cliente') ? `Cliente: ${esc(v.cli || 'Cliente varios')}<br>` : ''}
-      ${on('detalle') ? `<table>${items}</table><hr><b>TOTAL ${dinero(v.total)}</b>${!esCotizacion && pagado < num(v.total) ? `<br>Pagado ${dinero(pagado)} · <b>Resta ${dinero(num(v.total) - pagado)}</b>` : ''}<br>` : ''}
-      ${on('pago') && !esCotizacion && ult.forma ? `${esc(ult.forma)}${ult.banco ? ' · ' + esc(ult.banco) : ''}${ult.op ? ' · Op. ' + esc(ult.op) : ''}<br>` : ''}
+      ${on('numero') ? `<div class="c"><b>${esCotizacion ? 'COTIZACIÓN' : ({ Factura: 'FACTURA', Boleta: 'BOLETA DE VENTA', 'Nota de venta': 'NOTA DE VENTA' }[(v.comp || {}).tipo] || 'RECIBO')} ${esc(v.n)}</b><br>${dma(v.f)}</div><hr>` : ''}
+      ${on('cliente') ? `Cliente: ${esc(v.cli || 'Cliente varios')}<br>${(v.comp || {}).ruc ? esc(docFiscal()) + ': ' + esc(v.comp.ruc) + '<br>' : ''}` : ''}
+      ${on('detalle') ? `<table>${items}</table><hr>${!esCotizacion && (v.comp || {}).igv ? `Base ${dinero(v.comp.base)} · ${esc(v.comp.imp || 'IGV')} ${num(v.comp.tasa)} % ${dinero(v.comp.igv)}<br>` : ''}<b>TOTAL ${dinero(v.total)}</b>${!esCotizacion && pagado < num(v.total) ? `<br>Pagado ${dinero(pagado)} · <b>Resta ${dinero(num(v.total) - pagado)}</b>` : ''}<br>` : ''}
+      ${on('pago') && !esCotizacion && ult.forma ? `${esc(ult.forma)}${ult.banco ? ' · ' + esc(ult.banco) : ''}${ult.op ? ' · Op. ' + esc(ult.op) : ''}<br>${ult.recibido ? `Recibido ${dinero(ult.recibido)} · Vuelto ${dinero(ult.vuelto || 0)}<br>` : ''}` : ''}
       ${!esCotizacion && pagado >= num(v.total) ? '<div class="c" style="margin-top:6px"><span class="sello">PAGADO</span></div>' : ''}
       ${(t.extras || []).map(x => `<div>${esc(x)}</div>`).join('')}
       ${on('pie') ? `<hr><div class="c">${esc(e.pie || 'Gracias por su compra')}</div>` : ''}
@@ -1465,14 +1465,104 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
     const filtro = v => !q || [v.n, v.cli, v.det].join(' ').toLowerCase().includes(q);
     const ventas = D.ventas.filter(filtro).sort((a, b) => String(b.f + b.n).localeCompare(a.f + a.n)), cot = D.cotizaciones.filter(filtro).sort((a, b) => String(b.f + b.n).localeCompare(a.f + a.n));
     return `<div class="cab"><div><h1>Ventas y cotizaciones</h1><p>Las cotizaciones (presupuesto, proforma o propuesta) van aparte y no suman. Al convertirla en venta se cierra. Cada venta pagada o abonada tiene su recibo.</p></div>
-      <div class="acciones"><button class="btn" id="nuevaVenta">${t === 'ventas' ? '+ Nueva venta' : '+ Nueva cotización'}</button></div></div>
-      <div class="tabs" id="tabsVen"><button class="${t === 'ventas' ? 'on' : ''}" data-t="ventas">Ventas (${D.ventas.length})</button><button class="${t === 'cotiz' ? 'on' : ''}" data-t="cotiz">Cotizaciones (${D.cotizaciones.length})</button></div>
-      <div class="herram"><input class="entrada" id="qVen" value="${esc(S.qVen || '')}" placeholder="Buscar por número, cliente o detalle…" style="flex:1;min-width:200px">${btnExp(t === 'ventas' ? 'Ventas' : 'Cotizaciones')}</div>
+      <div class="acciones"><button class="btn" id="nuevaVenta">${t === 'cotiz' ? '+ Nueva cotización' : '+ Nueva venta'}</button></div></div>
+      <div class="tabs" id="tabsVen"><button class="${t === 'ventas' ? 'on' : ''}" data-t="ventas">Ventas (${D.ventas.length})</button><button class="${t === 'cotiz' ? 'on' : ''}" data-t="cotiz">Cotizaciones (${D.cotizaciones.length})</button><button class="${t === 'caja' ? 'on' : ''}" data-t="caja">💵 Caja</button></div>
+      ${t === 'caja' ? vCaja() : `<div class="herram"><input class="entrada" id="qVen" value="${esc(S.qVen || '')}" placeholder="Buscar por número, cliente o detalle…" style="flex:1;min-width:200px">${btnExp(t === 'ventas' ? 'Ventas' : 'Cotizaciones')}</div>
       <div class="caja scroll-x"><table class="tabla">${t === 'ventas'
         ? `<thead><tr><th>N.º</th><th>Fecha</th><th>Cliente</th><th>Detalle</th><th class="der">Total</th><th class="der">Pagado</th><th>Forma</th><th>Estado</th><th></th></tr></thead><tbody>${ventas.map(v => { const p = pagadoDe(v), u = (v.pagos || []).slice(-1)[0] || {}; return `<tr><td class="num">${esc(v.n)}</td><td class="num">${dm(v.f)}</td><td>${esc(v.cli || 'Cliente varios')}</td><td>${esc(v.det)}</td><td class="num der">${v.woo && !num(v.total) && num(v.total_tienda) ? `<s title="No cuenta: ${esc(v.estado)} en la tienda">${dinero(v.total_tienda)}</s>` : dinero(v.total)}</td><td class="num der">${dinero(p)}</td><td>${esc([u.forma, u.banco].filter(Boolean).join(' · ') || '—')}</td><td>${v.woo ? chipTienda(v, p) : p >= num(v.total) ? '<span class="chip ok">Pagada</span>' : `<span class="chip warn">${p ? 'Abono · resta ' : 'Por cobrar '}${dinero(num(v.total) - p)}</span>`}</td><td style="white-space:nowrap"><button class="btn sec mini" data-recibo="${esc(v.id)}">Recibo</button>${p < num(v.total) && !v.woo ? ` <button class="btn sec mini" data-abono="${esc(v.id)}">+ Abono</button>` : ''} <button class="btn sec mini" data-verventa="${esc(v.id)}">Ver</button></td></tr>`; }).join('') || '<tr><td colspan="9" class="sub">Todavía no hay ventas.</td></tr>'}</tbody>`
-        : `<thead><tr><th>N.º</th><th>Fecha</th><th>Cliente</th><th>Detalle</th><th class="der">Total</th><th>Estado</th><th></th></tr></thead><tbody>${cot.map(c => `<tr><td class="num">${esc(c.n)}</td><td class="num">${dm(c.f)}</td><td>${esc(c.cli)}</td><td>${esc(c.det)}</td><td class="num der">${dinero(c.total)}</td><td><select class="entrada" data-estcot="${esc(c.id)}">${['Borrador', 'Enviada', 'Aceptada', 'Rechazada'].map(e => `<option ${e === c.estado ? 'selected' : ''}>${e}</option>`).join('')}</select></td><td style="white-space:nowrap"><button class="btn sec mini" data-pdfcot="${esc(c.id)}">PDF</button> ${c.estado !== 'Aceptada' && c.estado !== 'Rechazada' ? `<button class="btn mini" data-convertir="${esc(c.id)}">Convertir en venta</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="sub">No hay cotizaciones.</td></tr>'}</tbody>`}</table></div>`;
+        : `<thead><tr><th>N.º</th><th>Fecha</th><th>Cliente</th><th>Detalle</th><th class="der">Total</th><th>Estado</th><th></th></tr></thead><tbody>${cot.map(c => `<tr><td class="num">${esc(c.n)}</td><td class="num">${dm(c.f)}</td><td>${esc(c.cli)}</td><td>${esc(c.det)}</td><td class="num der">${dinero(c.total)}</td><td><select class="entrada" data-estcot="${esc(c.id)}">${['Borrador', 'Enviada', 'Aceptada', 'Rechazada'].map(e => `<option ${e === c.estado ? 'selected' : ''}>${e}</option>`).join('')}</select></td><td style="white-space:nowrap"><button class="btn sec mini" data-pdfcot="${esc(c.id)}">PDF</button> ${c.estado !== 'Aceptada' && c.estado !== 'Rechazada' ? `<button class="btn mini" data-convertir="${esc(c.id)}">Convertir en venta</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="sub">No hay cotizaciones.</td></tr>'}</tbody>`}</table></div>`}`;
   };
-  const FORMAS = ['Efectivo', 'Transferencia', 'Tarjeta', 'Yape', 'Plin', 'PayPal', 'Depósito', 'Otro'];
+  const FORMAS = ['Efectivo', 'Yape', 'Plin', 'Otra billetera digital', 'Tarjeta', 'Transferencia', 'Depósito', 'PayPal', 'Otro'];
+  // ---------- 💵 Caja diaria (4 dic) ----------
+  // Una caja por local; se abre con un fondo para dar vuelto; al cerrar se cuenta el efectivo y queda el día en el expediente (con su PDF).
+  const cajas = () => D.cajas.length ? D.cajas : [{ id: 'principal', n: 'Caja principal', fondo: 0 }];
+  const cajaSel = () => cajas().find(c => c.id === S.caja) || cajas()[0];
+  const turnoDe = (cid, f) => D.cierres.find(x => x.caja === cid && x.f === f);
+  function resumenCaja(cid, f) {
+    const pagos = [];
+    for (const v of D.ventas) for (const pg of v.pagos || []) if (pg.f === f && (pg.caja || v.caja || 'principal') === cid) pagos.push({ ...pg, v });
+    const porForma = {}; for (const pg of pagos) porForma[pg.forma || 'Otro'] = r2((porForma[pg.forma || 'Otro'] || 0) + num(pg.monto));
+    const t = turnoDe(cid, f) || {}, movs = t.movs || [];
+    const ingresos = r2(movs.filter(m => m.tipo === 'ingreso').reduce((a, m) => a + num(m.monto), 0)), retiros = r2(movs.filter(m => m.tipo === 'retiro').reduce((a, m) => a + num(m.monto), 0));
+    const efectivo = porForma.Efectivo || 0, total = r2(pagos.reduce((a, pg) => a + num(pg.monto), 0));
+    return { pagos, porForma, total, efectivo, ingresos, retiros, movs, nVentas: new Set(pagos.map(pg => pg.v.id)).size, esperado: r2(num(t.fondo) + efectivo + ingresos - retiros) };
+  }
+  function vCaja() {
+    const cs = cajas(), c = cajaSel(), hoy = HOY(), t = turnoDe(c.id, hoy), r = resumenCaja(c.id, hoy);
+    const pendientes = D.cierres.filter(x => x.estado === 'abierta' && x.f < hoy);
+    const sel = `<div class="acciones" style="margin-bottom:10px">${cs.length > 1 ? `<label class="campo" style="margin:0">Caja / local<select id="cajaSel">${cs.map(x => `<option value="${esc(x.id)}" ${x.id === c.id ? 'selected' : ''}>${esc(x.n)}</option>`).join('')}</select></label>` : `<b>🏪 ${esc(c.n)}</b>`}
+      ${esGerente() ? `<button class="btn sec mini" data-nuevacaja>+ Caja / local</button><button class="btn sec mini" data-editarcaja="${esc(c.id)}">✏️ Editar caja</button>` : ''}</div>`;
+    const avisos = pendientes.map(x => `<div class="caja alerta">⚠️ <span>La caja <b>${esc(x.cajaN || x.caja)}</b> del <b>${dma(x.f)}</b> quedó abierta.</span><button class="btn mini" data-cerrarcaja="${esc(x.id)}">🔒 Cerrarla</button></div>`).join('');
+    let cuerpo;
+    if (!t) cuerpo = `<div class="caja" style="max-width:520px"><h3>🔓 Abrir la caja de hoy</h3><p class="sub" style="margin-top:0">El fondo es el efectivo con el que empiezas, para dar vuelto.</p>
+      <label class="campo">Fondo de caja (${esc(MONEDA)})<input id="fondoCaja" inputmode="decimal" value="${num(c.fondo) ? num(c.fondo).toFixed(2) : ''}" placeholder="Ej.: 100.00"></label><button class="btn" id="abrirCaja">Abrir caja</button></div>`;
+    else {
+      const card = (n, v, sub) => `<div class="caja" style="margin:0"><small class="sub">${n}</small><h2 style="margin:4px 0 0">${v}</h2>${sub ? `<small class="sub">${sub}</small>` : ''}</div>`;
+      const otras = Object.entries(r.porForma).filter(([k]) => k !== 'Efectivo');
+      cuerpo = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:12px">
+          ${card('Fondo inicial', dinero(t.fondo), 'Abrió ' + esc(t.abierta_por || '') + ' · ' + esc(horaDe(t.abierta_en)))}${card('Vendido hoy', dinero(r.total), r.nVentas + ' venta(s)')}
+          ${card('Efectivo cobrado', dinero(r.efectivo))}${card('Otros medios', dinero(r2(r.total - r.efectivo)), otras.map(([k, v]) => esc(k) + ' ' + dinero(v)).join(' · '))}
+          ${card('💵 Efectivo esperado', dinero(r.esperado), 'fondo + efectivo' + (r.ingresos ? ' + ingresos' : '') + (r.retiros ? ' − retiros' : ''))}</div>
+        ${t.estado === 'cerrada' ? `<div class="caja" style="border-left:5px solid ${num(t.diferencia) === 0 ? 'var(--ok)' : 'var(--bad)'}">🔒 <b>Caja cerrada</b> por ${esc(t.cerrada_por || '')} · ${esc(horaDe(t.cerrada_en))} · contado ${dinero(t.contado)} · ${num(t.diferencia) === 0 ? 'cuadra exacto ✅' : (num(t.diferencia) > 0 ? 'sobrante ' : 'faltante ') + dinero(Math.abs(num(t.diferencia)))}
+            <a class="btn sec mini" href="/api/desk/cierres/${encodeURIComponent(t.id)}/pdf" target="_blank" rel="noopener">📄 PDF del cierre</a></div>`
+          : `<div class="acciones" style="margin-bottom:10px"><button class="btn sec" data-movcaja="ingreso">+ Ingreso de efectivo</button><button class="btn sec" data-movcaja="retiro">− Retiro / gasto de caja</button><button class="btn" data-cerrarcaja="${esc(t.id)}" style="margin-left:auto">🔒 Cerrar caja</button></div>`}
+        <div class="caja scroll-x"><h3>Cobros de hoy</h3><table class="tabla"><thead><tr><th>Venta</th><th>Cliente</th><th>Comprobante</th><th>Forma</th><th class="der">Monto</th><th class="der">Recibido</th><th class="der">Vuelto</th></tr></thead><tbody>
+          ${r.pagos.map(pg => `<tr><td class="num">${esc(pg.v.n)}</td><td>${esc(pg.v.cli || 'Cliente varios')}</td><td>${esc((pg.v.comp || {}).tipo || 'Boleta')}</td><td>${esc(pg.forma || '')}</td><td class="num der">${dinero(pg.monto)}</td><td class="num der">${pg.recibido ? dinero(pg.recibido) : '—'}</td><td class="num der">${pg.vuelto ? dinero(pg.vuelto) : '—'}</td></tr>`).join('') || '<tr><td colspan="7" class="sub">Todavía no hay cobros hoy en esta caja.</td></tr>'}
+          ${r.movs.map(m => `<tr><td colspan="3" class="sub">${esc(horaDe(m.hora))} · ${m.tipo === 'retiro' ? '− Retiro' : '+ Ingreso'} · ${esc(m.nota || '')} (${esc(m.por || '')})</td><td>Efectivo</td><td class="num der">${m.tipo === 'retiro' ? '− ' : ''}${dinero(m.monto)}</td><td></td><td></td></tr>`).join('')}</tbody></table></div>`;
+    }
+    const exp = D.cierres.filter(x => x.estado === 'cerrada').sort((a, b) => String(b.f + b.caja).localeCompare(a.f + a.caja));
+    return sel + avisos + cuerpo + `<div class="caja scroll-x" style="margin-top:12px"><h3>📁 Expediente de cierres</h3><table class="tabla"><thead><tr><th>Fecha</th><th>Caja</th><th class="der">Vendido</th><th class="der">Esperado</th><th class="der">Contado</th><th>Diferencia</th><th>Cerró</th><th></th></tr></thead><tbody>
+      ${exp.map(x => `<tr><td class="num">${dma(x.f)}</td><td>${esc(x.cajaN || x.caja)}</td><td class="num der">${dinero((x.resumen || {}).total)}</td><td class="num der">${dinero(x.esperado)}</td><td class="num der">${dinero(x.contado)}</td><td>${num(x.diferencia) === 0 ? '<span class="chip ok">Cuadra</span>' : `<span class="chip warn">${num(x.diferencia) > 0 ? 'Sobra' : 'Falta'} ${dinero(Math.abs(num(x.diferencia)))}</span>`}</td><td>${esc(x.cerrada_por || '')}</td><td><a class="btn sec mini" href="/api/desk/cierres/${encodeURIComponent(x.id)}/pdf" target="_blank" rel="noopener">📄 PDF</a></td></tr>`).join('') || '<tr><td colspan="8" class="sub">Aquí queda cada día que cierres la caja, con su PDF.</td></tr>'}</tbody></table></div>`;
+  }
+  function ventanaCerrarCaja(id) {
+    const t = D.cierres.find(x => x.id === id); if (!t) return;
+    const r = resumenCaja(t.caja, t.f);
+    ventana('🔒 Cerrar caja · ' + (t.cajaN || '') + ' · ' + dma(t.f), `<p style="margin:0">Efectivo esperado en caja: <b>${dinero(r.esperado)}</b> <span class="sub">(fondo ${dinero(t.fondo)} + efectivo ${dinero(r.efectivo)}${r.ingresos ? ' + ingresos ' + dinero(r.ingresos) : ''}${r.retiros ? ' − retiros ' + dinero(r.retiros) : ''})</span></p>
+      <p class="sub">Vendido: ${dinero(r.total)} en ${r.nVentas} venta(s)${Object.keys(r.porForma).length ? ' · ' + Object.entries(r.porForma).map(([k, v]) => esc(k) + ' ' + dinero(v)).join(' · ') : ''}</p>
+      <label class="campo">Efectivo contado (cuenta billetes y monedas)<input id="ccContado" inputmode="decimal" value="${r.esperado.toFixed(2)}"></label>
+      <p id="ccDif" style="font-weight:700;margin:4px 0">Cuadra exacto ✅</p>
+      <label class="campo">Nota (opcional)<input id="ccNota" maxlength="300" placeholder="Ej.: faltó un sol por redondeo"></label>`,
+      '<button class="btn sec" data-cerrar>Cancelar</button><button class="btn" id="okCerrarCaja">Cerrar y guardar en el expediente</button>', 560);
+    const dif = () => r2(num(val('ccContado')) - r.esperado);
+    $('#ccContado').addEventListener('input', () => { const d = dif(); $('#ccDif').textContent = d === 0 ? 'Cuadra exacto ✅' : (d > 0 ? 'Sobrante ' : 'Faltante ') + dinero(Math.abs(d)); $('#ccDif').style.color = d === 0 ? 'var(--ok)' : 'var(--bad)'; });
+    $('#okCerrarCaja').onclick = async () => {
+      const ventas = r.pagos.map(pg => ({ n: pg.v.n, cli: pg.v.cli, comp: (pg.v.comp || {}).tipo || 'Boleta', monto: num(pg.monto), forma: pg.forma }));
+      const doc = { ...t, estado: 'cerrada', contado: r2(num(val('ccContado'))), esperado: r.esperado, diferencia: dif(), nota: val('ccNota'), cerrada_por: YO.n, cerrada_en: new Date().toISOString(),
+        resumen: { total: r.total, nVentas: r.nVentas, porForma: r.porForma, efectivo: r.efectivo, ingresos: r.ingresos, retiros: r.retiros, ventas } };
+      if (await hacer(() => guardarDoc('cierres', doc), 'Caja cerrada y guardada en el expediente') === undefined) return;
+      cerrarVentana(); pintar(); window.open('/api/desk/cierres/' + encodeURIComponent(doc.id) + '/pdf', '_blank');
+    };
+  }
+  document.addEventListener('change', e => { if (e.target.id === 'cajaSel') { S.caja = e.target.value; pintar(); } });
+  document.addEventListener('click', async e => {
+    if (S.vista !== 'ventas') return;
+    const b = e.target.closest('#abrirCaja,[data-movcaja],[data-cerrarcaja],[data-nuevacaja],[data-editarcaja]'); if (!b) return;
+    const c = cajaSel();
+    if (b.id === 'abrirCaja') {
+      if (!D.cajas.length && c.id === 'principal') await hacer(() => guardarDoc('cajas', { id: 'principal', n: 'Caja principal', fondo: num(val('fondoCaja')) }));
+      await hacer(() => guardarDoc('cierres', { id: c.id + '-' + HOY(), caja: c.id, cajaN: c.n, f: HOY(), fondo: r2(num(val('fondoCaja'))), estado: 'abierta', abierta_por: YO.n, abierta_en: new Date().toISOString(), movs: [] }), 'Caja abierta');
+      return pintar();
+    }
+    if (b.dataset.cerrarcaja) return ventanaCerrarCaja(b.dataset.cerrarcaja);
+    if (b.dataset.movcaja) {
+      const t = turnoDe(c.id, HOY()); if (!t) return;
+      const ret = b.dataset.movcaja === 'retiro';
+      ventana(ret ? '− Retiro / gasto de caja' : '+ Ingreso de efectivo', `<label class="campo">Monto (${esc(MONEDA)})<input id="mcMonto" inputmode="decimal"></label><label class="campo">Motivo<input id="mcNota" maxlength="200" placeholder="${ret ? 'Ej.: compra de bolsas, pago de delivery' : 'Ej.: más sencillo para vuelto'}"></label>`,
+        '<button class="btn sec" data-cerrar>Cancelar</button><button class="btn" id="okMov">Guardar</button>', 460);
+      $('#okMov').onclick = async () => { const m = r2(num(val('mcMonto'))); if (!(m > 0)) return aviso('Escribe el monto.', true);
+        const doc = { ...t, movs: [...(t.movs || []), { tipo: ret ? 'retiro' : 'ingreso', monto: m, nota: val('mcNota'), hora: new Date().toISOString(), por: YO.n }] };
+        if (await hacer(() => guardarDoc('cierres', doc), 'Guardado') === undefined) return; cerrarVentana(); pintar(); };
+      return;
+    }
+    if (b.dataset.nuevacaja !== undefined || b.dataset.editarcaja) {
+      const x = b.dataset.editarcaja ? (D.cajas.find(y => y.id === b.dataset.editarcaja) || c) : null;
+      ventana(x ? 'Editar caja' : 'Nueva caja / local', `<label class="campo">Nombre del local o caja<input id="ncN" value="${esc(x ? x.n : '')}" placeholder="Ej.: Tienda Centro"></label><label class="campo">Fondo habitual (${esc(MONEDA)})<input id="ncF" inputmode="decimal" value="${x && num(x.fondo) ? num(x.fondo).toFixed(2) : ''}" placeholder="Ej.: 100.00"></label>`,
+        '<button class="btn sec" data-cerrar>Cancelar</button><button class="btn" id="okCaja">Guardar</button>', 460);
+      $('#okCaja').onclick = async () => { const n = val('ncN'); if (!n) return aviso('Escribe el nombre.', true);
+        const doc = x ? { ...x, n, fondo: r2(num(val('ncF'))) } : { ...(!D.cajas.length ? { id: 'principal' } : {}), n, fondo: r2(num(val('ncF'))) };
+        if (await hacer(() => guardarDoc('cajas', doc), 'Caja guardada') === undefined) return; S.caja = doc.id; cerrarVentana(); pintar(); };
+    }
+  });
   const filaItem = (i = { prodId: '', n: '', cant: 1, precio: 0 }) => `<tr class="fitem"><td><input class="entrada" data-n list="listaProd" value="${esc(i.n)}" placeholder="Producto o servicio" style="width:100%;min-width:160px"></td><td><input class="entrada num" data-cant inputmode="decimal" value="${esc(i.cant)}" style="width:70px"></td><td><input class="entrada num" data-precio inputmode="decimal" value="${num(i.precio) || ''}" style="width:96px"></td><td class="num der" data-sub>${dinero(num(i.cant) * num(i.precio))}</td><td><button class="btn sec mini" data-quitarfila>✕</button></td></tr>`;
   function leerItems() { return $$('#items .fitem').map(tr => { const n = tr.querySelector('[data-n]').value.trim(), p = D.productos.find(x => x.n === n || x.cod === n); return { prodId: p ? p.id : '', n: p ? p.n : n, cant: num(tr.querySelector('[data-cant]').value) || 1, precio: num(tr.querySelector('[data-precio]').value) }; }).filter(i => i.n); }
   function totalItems() { const t = leerItems().reduce((s, i) => s + i.cant * i.precio, 0); $('#totalItems').textContent = dinero(t); $$('#items .fitem').forEach(tr => { tr.querySelector('[data-sub]').textContent = dinero(num(tr.querySelector('[data-cant]').value) * num(tr.querySelector('[data-precio]').value)); }); if ($('#pagoAhora') && !$('#pagoAhora').dataset.tocado) $('#pagoAhora').value = t ? t.toFixed(2) : ''; return t; }
@@ -1483,18 +1573,30 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
       <div class="scroll-x"><table class="tabla"><thead><tr><th>Producto</th><th>Cant.</th><th>Precio</th><th class="der">Subtotal</th><th></th></tr></thead><tbody id="items">${(v.items || []).map(filaItem).join('')}</tbody></table></div>
       <div class="acciones"><button class="btn sec mini" id="masItem">+ Otra línea</button><span style="margin-left:auto">Total: <b id="totalItems" class="num">${dinero(v.total || 0)}</b></span></div>
       <label class="campo">Detalle (sale en la lista)<input id="vDet" value="${esc(v.det || '')}" placeholder="Se arma solo con los productos"></label>
-      ${esCot ? '' : `<div class="rej r2" style="gap:10px"><label class="campo">¿Cuánto pagó ahora?<input id="pagoAhora" inputmode="decimal"></label><label class="campo">Forma de pago<select id="vForma">${FORMAS.map(f => `<option>${f}</option>`).join('')}</select></label><label class="campo">Banco o cuenta<input id="vBanco"></label><label class="campo">N.º de operación<input id="vOp"></label><label class="campo">Fecha de pago<input type="date" id="vFecha" value="${HOY()}"></label><label class="campo">Saldo<input id="resta" readonly value="Resta ${dinero(0)}"></label></div>
+      ${esCot ? '' : `<div class="rej r3" style="gap:10px"><label class="campo">Comprobante<select id="vTipoComp">${['Boleta', 'Factura', 'Nota de venta'].map(x => `<option>${x}</option>`).join('')}</select></label><label class="campo" id="vRucBox" style="display:none">${esc(docFiscal())} del cliente<input id="vRuc" placeholder="Número"></label><label class="campo">Caja<select id="vCaja">${cajas().map(c => `<option value="${esc(c.id)}" ${c.id === cajaSel().id ? 'selected' : ''}>${esc(c.n)}</option>`).join('')}</select></label></div>
+      <p class="sub" id="vIgv" style="margin:0 0 6px"></p>${turnoDe(cajaSel().id, HOY()) ? '' : '<p class="sub" style="margin:0 0 6px">⚠️ La caja de hoy no está abierta: ábrela en Ventas → 💵 Caja (la venta se guarda igual).</p>'}
+      <div class="rej r2" style="gap:10px"><label class="campo">¿Cuánto pagó ahora?<input id="pagoAhora" inputmode="decimal"></label><label class="campo">Forma de pago<select id="vForma">${FORMAS.map(f => `<option>${f}</option>`).join('')}</select></label><label class="campo" id="vRecBox">¿Con cuánto paga? (efectivo)<input id="vRecibido" inputmode="decimal" placeholder="Ej.: 100.00"></label><label class="campo" id="vVueltoBox">Vuelto<input id="vVuelto" readonly></label><label class="campo">Banco o cuenta<input id="vBanco"></label><label class="campo">N.º de operación<input id="vOp"></label><label class="campo">Fecha de pago<input type="date" id="vFecha" value="${HOY()}"></label><label class="campo">Saldo<input id="resta" readonly value="Resta ${dinero(0)}"></label></div>
       <div class="subida" id="vComp" role="button" tabindex="0">🧾 Sube aquí el comprobante de pago (foto o PDF): se guarda con la venta</div>
       <label class="chk"><input type="checkbox" id="vStock" checked> Descontar del inventario</label>
       <p class="sub" style="margin:0">Si paga menos del total queda como <b>abono</b>: lo abonado suma al capital y el resto queda por cobrar.</p>`}`,
       `<button class="btn sec" data-cerrar>Cancelar</button><button class="btn" id="okVenta">${esCot ? 'Guardar cotización' : 'Crear venta'}</button>`, 720);
     let comp = null;
-    const actualizar = () => { totalItems(); if ($('#pagoAhora')) $('#resta').value = 'Resta ' + dinero(Math.max(0, totalItems() - num($('#pagoAhora').value))); };
+    const actualizar = () => {
+      const tot = totalItems(); if (!$('#pagoAhora')) return;
+      if (!$('#pagoAhora').dataset.tocado) $('#pagoAhora').value = tot ? tot.toFixed(2) : '';
+      const paga = Math.min(tot, num($('#pagoAhora').value));
+      $('#resta').value = 'Resta ' + dinero(Math.max(0, tot - paga));
+      const ef = val('vForma') === 'Efectivo'; $('#vRecBox').style.display = ef ? '' : 'none'; $('#vVueltoBox').style.display = ef ? '' : 'none';
+      if (ef) { const rec = num($('#vRecibido').value), vu = r2(rec - paga); $('#vVuelto').value = !rec ? '' : vu >= 0 ? dinero(vu) : 'Falta ' + dinero(-vu); }
+      const fac = val('vTipoComp') === 'Factura', pa = pais(), tasa = num(pa.tasa); $('#vRucBox').style.display = fac ? '' : 'none';
+      $('#vIgv').textContent = tot && tasa ? `Precio con ${pa.imp} incluido · base ${dinero(r2(tot / (1 + tasa / 100)))} · ${pa.imp} ${tasa} % ${dinero(r2(tot - tot / (1 + tasa / 100)))} · total ${dinero(tot)}` : '';
+    };
     $('#items').addEventListener('input', e => { const tr = e.target.closest('.fitem'); if (e.target.matches('[data-n]')) { const p = D.productos.find(x => x.n === e.target.value); if (p && !num(tr.querySelector('[data-precio]').value)) tr.querySelector('[data-precio]').value = num(p.precio) || ''; } actualizar(); });
     $('#items').addEventListener('click', e => { if (e.target.closest('[data-quitarfila]')) { e.target.closest('tr').remove(); actualizar(); } });
     $('#masItem').onclick = () => { $('#items').insertAdjacentHTML('beforeend', filaItem()); };
     if ($('#pagoAhora')) { $('#pagoAhora').addEventListener('input', () => { $('#pagoAhora').dataset.tocado = '1'; actualizar(); }); $('#vComp').onclick = async () => { const f = await elegirArchivo('image/*,application/pdf'); if (!f) return; const r = await hacer(() => subir(f, 'ventas'), 'Comprobante subido'); if (r) { comp = r.id; $('#vComp').textContent = '✅ ' + f.name; } }; }
     actualizar();
+    if ($('#vForma')) { $('#vForma').addEventListener('change', actualizar); $('#vTipoComp').addEventListener('change', actualizar); $('#vRecibido').addEventListener('input', actualizar); }
     $('#okVenta').onclick = async () => {
       const items = leerItems(); if (!items.length) return aviso('Agrega al menos un producto o servicio.', true);
       const total = r2(items.reduce((s, i) => s + i.cant * i.precio, 0)), nombre = val('vCli'), cl = D.clientes.find(c => c.n === nombre);
@@ -1504,8 +1606,13 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
         if (await hacer(() => guardarDoc('cotizaciones', doc), 'Cotización ' + doc.n + ' guardada') === undefined) return;
       } else {
         const paga = Math.min(total, num(val('pagoAhora')));
-        const doc = { n: siguiente(D.ventas, 'V-'), f: val('vFecha') || HOY(), cli: nombre, cliId: cl ? cl.id : '', items, det, total, vend: YO.id, desde: base ? base.n : '',
-          pagos: paga > 0 ? [{ f: val('vFecha') || HOY(), monto: paga, forma: val('vForma'), banco: val('vBanco'), op: val('vOp'), comprobante: comp || '' }] : [] };
+        const tipoComp = val('vTipoComp') || 'Boleta', pa = pais(), tasa = num(pa.tasa), base0 = tasa ? r2(total / (1 + tasa / 100)) : total;
+        if (tipoComp === 'Factura' && !val('vRuc')) return aviso('Para factura escribe el ' + docFiscal() + ' del cliente.', true);
+        const efectivo = val('vForma') === 'Efectivo', recibido = efectivo ? num(val('vRecibido')) : 0;
+        if (efectivo && recibido && recibido < paga) return aviso('Con ' + dinero(recibido) + ' no alcanza: falta ' + dinero(r2(paga - recibido)) + '.', true);
+        const doc = { n: siguiente(D.ventas, 'V-'), f: val('vFecha') || HOY(), cli: nombre, cliId: cl ? cl.id : '', items, det, total, vend: YO.id, desde: base ? base.n : '', caja: val('vCaja') || cajaSel().id,
+          comp: { tipo: tipoComp, ruc: tipoComp === 'Factura' ? val('vRuc') : '', imp: pa.imp, tasa, base: base0, igv: r2(total - base0) },
+          pagos: paga > 0 ? [{ f: val('vFecha') || HOY(), monto: paga, forma: val('vForma'), banco: val('vBanco'), op: val('vOp'), comprobante: comp || '', caja: val('vCaja') || cajaSel().id, ...(recibido ? { recibido, vuelto: r2(recibido - paga) } : {}) }] : [] };
         const ok = await hacer(async () => {
           await guardarDoc('ventas', doc);
           if (marcado('vStock')) for (const i of items) { const p = D.productos.find(x => x.id === i.prodId); if (p && p.stock !== null && p.stock !== undefined) await guardarDoc('productos', { ...p, stock: r2(num(p.stock) - i.cant) }); }
@@ -1527,7 +1634,7 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
     $('#abComp').onclick = async () => { const f = await elegirArchivo('image/*,application/pdf'); if (!f) return; const r = await hacer(() => subir(f, 'ventas'), 'Comprobante subido'); if (r) { comp = r.id; $('#abComp').textContent = '✅ ' + f.name; } };
     $('#okAbono').onclick = async () => {
       const m = Math.min(saldoDe(v), num(val('abMonto'))); if (m <= 0) return aviso('Escribe el monto.', true);
-      if (await hacer(() => guardarDoc('ventas', { ...v, pagos: [...(v.pagos || []), { f: val('abFecha') || HOY(), monto: m, forma: val('abForma'), banco: val('abBanco'), op: val('abOp'), comprobante: comp }] }), 'Abono guardado') === undefined) return;
+      if (await hacer(() => guardarDoc('ventas', { ...v, pagos: [...(v.pagos || []), { f: val('abFecha') || HOY(), monto: m, forma: val('abForma'), banco: val('abBanco'), op: val('abOp'), comprobante: comp, caja: cajaSel().id }] }), 'Abono guardado') === undefined) return;
       cerrarVentana(); pintar();
     };
   }
@@ -2359,7 +2466,7 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
       await hacer(() => guardarCfg('pais', { codigo: p.codigo, ajuste }), 'Impuesto guardado'); return pintar();
     }
     if (t.id === 'quitarAjustePais') { await hacer(() => guardarCfg('pais', { codigo: pais().codigo }), 'Se usa la base del país'); return pintar(); }
-    if (t.id === 'nuevaVenta') return ventanaVenta(S.tabVentas === 'ventas' ? 'venta' : 'cotiz');
+    if (t.id === 'nuevaVenta') return ventanaVenta(S.tabVentas === 'cotiz' ? 'cotiz' : 'venta');
     if (b('[data-convertir]')) { const c = D.cotizaciones.find(x => x.id === b('[data-convertir]').dataset.convertir); return ventanaVenta('venta', c); }
     if (b('[data-recibo]')) return imprimirRecibo(D.ventas.find(x => x.id === b('[data-recibo]').dataset.recibo));
     if (b('[data-pdfcot]')) return imprimirRecibo(D.cotizaciones.find(x => x.id === b('[data-pdfcot]').dataset.pdfcot), true);

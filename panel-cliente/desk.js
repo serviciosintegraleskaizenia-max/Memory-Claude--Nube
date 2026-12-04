@@ -46,6 +46,9 @@ const COLECCIONES = {
   compras: { lee: ['compras', 'negocio', 'inventario', 'reportes', 'gastos', 'impuestos'], escribe: ['compras', 'inventario'] },
   proveedores: { lee: ['compras', 'gastos', 'inventario'], escribe: ['compras'] },
   gastos: { lee: ['gastos', 'negocio', 'reportes'], escribe: ['gastos'] },
+  // Caja diaria (4 dic): cajas por local y sus aperturas/cierres (expediente diario).
+  cajas: { lee: ['ventas', 'negocio', 'reportes', 'gerente'], escribe: ['ventas'] },
+  cierres: { lee: ['ventas', 'negocio', 'reportes', 'gerente'], escribe: ['ventas'] },
   encuestas: { lee: ['gerente', 'reportes', 'bandeja', 'clientes'], escribe: ['gerente'] },   // las escribe el cliente desde la página pública
   nomina: { especial: 'nomina' },
   fichas: { especial: 'gerente' },
@@ -56,6 +59,7 @@ const CONFIG_PERMISO = { etapas: ['clientes'], motivos: ['agenda'], citasCats: [
   avisos: ['inventario'], capital: ['gastos', 'negocio'], rapidas: ['bandeja'], recordatorios: ['agenda'], empresa: [], ia: [], indicadores: [], portada: [] };
 const PARTES_TAREA = ['inventario', 'agenda', 'gastos', 'ventas', 'clientes', 'general'];
 
+const { crearPdf } = require('./pdf-simple');
 module.exports = function instalarDesk(ctx) {
   const { ruta, pool, json, leerCuerpo, texto, cookies, hashClave, claveCorrecta, cifrar, descifrar, SEGURO, llamarIA, ajustesDe, leerArchivo } = ctx;
   const OPENROUTER = ctx.OPENROUTER;
@@ -201,6 +205,40 @@ module.exports = function instalarDesk(ctx) {
     if (!(tasa > 0)) return json(res, 404, { error: 'No hay tipo de cambio para ' + a + '.' });
     json(res, 200, { base: 'USD', a, tasa, fecha: fila.fuente_fecha, leido: fila.leido, fuente: 'ExchangeRate-API (open.er-api.com)' });
   });
+  // PDF del cierre de caja (expediente diario): se arma con lo que quedó guardado al cerrar.
+  ruta('GET', '/api/desk/cierres/:id/pdf', async (req, res, [id]) => {
+    const u = await quien(req, res); if (!u) return;
+    if (!puedeColeccion(u, 'cierres', false)) return json(res, 403, { error: 'No tienes permiso para ver la caja.' });
+    const fila = (await pool.query("SELECT datos FROM desk_datos WHERE cuenta_id = $1 AND coleccion = 'cierres' AND id = $2", [u.cuenta_id, decodeURIComponent(id)])).rows[0];
+    if (!fila) return json(res, 404, { error: 'Ese cierre no existe.' });
+    const c = fila.datos, emp = ((await pool.query("SELECT datos FROM desk_datos WHERE cuenta_id = $1 AND coleccion = 'config' AND id = 'empresa'", [u.cuenta_id])).rows[0] || { datos: {} }).datos.valor || {};
+    const mon = emp.moneda || 'US$', zona = emp.zona || undefined;
+    const d = n => mon + ' ' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const hora = t => { if (!t) return '—'; try { return new Date(t).toLocaleString('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: emp.hora12 === true, timeZone: zona }); } catch (e) { return new Date(t).toISOString().slice(0, 16).replace('T', ' '); } };
+    const r = c.resumen || {}, dif = Number(c.diferencia || 0);
+    const B = [];
+    const t = (tipo, texto) => B.push({ tipo, texto });
+    t('titulo', 'Cierre de caja · ' + (c.cajaN || 'Caja'));
+    t('texto', `${emp.nombre || u.nombre_empresa || ''}${emp.ruc ? ' · ' + (emp.docNombre || 'N.º fiscal') + ' ' + emp.ruc : ''}${emp.direccion ? ' · ' + emp.direccion : ''}`);
+    t('texto', `Fecha: ${c.f || ''}   ·   Abrió: ${c.abierta_por || '—'} (${hora(c.abierta_en)})   ·   Cerró: ${c.cerrada_por || '—'} (${hora(c.cerrada_en)})`);
+    t('subtitulo', 'Resumen del día');
+    t('vineta', `Fondo inicial (para vuelto): ${d(c.fondo)}`);
+    t('vineta', `Ventas cobradas: ${d(r.total)} en ${r.nVentas || 0} venta(s)`);
+    for (const [forma, monto] of Object.entries(r.porForma || {})) t('vineta', `${forma}: ${d(monto)}`);
+    if (r.ingresos) t('vineta', `Ingresos de efectivo: ${d(r.ingresos)}`);
+    if (r.retiros) t('vineta', `Retiros y gastos de caja: ${d(r.retiros)}`);
+    t('subtitulo', 'Efectivo');
+    t('vineta', `Esperado en caja (fondo + efectivo + ingresos − retiros): ${d(c.esperado)}`);
+    t('vineta', `Contado al cerrar: ${d(c.contado)}`);
+    t('vineta', `Diferencia: ${dif === 0 ? 'cuadra exacto' : (dif > 0 ? 'sobrante ' : 'faltante ') + d(Math.abs(dif))}`);
+    if ((c.movs || []).length) { t('subtitulo', 'Movimientos de caja'); for (const m of c.movs) t('vineta', `${hora(m.hora)} · ${m.tipo === 'retiro' ? 'Retiro' : 'Ingreso'} ${d(m.monto)} · ${m.nota || ''} (${m.por || ''})`); }
+    if ((r.ventas || []).length) { t('subtitulo', 'Ventas del día'); for (const v of r.ventas) t('vineta', `${v.n} · ${v.cli || 'Cliente varios'} · ${v.comp || 'Boleta'} · ${d(v.monto)} · ${v.forma || ''}`); }
+    if (c.nota) { t('subtitulo', 'Nota'); t('texto', c.nota); }
+    t('nota', 'Documento interno de control de caja. Las tasas e impuestos son de referencia; los comprobantes electrónicos se emiten con la entidad fiscal cuando esté conectada.');
+    const pdf = crearPdf({ titulo: 'Cierre de caja ' + (c.f || ''), pie: `${emp.nombre || ''} · Cierre ${c.f || ''} · ${c.cajaN || ''}`, bloques: B });
+    res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename="cierre-${String(c.f || 'caja').replace(/[^\w-]/g, '')}-${String(c.caja || '').replace(/[^\w-]/g, '')}.pdf"`, 'X-Content-Type-Options': 'nosniff' });
+    res.end(pdf);
+  });
   ruta('GET', '/api/desk/pago', async (req, res) => {
     const u = await quien(req, res); if (!u) return;
     if (!esGerente(u)) return json(res, 403, { error: 'Solo el principal y los gerentes ven los pagos a Kaizen.' });
@@ -294,6 +332,11 @@ module.exports = function instalarDesk(ctx) {
       if (id === 'empresa') { if (!puedeAjustes(u)) return json(res, 403, { error: 'No tienes permiso para cambiar los Ajustes de la empresa.' }); }
       else if (!esGerente(u) && !algunMod(u, permiso) && !(id === 'pais' && puedeAjustes(u))) return json(res, 403, { error: 'No tienes permiso para cambiar este ajuste.' });
     } else if (!puedeColeccion(u, col, true)) return json(res, 403, { error: 'No tienes permiso para guardar aquí.' });
+    // Expediente de caja: un cierre ya cerrado solo lo cambia el gerente.
+    if (col === 'cierres' && !esGerente(u)) {
+      const ya = (await pool.query("SELECT datos->>'estado' AS estado FROM desk_datos WHERE cuenta_id = $1 AND coleccion = 'cierres' AND id = $2", [u.cuenta_id, id])).rows[0];
+      if (ya && ya.estado === 'cerrada') return json(res, 403, { error: 'Esa caja ya está cerrada. Solo el gerente puede cambiar un cierre.' });
+    }
     const f = await leerCuerpo(req);
     let doc = col === 'config' ? { valor: f.valor } : { ...f, id };
     if (JSON.stringify(doc).length > MAX_DOC) return json(res, 413, { error: 'Es demasiado grande para guardarlo. Las fotos y documentos súbelos como archivo.' });
@@ -306,6 +349,7 @@ module.exports = function instalarDesk(ctx) {
   ruta('DELETE', '/api/desk/datos/:col/:id', async (req, res, [col, id]) => {
     const u = await quien(req, res); if (!u) return;
     if (col === 'config' || !puedeColeccion(u, col, true)) return json(res, 403, { error: 'No tienes permiso para borrar aquí.' });
+    if ((col === 'cierres' || col === 'cajas') && !esGerente(u)) return json(res, 403, { error: 'Solo el gerente borra cajas o cierres.' });
     await pool.query('DELETE FROM desk_datos WHERE cuenta_id = $1 AND coleccion = $2 AND id = $3', [u.cuenta_id, col, decodeURIComponent(id)]);
     await auditar(u, 'borró de ' + col, decodeURIComponent(id));
     json(res, 200, { ok: true });
