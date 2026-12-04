@@ -16,7 +16,8 @@ El detalle de Meta (historial, capturas, hallazgos) sigue en `CHECKLIST-META.md`
 - [ ] Desk de cada empresa: Redes sociales → «🎨 Voz de la marca»; Equipo y permisos → marcar 📣 Redes a quien corresponda.
 - [ ] Ingresos: «⚙️ Datos para pagar» (banco, cuenta, titular), registrar la mensualidad de noviembre de Somos Viajes (US$ 750) y cargar los servicios del catálogo.
 - [ ] Operaciones: agencias con país y tipo; cargar el tarifario (está vacío) con «Subir Excel»; Hoy → ordenar y 🔒 fijar.
-- [ ] Permitir «git commit» y «git push» en Claude Code para guardar todo en el repositorio (bloqueado desde el 3 dic).
+- [x] Permitir «git commit» y «git push» (hecho el 4 dic: ya guarda en el repositorio).
+- [ ] Instalar el paquete del 4 dic (3): Somos Viajes → volver a «Pasar el entrenamiento» (ahora trae también el panel de correo); PEX → marcar «🧠 Entrenamiento» a andres.pexconsulting.
 
 **2 · Claves y servicios que pones tú (nunca en el chat)**
 - [ ] Clave de fal.ai para el video con IA (Oficina → la empresa → «🔑 Clave de video IA»).
