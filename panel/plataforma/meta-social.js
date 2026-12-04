@@ -10,7 +10,9 @@ const crypto = require('crypto');
 const VERSION = 'v27.0';
 const REVISAR_MS = 2 * 60 * 1000;
 const PERMISOS = ['pages_show_list', 'pages_read_engagement', 'pages_read_user_content', 'pages_manage_engagement', 'pages_manage_metadata',
-  'pages_messaging', 'instagram_basic', 'instagram_manage_comments', 'instagram_manage_messages', 'business_management'];
+  'pages_messaging', 'instagram_basic', 'instagram_manage_comments', 'instagram_manage_messages', 'business_management',
+  // Publicar desde el Desk (3 dic): Meta tiene que aprobar estos dos en la revisión de la app; luego cada empresa vuelve a conectar su página.
+  'instagram_content_publish', 'pages_manage_posts'];
 const RESPUESTA_GRACIAS = '¡Gracias por tu comentario! 🙌';
 
 // ¿El comentario pide algo o muestra interés? (entonces va también por privado). Un «😍» o «excelente» solo recibe las gracias.

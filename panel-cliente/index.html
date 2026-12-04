@@ -155,6 +155,14 @@
   .entrada { position:fixed; inset:0; background:linear-gradient(135deg,#0b1f4d,#1d4ed8); display:grid; place-items:center; padding:16px; z-index:50; }
   .entrada-caja { background:#fff; border-radius:16px; padding:26px; width:100%; max-width:380px; box-shadow:0 20px 50px rgba(0,0,0,.25); }
   .entrada-caja h2 { margin:0 0 4px; font-size:20px; }
+  /* Marca de la empresa (por su dirección): fondo, logo grande y un bannercito con sus datos. */
+  .entrada.con-fondo { background-size:cover; background-position:center; }
+  .entrada.con-fondo::before { content:''; position:absolute; inset:0; background:rgba(8,15,28,.45); }
+  .entrada > * { position:relative; }
+  .logo-marca { width:auto !important; max-width:220px; height:72px !important; background:none !important; display:block; margin:0 auto 12px !important; }
+  .logo-marca img { height:72px; max-width:220px; object-fit:contain; display:block; margin:0 auto; }
+  .datos-marca { margin-top:14px; padding:10px 12px; border-radius:10px; background:#f1f5f9; color:#334155; font-size:12.5px; line-height:1.5; text-align:center; }
+  .entrada-caja .nombre-marca { text-align:center; }
   .entrada-caja .aviso { margin-bottom:12px; }
   .error { color:var(--rojo); font-size:13px; min-height:18px; margin:8px 0; }
   @media (max-width: 900px) {
@@ -173,12 +181,13 @@
 <div class="entrada" id="entrada" hidden>
   <form class="entrada-caja" id="formLogin">
     <div class="logo" id="logoEntrada" style="width:52px;height:52px;margin-bottom:10px">PANEL</div>
-    <h2>Entrar a tu panel</h2>
+    <h2 id="tituloEntrada">Entrar a tu panel</h2>
     <div class="aviso">Usa el usuario y la contraseña que te entregó Kaizen.</div>
     <div class="campo"><label for="lUsuario">Usuario</label><input id="lUsuario" autocomplete="username" required></div>
     <div class="campo"><label for="lClave">Contraseña</label><input id="lClave" type="password" autocomplete="current-password" required></div>
     <div class="error" id="errorLogin"></div>
     <button class="btn primario" style="width:100%" type="submit">Entrar</button>
+    <div class="datos-marca" id="datosMarca" hidden></div>
   </form>
 </div>
 
@@ -492,6 +501,7 @@ $('formLogin').addEventListener('submit', async e => {
   try {
     const r = await api('POST', '/api/login', { usuario: $('lUsuario').value, clave: $('lClave').value });
     $('lClave').value = '';
+    if (r.ir) { location.href = r.ir; return; }
     if (r.desk && !new URLSearchParams(location.search).has('clasico')) { location.href = '/desk'; return; }
     await arrancar();
   } catch (err) { $('errorLogin').textContent = err.message; }
@@ -988,6 +998,19 @@ async function cargarMarca() {
   pintarEstado(y);
 }
 
+// Pantalla de entrada con la marca de la empresa de esta dirección (logo, nombre, fondo y datos). Si no hay, queda la de siempre.
+async function pintarMarcaEntrada() {
+  try {
+    const r = await fetch('/api/marca'); const m = await r.json();
+    if (!m.existe) return;
+    if (m.logo) { $('logoEntrada').className = 'logo logo-marca'; $('logoEntrada').innerHTML = `<img src="${m.logo}" alt="${esc(m.nombre)}">`; }
+    $('tituloEntrada').textContent = m.nombre; $('tituloEntrada').className = 'nombre-marca';
+    $('formLogin').querySelector('.aviso').textContent = 'Entra con tu usuario y contraseña.';
+    if (m.fondo) { $('entrada').classList.add('con-fondo'); $('entrada').style.backgroundImage = `url('${m.fondo}')`; }
+    if ((m.datos || []).length) { $('datosMarca').innerHTML = m.datos.map(esc).join('<br>'); $('datosMarca').hidden = false; }
+  } catch (e) {}
+}
+pintarMarcaEntrada();
 // ---------- Arranque ----------
 async function arrancar() {
   let y;

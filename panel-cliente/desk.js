@@ -10,10 +10,21 @@ const crypto = require('crypto');
 const DURACION_MS = 12 * 60 * 60 * 1000;
 const MAX_DOC = 400 * 1024;              // un registro (sin fotos: las fotos van como archivo)
 const MAX_ARCHIVO = 16 * 1024 * 1024;     // foto, comprobante, documento o nota de voz
-const MODULOS = ['inicio', 'bandeja', 'clientes', 'agenda', 'negocio', 'catalogo', 'ventas', 'inventario', 'compras', 'gastos', 'impuestos', 'gerente', 'reportes', 'equipo', 'ia'];
+const MODULOS = ['inicio', 'bandeja', 'clientes', 'agenda', 'negocio', 'catalogo', 'ventas', 'inventario', 'compras', 'gastos', 'impuestos', 'gerente', 'reportes', 'redes', 'equipo', 'ia'];
+// Programas que Kaizen enciende por empresa en Oficina (3 dic). Todos los Desk son iguales; lo que cambia es lo que está encendido.
+// Al encender uno, su parte aparece en el menú y en «Equipo y permisos», y el gerente decide quién lo usa.
+const PROGRAMAS = {
+  ia_panel: { n: 'IA del panel', porDefecto: true },
+  entrenamiento: { n: 'Entrenamiento de la IA (chat de prueba, documentos y memoria)', porDefecto: true },
+  catalogo_ia: { n: 'Catálogo con IA', porDefecto: false },
+  redes: { n: 'Redes sociales: crear con IA', porDefecto: false },
+  redes_publicar: { n: 'Redes sociales: publicar y programar', porDefecto: false },
+  video_ia: { n: 'Reels y video con IA', porDefecto: false }
+};
+const programasDe = cfg => Object.fromEntries(Object.entries(PROGRAMAS).map(([k, v]) => [k, cfg && cfg.programas && typeof cfg.programas[k] === 'boolean' ? cfg.programas[k] : v.porDefecto]));
 const ROLES = {
   gerente: MODULOS,
-  redes: ['inicio', 'bandeja', 'clientes', 'agenda'],
+  redes: ['inicio', 'bandeja', 'clientes', 'agenda', 'redes'],
   crm: ['inicio', 'clientes', 'agenda'],
   citas: ['inicio', 'agenda', 'clientes'],
   admin: ['inicio', 'negocio', 'catalogo', 'ventas', 'inventario', 'compras', 'gastos', 'impuestos', 'reportes'],
@@ -152,7 +163,9 @@ module.exports = function instalarDesk(ctx) {
       modulos: MODULOS, roles: Object.keys(ROLES).reduce((o, k) => (o[k] = ROLES[k], o), {}),
       chatwoot: !!(cw.cuenta && cw.token_enc), ia_conectada: !!descifrar(a.ia_clave),
       fiscal: { proveedor: (cfg.fiscal || {}).proveedor || '', serie: (cfg.fiscal || {}).serie || '', guardado: !!(cfg.fiscal || {}).clave_enc },
-      recibos_pendientes: recibos, anuncios, clasico: !!(u.es_dueno || u.oculto)
+      recibos_pendientes: recibos, anuncios, programas: programasDe(cfg),
+      // Entrenamiento (chat de prueba, documentos y memoria): lo ve el gerente de cada empresa si el programa está encendido.
+      clasico: !!((u.es_dueno || u.oculto || u.rol === 'gerente') && programasDe(cfg).entrenamiento), programador: u.origen === 'kaizen'
     });
   });
   ruta('POST', '/api/desk/salir', async (req, res) => { await salir(req); res.setHeader('Set-Cookie', borrarCookie); json(res, 200, { ok: true }); });
@@ -602,6 +615,7 @@ module.exports = function instalarDesk(ctx) {
     const cfg = { ...(c.desk_config || {}) };
     const M = await modelos();
     if (d.modelo !== undefined) cfg.modelo = M[d.modelo] ? d.modelo : 'otro';
+    if (d.programas && typeof d.programas === 'object') cfg.programas = Object.fromEntries(Object.keys(PROGRAMAS).map(k => [k, typeof d.programas[k] === 'boolean' ? d.programas[k] : programasDe(cfg)[k]]));
     if (d.chatwoot && typeof d.chatwoot === 'object') {
       const antes = cfg.chatwoot || {};
       cfg.chatwoot = { url: texto(d.chatwoot.url, 200) || antes.url || 'http://localhost:3000', cuenta: Number(d.chatwoot.cuenta) || antes.cuenta || 0,
@@ -640,7 +654,9 @@ module.exports = function instalarDesk(ctx) {
     const n = (await pool.query('SELECT count(*)::int AS n FROM desk_usuarios WHERE cuenta_id = $1 AND NOT oculto AND activo', [c.id])).rows[0].n;
     const ia = (await pool.query("SELECT count(*)::int AS n FROM desk_ia_uso WHERE cuenta_id = $1 AND creado > date_trunc('month', now())", [c.id])).rows[0].n;
     return { activo: !!c.desk, modelo: cfg.modelo || 'otro', modelos: Object.fromEntries(Object.entries(await modelos()).map(([k, v]) => [k, v.n])),
-      chatwoot: { url: cw.url || '', cuenta: cw.cuenta || 0, conectado: !!(cw.cuenta && cw.token_enc) }, usuarios: n, ia_usos_mes: ia };
+      chatwoot: { url: cw.url || '', cuenta: cw.cuenta || 0, conectado: !!(cw.cuenta && cw.token_enc) }, usuarios: n, ia_usos_mes: ia,
+      programas: programasDe(cfg), programas_nombres: Object.fromEntries(Object.entries(PROGRAMAS).map(([k, v]) => [k, v.n])),
+      video_ia: { conectado: !!(cfg.video_ia && cfg.video_ia.clave_enc), modelo: (cfg.video_ia && cfg.video_ia.modelo) || '' } };
   }
   // ---------- Entrar sin contraseña (enlace de un solo uso, 2 minutos) ----------
   // como = { tipo: 'kaizen' } → el Programador de Kaizen (oculto, ve todo, también la pantalla de entrenamiento).
@@ -907,5 +923,5 @@ $('#e').onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;nota=+b.da
 $('#env').onclick=async()=>{$('#env').disabled=true;const r=await fetch('/api/encuesta/'+u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nota,comentario:$('#com').value,nombre:q.get('n')||'',ref:q.get('r')||'',quien:q.get('q')||''})});const d=await r.json().catch(()=>({}));
 if(r.ok)$('#c').innerHTML='<div style="font-size:46px">🙏</div><h1>¡Gracias!</h1><p>Tu opinión ya nos llegó.</p>';else{$('#m').textContent=d.error||'No se pudo enviar.';$('#env').disabled=false;}};})();<\/script></body></html>`;
 
-  return { crearEntrada, usarEntrada, alEntrarCuenta, entrarTrabajador, salir, borrarCookie, configurar, estadoInterno, mantenimiento, sesion, modelos, guardarModelo, borrarModelo, sembrar, PAGINA_ENCUESTA, textoEntrenamiento, revisarTareas };
+  return { ROLES, PROGRAMAS, programasDe, crearEntrada, usarEntrada, alEntrarCuenta, entrarTrabajador, salir, borrarCookie, configurar, estadoInterno, mantenimiento, sesion, modelos, guardarModelo, borrarModelo, sembrar, PAGINA_ENCUESTA, textoEntrenamiento, revisarTareas };
 };

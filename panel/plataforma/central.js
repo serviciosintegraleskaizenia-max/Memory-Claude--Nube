@@ -1245,7 +1245,10 @@ module.exports = function crearCentral({ client, config, registrar, CARPETA }) {
     if (!e) return { ok: false, motivo: 'Este cliente no está unido a una empresa con panel de correo.' };
     if (e.sin_panel || !e.base_datos) return { ok: false, motivo: 'Esta empresa no tiene panel de correo.' };
     const r = await puente.deskCorreoClave(c.slug);
-    const valor = JSON.stringify({ url: deskBase(), cuenta: c.slug, clave: r.clave });
+    // El Desk le pregunta a este panel (en el mismo servidor) si el usuario y la clave del correo son correctos.
+    const est = await puente.configurar({ usuario: c.slug, desk_correo_url: e.puerto ? `http://127.0.0.1:${e.puerto}` : '' });
+    const dom = est && est.estado && est.estado.desk_dominio;
+    const valor = JSON.stringify({ url: dom ? 'https://' + dom : deskBase(), cuenta: c.slug, clave: r.clave });
     await conEmpresa(e, async db => {
       await db.query("CREATE TABLE IF NOT EXISTS zentralia_ajustes (clave TEXT PRIMARY KEY, valor TEXT NOT NULL DEFAULT '')");
       await db.query("INSERT INTO zentralia_ajustes (clave, valor) VALUES ('desk_vinculo', $1) ON CONFLICT (clave) DO UPDATE SET valor = EXCLUDED.valor", [valor]);
@@ -1295,6 +1298,48 @@ module.exports = function crearCentral({ client, config, registrar, CARPETA }) {
       const f = await leerCuerpo(req);
       return json(res, 200, await puente.avisosLeidos(Array.isArray(f.ids) ? f.ids : []));
     }
+    // Programas del Desk por empresa (3 dic): todos los Desk son iguales y aquí se enciende lo que cada empresa tiene.
+    if (req.method === 'GET' && accion === 'desk-programas') {
+      const autos = (await client.query('SELECT a.slug, a.nombre, a.empresa_id, e.nombre AS empresa FROM automatizacion_clientes a LEFT JOIN empresas e ON e.id = a.empresa_id ORDER BY lower(a.nombre)')).rows;
+      const filas = [];
+      let nombres = null;
+      for (const a of autos) {
+        const est = await puente.estado(a.slug).catch(() => null);
+        if (!est || !est.desk || !est.desk.activo) continue;
+        nombres = nombres || est.desk.programas_nombres || null;
+        filas.push({ slug: a.slug, nombre: a.empresa || a.nombre, programas: est.desk.programas || {}, video_ia: est.desk.video_ia || {} });
+      }
+      return json(res, 200, { empresas: filas, nombres: nombres || {} });
+    }
+    if (req.method === 'POST' && accion === 'desk-programas') {
+      const f = await leerCuerpo(req);
+      const c = await clienteAuto(f.slug);
+      const programas = Object.fromEntries(Object.entries(f.programas || {}).filter(([k, v]) => /^[a-z_]{2,30}$/.test(k) && typeof v === 'boolean'));
+      const r = await puente.configurar({ usuario: c.slug, desk: { programas } });
+      await registrar(u, 'desk_programas', 'automatizacion', c.slug, '', JSON.stringify(programas).slice(0, 300), '');
+      return json(res, 200, { ok: true, programas: ((r.estado || {}).desk || {}).programas || null });
+    }
+    if (req.method === 'POST' && accion === 'desk-ia-importar') {
+      const f = await leerCuerpo(req);
+      const c = await clienteAuto(f.slug);
+      const e = (await client.query('SELECT a.empresa_id, e.nombre, e.conocimiento_ajustes FROM automatizacion_clientes a JOIN empresas e ON e.id = a.empresa_id WHERE a.slug = $1', [c.slug]).catch(() => ({ rows: [] }))).rows[0];
+      if (!e) return json(res, 400, { error: 'Esta automatización no está unida a una empresa de Oficina.' });
+      const docs = (await client.query("SELECT nombre, carpeta, subcarpeta, documentos FROM conocimiento_archivos WHERE empresa_id = $1 AND estado = 'publicado' ORDER BY carpeta, nombre", [e.empresa_id]).catch(() => ({ rows: [] }))).rows;
+      const archivos = docs.map(d => ({ nombre: [d.carpeta === 'chatbot' ? '' : d.carpeta, d.subcarpeta, d.nombre].filter(Boolean).join(' · '),
+        texto: (Array.isArray(d.documentos) ? d.documentos : []).map(x => [x.titulo ? '# ' + x.titulo : '', Array.isArray(x.lineas) ? x.lineas.join('\n') : (x.texto || '')].filter(Boolean).join('\n')).join('\n\n') }));
+      const ejemplos = (await client.query("SELECT cliente, ideal FROM conocimiento_ejemplos WHERE empresa_id = $1 AND estado = 'aprobado' AND ideal <> '' ORDER BY id DESC LIMIT 300", [e.empresa_id]).catch(() => ({ rows: [] }))).rows;
+      const aj = e.conocimiento_ajustes || {};
+      const r = await puente.iaImportar(c.slug, { archivos, memoria: ejemplos.map(x => ({ pregunta: x.cliente, respuesta: x.ideal })), instrucciones: aj.instrucciones || '' });
+      await registrar(u, 'desk_ia_importar', 'automatizacion', c.slug, '', `${r.archivos} doc · ${r.memoria} resp.`, '');
+      return json(res, 200, { ...r, documentos_oficina: docs.length, respuestas_oficina: ejemplos.length });
+    }
+    if (req.method === 'POST' && accion === 'desk-video') {
+      const f = await leerCuerpo(req);
+      const c = await clienteAuto(f.slug);
+      await puente.configurar({ usuario: c.slug, desk: { video_ia: { clave: typeof f.clave === 'string' ? f.clave : undefined, modelo: texto(f.modelo, 120) } } });
+      await registrar(u, 'desk_video_ia', 'automatizacion', c.slug, '', f.clave ? 'clave puesta' : (f.clave === '' ? 'clave quitada' : 'modelo'), '');
+      return json(res, 200, { ok: true });
+    }
     if (req.method === 'GET' && accion === 'desk-modelos') return json(res, 200, await puente.deskModelos());
     if (req.method === 'POST' && accion === 'desk-modelo-guardar') {
       const f = await leerCuerpo(req);
@@ -1315,6 +1360,24 @@ module.exports = function crearCentral({ client, config, registrar, CARPETA }) {
       if (!estado) return json(res, 200, { existe: false, usuario: c.slug, dominio: dominioDe(c.slug) });
       const [pl, rc] = await Promise.all([puente.plantillas(c.slug), puente.recibos(c.slug)]);
       return json(res, 200, { existe: true, usuario: c.slug, dominio: dominioDe(c.slug), desk_url: deskBase(), estado, plantillas: pl.plantillas, recibos: rc.recibos, chatwoot_empresas: await empresasConChatwoot() });
+    }
+    if (req.method === 'GET' && accion === 'desk-usuarios') {
+      const c = await clienteAuto(q.get('slug'));
+      return json(res, 200, await puente.deskUsuarios(c.slug));
+    }
+    if (req.method === 'GET' && accion === 'desk-programador') return json(res, 200, await puente.deskProgramador());
+    if (req.method === 'POST' && accion === 'desk-programador') {
+      const f = await leerCuerpo(req);
+      const r = await puente.deskGuardarProgramador(String(f.usuario || ''), String(f.clave || ''));
+      await registrar(u, 'desk_programador', 'desk', r.usuario || '', '', '', f.clave ? 'usuario y clave' : 'usuario');
+      return json(res, 200, r);
+    }
+    // Para «Usuarios y accesos»: qué cliente de automatización (cuenta del Desk) tiene cada empresa.
+    if (req.method === 'GET' && accion === 'por-empresa') {
+      const fila = (await client.query('SELECT slug FROM automatizacion_clientes WHERE empresa_id = $1 ORDER BY id LIMIT 1', [Number(q.get('empresa_id')) || 0])).rows[0];
+      if (!fila) return json(res, 200, { slug: '' });
+      const estado = await puente.estado(fila.slug).catch(() => null);
+      return json(res, 200, { slug: fila.slug, estado, desk_url: deskBase() });
     }
     if (req.method === 'GET' && accion === 'chat') {
       const c = await clienteAuto(q.get('slug'));
@@ -1401,6 +1464,20 @@ module.exports = function crearCentral({ client, config, registrar, CARPETA }) {
       catch (err) { correo = 'No se pudo poner el botón en su panel de correo (¿está encendido?): ' + err.message; }
       return json(res, 200, { ok: true, estado: r.estado, correo });
     }
+    // Dirección propia del Desk de esta empresa (ej. somosviajes-desk.kaizenia.app). En Cloudflare va a http://localhost:3110.
+    if (accion === 'desk-dominio') {
+      const r = await puente.configurar({ usuario: c.slug, desk_dominio: String(f.dominio || '') });
+      await registrar(u, 'panel_cliente_desk_dominio', 'automatizacion', c.slug, '', r.estado.desk_dominio || '(ninguna)', '');
+      // Si ya tiene el botón en su panel de correo, se actualiza con la dirección nueva.
+      if (r.estado.desk_correo) await vincularDeskCorreo(c).catch(() => {});
+      return json(res, 200, { ok: true, estado: r.estado });
+    }
+    // Usuarios del Desk de la empresa (Oficina → Usuarios y accesos).
+    if (accion === 'desk-usuario') {
+      const r = await puente.deskGuardarUsuario({ ...f, usuario: c.slug });
+      await registrar(u, 'panel_cliente_desk_usuario', 'automatizacion', c.slug, '', String(f.accion || 'editar'), String(f.id || ''));
+      return json(res, 200, r);
+    }
     // Conectar el Desk con el panel de correo de la empresa (botón que reemplaza al CRM).
     if (accion === 'desk-correo') {
       const v = await vincularDeskCorreo(c);
@@ -1411,8 +1488,9 @@ module.exports = function crearCentral({ client, config, registrar, CARPETA }) {
     // «Entrar a su Desk» (Programador): enlace de un solo uso, sin contraseña, con el usuario oculto de Kaizen.
     if (accion === 'desk-entrar') {
       const r = await puente.deskEntrar(c.slug, { tipo: 'kaizen' });
+      const est = await puente.estado(c.slug).catch(() => null);
       await registrar(u, 'panel_cliente_desk_entrar', 'automatizacion', c.slug, '', '', 'Kaizen entró al Desk');
-      return json(res, 200, { ok: true, url: deskBase() + r.ruta });
+      return json(res, 200, { ok: true, url: (est && est.desk_dominio ? 'https://' + est.desk_dominio : deskBase()) + r.ruta });
     }
     // Tienda WooCommerce → Zentralia Desk: encender/apagar, dirección de la tienda y clave secreta del webhook (se muestra una vez).
     if (accion === 'woocommerce') {

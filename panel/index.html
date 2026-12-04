@@ -170,6 +170,12 @@
   .franja-pago-antes { background: #fef9c3; color: #713f12; border-color: #fde047; }
   .franja-pago-dia { background: #ffedd5; color: #7c2d12; border-color: #fdba74; }
   .franja-pago-vencido { background: #fee2e2; color: #7f1d1d; border-color: #fca5a5; }
+  .franja-pago-ok { background: #dcfce7; color: #14532d; border-color: #86efac; }
+  .btn-pagar { background: #0f766e; color: #fff; border: none; border-radius: 8px; padding: 7px 14px; font-weight: 700; cursor: pointer; }
+  .franja .btn-pagar { margin-left: auto; }
+  .pago-datos { white-space: pre-line; background: var(--fondo, #f8fafc); border: 1px solid var(--borde); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+  .pago-form label { display: block; margin-top: 10px; font-size: 13px; font-weight: 600; }
+  .pago-form input, .pago-form textarea { width: 100%; box-sizing: border-box; margin-top: 4px; }
   body.oscuro .franja { filter: brightness(0.85); }
   .btn-peligro { background: #dc2626; color: #fff; border: none; border-radius: 8px; padding: 8px 14px; cursor: pointer; font-weight: 600; }
   .btn-mini.btn-mini-peligro { color: #dc2626; border-color: #fca5a5; }
@@ -485,6 +491,32 @@
   .adjuntos { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
   .adjunto { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 6px 8px; border: 1px solid var(--borde); border-radius: 8px; }
   .adjunto .nombre { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Vista previa de adjuntos (3 dic): ventana encima, también mientras se responde. */
+  .visor-adj { position: fixed; inset: 0; background: rgba(15,23,42,0.7); z-index: 90; display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .visor-adj .caja-visor { background: var(--tarjeta); color: var(--texto); width: min(1000px, 96vw); height: min(88vh, 900px); border-radius: 14px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,.35); }
+  .visor-adj .cab-visor { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--borde); }
+  .visor-adj .cab-visor b { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .visor-adj .cuerpo-visor { flex: 1; background: #525659; display: flex; align-items: center; justify-content: center; overflow: auto; }
+  .visor-adj iframe { width: 100%; height: 100%; border: 0; background: #fff; }
+  .visor-adj img { max-width: 100%; max-height: 100%; object-fit: contain; background: #fff; }
+  .visor-adj .cuerpo-visor.zoom { overflow: hidden; cursor: grab; position: relative; }
+  .visor-adj .cuerpo-visor.zoom.moviendo { cursor: grabbing; }
+  .visor-adj .cuerpo-visor.zoom img { max-width: none; max-height: none; position: absolute; left: 50%; top: 50%; transform-origin: center center; user-select: none; -webkit-user-drag: none; }
+  .visor-adj .zoom-barra { display: flex; gap: 6px; align-items: center; padding: 8px 14px; border-top: 1px solid var(--borde); flex-wrap: wrap; }
+  .visor-adj .zoom-barra .pct { min-width: 52px; text-align: center; font-weight: 700; font-size: 13px; }
+  .visor-adj .nav-visor { display: flex; gap: 6px; align-items: center; margin-left: auto; font-size: 13px; }
+  .visor-adj .aviso-nuevo { background: #ecfdf5; color: #065f46; border-bottom: 1px solid #a7f3d0; padding: 7px 14px; font-size: 13px; }
+  .visor-adj .doc-vista { background: #fff; color: #0f172a; width: min(860px, 100%); min-height: 100%; margin: 0 auto; padding: 32px 40px; overflow: auto; font-family: Calibri, Arial, sans-serif; line-height: 1.5; align-self: stretch; }
+  .visor-adj .cuerpo-visor.doc { display: block; overflow: auto; padding: 16px; }
+  .visor-adj .doc-vista p { margin: 0 0 8px; }
+  .visor-adj .doc-vista table { border-collapse: collapse; margin: 8px 0; }
+  .visor-adj .doc-vista td, .visor-adj .doc-vista th { border: 1px solid #cbd5e1; padding: 4px 8px; vertical-align: top; text-align: left; }
+  .visor-adj .doc-vista th { background: #f1f5f9; }
+  .visor-adj .doc-vista pre { white-space: pre-wrap; font-family: Consolas, monospace; }
+  .visor-adj .doc-vista .hoja-nombre { font-weight: 700; color: #475569; margin: 4px 0; }
+  .lista-adjuntos .chip img.mini-adj { width: 26px; height: 26px; object-fit: cover; border-radius: 5px; vertical-align: middle; cursor: zoom-in; }
+  .visor-adj .sin-vista { color: #fff; text-align: center; padding: 30px; line-height: 1.6; }
+  .lista-adjuntos .chip .ver-adj { background: none; border: none; color: inherit; cursor: pointer; padding: 0; font: inherit; text-decoration: underline dotted; }
   .chat-cuerpo { display: flex; flex: 1; min-height: 0; }
   .chat-contactos { width: 250px; border-right: 1px solid var(--borde); overflow-y: auto; }
   .chat-contacto { padding: 10px 12px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-size: 13px; border-bottom: 1px solid var(--borde); }
@@ -871,6 +903,10 @@ body.oscuro .k-card{background:linear-gradient(155deg,#16284a,#0f1c33)}
   #fondoModal .modal.resp-lado #mRespuesta .respuesta-caja { flex: 1 1 auto; min-height: 140px; resize: none; }
   #fondoModal .modal.resp-lado #mRespuesta .pie-acciones { flex: 0 0 auto; }
   #fondoModal .modal.resp-lado .correo-marco { height: auto; }
+  /* 4 dic (pedido del dueño): ventana del correo más grande y el correo original con todo el alto que queda, también al responder. */
+  #fondoModal .modal { width: min(1680px, 98.5vw); height: 96vh; max-height: 96vh; }
+  #fondoModal .modal .correo-marco, #fondoModal .modal.respondiendo .correo-marco, #fondoModal .modal.resp-lado .correo-marco { height: max(320px, calc(96vh - 300px)); }
+  #fondoModal .modal.maximizada .correo-marco { height: max(360px, calc(100vh - 290px)); }
   @media (max-height: 920px) {
     #fondoModal .modal-pie { padding: 6px 12px; }
     #fondoModal .estado-seg button { padding: 5px 8px; font-size: 12.5px; }
@@ -1270,6 +1306,31 @@ body.oscuro .k-card{background:linear-gradient(155deg,#16284a,#0f1c33)}
 </div>
 
 <script>
+// Hora militar (24 h) en todo el panel (pedido del dueño, 3 dic): los vuelos y los servicios se trabajan así.
+// Toda hora que se muestra sale en 24 h, y las cajas de hora se escriben HH:MM (si escriben «1430» queda «14:30»).
+(() => {
+  const h23 = o => (o && (o.hour12 !== undefined || o.hourCycle)) ? o : Object.assign({}, o || {}, { hourCycle: 'h23' });
+  const t = Date.prototype.toLocaleTimeString, s = Date.prototype.toLocaleString;
+  Date.prototype.toLocaleTimeString = function (l, o) { return t.call(this, l, h23(o)); };
+  Date.prototype.toLocaleString = function (l, o) { return s.call(this, l, h23(o)); };
+  const arreglar = el => {
+    if (el.type !== 'time' || el.dataset.h24) return;
+    const v = el.value; el.type = 'text'; el.dataset.h24 = '1'; el.inputMode = 'numeric'; el.maxLength = 5;
+    el.placeholder = el.placeholder || 'HH:MM'; el.title = el.title || 'Hora en 24 h (ej. 14:30)'; el.value = v;
+  };
+  const normal = el => {
+    const d = el.value.replace(/\D/g, '');
+    if (!d) { el.value = ''; return; }
+    const [h, m] = d.length <= 2 ? [d, '0'] : d.length === 3 ? [d.slice(0, 1), d.slice(1)] : [d.slice(0, 2), d.slice(2, 4)];
+    el.value = String(Math.min(23, Number(h))).padStart(2, '0') + ':' + String(Math.min(59, Number(m))).padStart(2, '0');
+  };
+  document.addEventListener('input', e => { const el = e.target; if (el.dataset && el.dataset.h24) el.value = el.value.replace(/[^\d:]/g, '').slice(0, 5); }, true);
+  for (const ev of ['change', 'blur']) document.addEventListener(ev, e => { const el = e.target; if (el.dataset && el.dataset.h24) normal(el); }, true);
+  const revisar = n => { if (n.nodeType !== 1) return; if (n.matches && n.matches('input[type=time]')) arreglar(n); if (n.querySelectorAll) n.querySelectorAll('input[type=time]').forEach(arreglar); };
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(revisar))).observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener('DOMContentLoaded', () => revisar(document.documentElement));
+})();
+
 const ESTADOS = [
   ['pendiente de transcribir', 'Pendiente por registrar'],
   ['registrada', 'Registrada'],
@@ -1291,6 +1352,7 @@ const PERMISOS = [
   ['recibir_reservas', 'Recibir reservas del reparto automático (ve solo las suyas)', 'reservas'],
   ['editar_ia', 'Editar la información de la IA (clientes, teléfono y los datos de cada servicio; queda en el historial)', 'reservas'],
   ['usar_chat', 'Usar el chat privado', 'reservas'],
+  ['usar_desk', 'Entrar a Zentralia Desk (con su mismo usuario y clave)', 'gerencia'],
   ['ver_correo_completo', 'Ver correo completo (Microsoft 365)', 'correo'],
   ['mostrar_imagenes', 'Mostrar imágenes de internet en los correos', 'correo'],
   ['descargar_adjuntos', 'Abrir y descargar adjuntos', 'correo'],
@@ -1845,6 +1907,7 @@ async function activarPush() {
 }
 // Con el panel abierto: si el push no está activo, revisa cada 10 segundos si llegó un mensaje nuevo del chat.
 let timerChatNuevo = null;
+let vueltasChat = 0;
 function vigilarChatNuevo() {
   clearInterval(timerChatNuevo);
   if (!sesionActual || !puede('usar_chat')) return;
@@ -1852,9 +1915,12 @@ function vigilarChatNuevo() {
   let desde = 0;
   try { desde = Number(localStorage.getItem(clave)) || 0; } catch (e) {}
   const revisar = async () => {
-    if (pushActivo) return;
     const r = await api('/api/chat/nuevos?desde=' + desde);
     if (!r.ok) return;
+    // Sonido propio del chat («tu-rún»), distinto del «pip» de las reservas (pedido del dueño, 3 dic).
+    // …y el numerito rojo del botón «💬 Chat» sube solo, aunque el chat esté cerrado.
+    if ((r.data.mensajes || []).length) actualizarBadgeChat();
+    else if (++vueltasChat % 3 === 0) actualizarBadgeChat();
     for (const m of r.data.mensajes || []) avisoEscritorio('Mensaje de ' + m.de + ': ' + m.texto);
     if (r.data.ultimo) { desde = r.data.ultimo; try { localStorage.setItem(clave, String(desde)); } catch (e) {} }
   };
@@ -1868,6 +1934,21 @@ function avisoEscritorio(texto) {
   n.onclick = () => { window.focus(); n.close(); };
 }
 
+// «Tu-rún»: dos notas suaves que suben. Así se distingue un mensaje del chat del «pip» de una reserva.
+function sonarChat() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [[659, 0], [988, 0.16]].forEach(([f, t]) => {
+      const osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = 'sine'; osc.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, ctx.currentTime + t);
+      g.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + t + 0.28);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(ctx.currentTime + t); osc.stop(ctx.currentTime + t + 0.3);
+    });
+  } catch (e) {}
+}
 function sonarAviso() {
   try {
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -3241,8 +3322,8 @@ function pintarEdicionIA(r, g) {
           <label>Actividad / detalle<input data-c="actividad" maxlength="300" value="${v(s.actividad)}"></label>
           <label>Fecha<input type="date" data-c="fecha_servicio" value="${v(s.fecha_servicio_iso || (/^\d{4}-\d{2}-\d{2}$/.test(s.fecha_servicio || '') ? s.fecha_servicio : ''))}"></label>
           <label>Hora<input type="time" data-c="hora_servicio" value="${v(/^\d{2}:\d{2}$/.test(s.hora_servicio || '') ? s.hora_servicio : '')}"></label>
-          <label>Vuelo<input data-c="vuelo" maxlength="80" value="${v(s.vuelo)}" placeholder="CM 425"></label>
-          <label>Aeropuerto<input data-c="aeropuerto" maxlength="20" value="${v(s.aeropuerto)}" placeholder="PUJ"></label>
+          <label>Vuelo<input data-c="vuelo" maxlength="80" value="${v(s.vuelo)}" placeholder="CM 425 (o N/A)"></label>
+          <label>Aeropuerto<input data-c="aeropuerto" maxlength="80" value="${v(s.aeropuerto)}" placeholder="PUJ (o N/A; no hace falta en interhotel ni actividad)"></label>
           <label>Hotel<input data-c="hotel" maxlength="200" value="${v(s.hotel)}"></label>
           <label>Desde<input data-c="punto_partida" maxlength="200" value="${v(s.punto_partida)}"></label>
           <label>Hasta<input data-c="punto_llegada" maxlength="200" value="${v(s.punto_llegada)}"></label>
@@ -3345,7 +3426,8 @@ function pintarAdjuntos(r, c) {
       <span class="etiqueta-sec" style="margin:0">${tamano(a.tamano)}</span>
       ${!a.permitido ? '<span class="falta">Bloqueado por seguridad</span>'
         : !permitidoBajar ? '<span class="etiqueta-sec" style="margin:0">Sin permiso para abrir</span>'
-        : `${a.seAbre ? `<a class="btn-mini" href="${url(a, 'ver')}" target="_blank" rel="noopener">Abrir</a>` : ''}
+        : `${a.seAbre ? `<button type="button" class="btn-mini" data-ver-adj="${esc(url(a, 'ver'))}" data-nombre="${esc(a.nombre)}" data-bajar="${esc(url(a, 'descargar'))}">👁 Ver</button><a class="btn-mini" href="${url(a, 'ver')}" target="_blank" rel="noopener" title="Abrir en otra pestaña">↗</a>`
+             : DOCS_VISTA.includes(extDe(a.nombre)) ? `<button type="button" class="btn-mini" data-ver-adj="${esc(url(a, 'descargar'))}" data-nombre="${esc(a.nombre)}" data-bajar="${esc(url(a, 'descargar'))}">👁 Ver</button>` : ''}
            <a class="btn-mini" href="${url(a, 'descargar')}">Descargar</a>`}
     </div>`).join('');
 }
@@ -3868,7 +3950,7 @@ function avisarMensajesNuevos(lista) {
         const texto = `💬 ${c.nombre} te escribió por el chat${c.noLeidos > 1 ? ` (${c.noLeidos} mensajes)` : ''}. Toca aquí para leerlo.`;
         mostrarToast(texto, () => { contactoChat = c.usuario; abrirChat(); });
         avisoEscritorio(`${c.nombre} te escribió por el chat`);
-        sonarAviso();
+        sonarChat();
       }
     }
   }
@@ -4577,7 +4659,7 @@ function pintarAdjuntosElegidos(clave) {
   const caja = document.getElementById('adjuntos-' + clave);
   if (!caja) return;
   caja.innerHTML = adjuntosElegidos[clave].map((a, i) => `
-    <span class="chip">📎 ${esc(a.nombre)} · ${tamano(a.tamano)}
+    <span class="chip">${a.url && /^(png|jpe?g|gif|webp)$/.test(extDe(a.nombre)) ? `<img class="mini-adj" src="${a.url}" alt="" data-ver-elegido="${clave}" data-indice="${i}" title="Ver en grande">` : '📎'} <button type="button" class="ver-adj" data-ver-elegido="${clave}" data-indice="${i}" title="Ver el archivo">${esc(a.nombre)}</button> · ${tamano(a.tamano)}
       <button type="button" title="Quitar" data-quitar-adjunto="${clave}" data-indice="${i}">×</button>
     </span>`).join('');
 }
@@ -4592,7 +4674,7 @@ function leerArchivo(archivo) {
 }
 
 async function agregarArchivos(clave, archivos) {
-  const lista = adjuntosElegidos[clave];
+  const lista = adjuntosElegidos[clave], antes = lista.length;
   for (const archivo of archivos) {
     const ext = (archivo.name.toLowerCase().match(/\.([a-z0-9]+)$/) || [])[1] || '';
     if (!ADJUNTOS_PERMITIDOS.includes(ext)) {
@@ -4603,13 +4685,191 @@ async function agregarArchivos(clave, archivos) {
     const total = lista.reduce((s, a) => s + a.tamano, 0) + archivo.size;
     if (total > MAX_BYTES_ADJUNTOS) { alert(`"${archivo.name}" no cabe: los adjuntos no pueden pasar de 20 MB en total.`); continue; }
     try {
-      lista.push({ nombre: archivo.name, tamano: archivo.size, datos: await leerArchivo(archivo) });
+      lista.push({ nombre: archivo.name, tamano: archivo.size, datos: await leerArchivo(archivo), url: URL.createObjectURL(archivo) });
     } catch (e) {
       alert(e.message);
     }
   }
   pintarAdjuntosElegidos(clave);
+  // Vista previa al momento (3 dic, pedido del dueño): para revisar que sea el archivo correcto antes de enviar.
+  if (lista.length > antes) verElegidos(clave, antes, true);
 }
+
+// Ventana para ver adjuntos (PDF o foto) sin salir del correo, con zoom; los demás tipos se descargan.
+const TIPOS_VISTA = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', txt: 'text/plain' };
+const extDe = n => (String(n).toLowerCase().match(/\.([a-z0-9]+)$/) || [])[1] || '';
+// items: [{ url, nombre, bajar }]. opciones: { quitar(i) } para los que uno va a enviar; nuevo = recién elegidos.
+function verAdjuntos(items, inicio = 0, opciones = {}) {
+  if (!items.length) return;
+  document.querySelectorAll('.visor-adj').forEach(x => x.remove());
+  const v = document.createElement('div');
+  v.className = 'visor-adj';
+  let k = Math.min(Math.max(0, inicio), items.length - 1), zoom = 1, giro = 0, dx = 0, dy = 0, ajuste = 1;
+  const pintar = () => {
+    const it = items[k], ext = extDe(it.nombre), esImg = /^(png|jpe?g|gif|webp)$/.test(ext), esDoc = DOCS_VISTA.includes(ext);
+    const cuerpo = esImg ? `<img src="${esc(it.url)}" alt="${esc(it.nombre)}" draggable="false">`
+      : esDoc ? '<div class="doc-vista">Abriendo el documento…</div>'
+      : TIPOS_VISTA[ext] ? `<iframe src="${esc(it.url)}${ext === 'pdf' ? '#zoom=page-width' : ''}" title="${esc(it.nombre)}"></iframe>`
+      : `<div class="sin-vista">Este tipo de archivo (${esc(ext || 'sin extensión')}) no se puede ver aquí.<br>Descárgalo para abrirlo con su programa.</div>`;
+    v.innerHTML = `<div class="caja-visor" role="dialog" aria-modal="true">
+      ${opciones.nuevo ? `<div class="aviso-nuevo">✔ Adjuntado. Revisa que sea el archivo correcto${items.length > 1 ? ` (${items.length} archivos: pasa con ‹ ›)` : ''}.</div>` : ''}
+      <div class="cab-visor"><span>📎</span><b title="${esc(it.nombre)}">${esc(it.nombre)}</b>
+      <a class="btn-mini" href="${esc(it.url)}" target="_blank" rel="noopener">↗ Otra pestaña</a>${it.bajar ? `<a class="btn-mini" href="${esc(it.bajar)}" download="${esc(it.nombre)}">⬇ Descargar</a>` : ''}
+      ${opciones.quitar ? '<button type="button" class="btn-mini" data-visor="quitar" style="color:#b91c1c">🗑 Quitar este adjunto</button>' : ''}
+      <button type="button" class="btn-mini" data-cerrar-visor>${opciones.nuevo ? '✔ Está bien' : '✕ Cerrar'}</button></div>
+      <div class="cuerpo-visor ${esImg ? 'zoom' : esDoc ? 'doc' : ''}">${cuerpo}</div>
+      <div class="zoom-barra">${esImg ? `<button type="button" class="btn-mini" data-visor="menos" title="Alejar (tecla -)">－</button><span class="pct">100%</span><button type="button" class="btn-mini" data-visor="mas" title="Acercar (tecla +)">＋</button>
+        <button type="button" class="btn-mini" data-visor="ajustar" title="Que se vea completa (tecla 0)">⤢ Ajustar</button><button type="button" class="btn-mini" data-visor="real" title="Tamaño real">1:1</button><button type="button" class="btn-mini" data-visor="girar" title="Girar">↻ Girar</button>
+        <span style="color:var(--texto-suave);font-size:12px">Rueda del ratón = zoom · arrastra para mover</span>` : esDoc ? `<button type="button" class="btn-mini" data-visor="menos" title="Letra más chica">－</button><span class="pct">100%</span><button type="button" class="btn-mini" data-visor="mas" title="Letra más grande">＋</button>
+        <span style="color:var(--texto-suave);font-size:12px">Vista rápida del contenido (sin el diseño exacto de ${ext === 'docx' ? 'Word' : ext === 'xlsx' ? 'Excel' : 'origen'})</span>` : ext === 'pdf' ? '<span style="color:var(--texto-suave);font-size:12px">Para el zoom del PDF usa los botones + y − del visor de arriba.</span>' : ''}
+        ${items.length > 1 ? `<span class="nav-visor"><button type="button" class="btn-mini" data-visor="ant" title="Anterior (←)">‹</button>${k + 1} / ${items.length}<button type="button" class="btn-mini" data-visor="sig" title="Siguiente (→)">›</button></span>` : ''}</div></div>`;
+    zoom = 1; giro = 0; dx = 0; dy = 0;
+    if (esDoc) { const caja = v.querySelector('.doc-vista'), actual = it; vistaDocumento(it.url, ext).then(html => { if (items[k] === actual && caja.isConnected) caja.innerHTML = html; }).catch(e => { if (caja.isConnected) caja.innerHTML = `<p>No se pudo abrir este archivo aquí (${esc(e.message)}). Descárgalo para verlo con su programa.</p>`; }); }
+    const img = v.querySelector('.cuerpo-visor.zoom img');
+    if (img) { const listo = () => { calcularAjuste(); aplicar(); }; if (img.complete && img.naturalWidth) listo(); else img.onload = listo; }
+  };
+  const calcularAjuste = () => {
+    const img = v.querySelector('.cuerpo-visor.zoom img'), caja = v.querySelector('.cuerpo-visor');
+    if (!img || !img.naturalWidth) return;
+    const girada = giro % 180 !== 0, w = girada ? img.naturalHeight : img.naturalWidth, h = girada ? img.naturalWidth : img.naturalHeight;
+    ajuste = Math.min(1, (caja.clientWidth - 20) / w, (caja.clientHeight - 20) / h);
+  };
+  const aplicar = () => {
+    const doc = v.querySelector('.doc-vista');
+    if (doc) { doc.style.fontSize = Math.round(15 * zoom) + 'px'; const pct = v.querySelector('.pct'); if (pct) pct.textContent = Math.round(zoom * 100) + '%'; return; }
+    const img = v.querySelector('.cuerpo-visor.zoom img'); if (!img) return;
+    const z = ajuste * zoom;
+    img.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) rotate(${giro}deg) scale(${z})`;
+    const pct = v.querySelector('.pct'); if (pct) pct.textContent = Math.round(z * 100) + '%';
+  };
+  const cambiarZoom = f => { zoom = v.querySelector('.doc-vista') ? Math.min(3, Math.max(0.6, zoom * f)) : Math.min(12 / ajuste, Math.max(0.2, zoom * f)); if (zoom <= 1.001) { dx = 0; dy = 0; } aplicar(); };
+  const accion = a => {
+    if (a === 'mas') cambiarZoom(1.25); else if (a === 'menos') cambiarZoom(0.8);
+    else if (a === 'ajustar') { zoom = 1; dx = 0; dy = 0; aplicar(); } else if (a === 'real') { zoom = 1 / ajuste; aplicar(); }
+    else if (a === 'girar') { giro = (giro + 90) % 360; calcularAjuste(); aplicar(); }
+    else if (a === 'sig' || a === 'ant') { k = (k + (a === 'sig' ? 1 : -1) + items.length) % items.length; pintar(); }
+    else if (a === 'quitar') {
+      if (!opciones.quitar || !confirm(`¿Quitar «${items[k].nombre}» de los adjuntos?`)) return;
+      opciones.quitar(k); items.splice(k, 1);
+      if (!items.length) return cerrar();
+      k = Math.min(k, items.length - 1); pintar();
+    }
+  };
+  const cerrar = () => { v.remove(); document.removeEventListener('keydown', tecla, true); window.removeEventListener('resize', alCambiar); };
+  const alCambiar = () => { calcularAjuste(); aplicar(); };
+  const tecla = e => {
+    if (e.key === 'Escape') { e.stopPropagation(); return cerrar(); }
+    if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+    const mapa = { '+': 'mas', '=': 'mas', '-': 'menos', '0': 'ajustar', ArrowRight: 'sig', ArrowLeft: 'ant' };
+    if (mapa[e.key]) { e.preventDefault(); e.stopPropagation(); accion(mapa[e.key]); }
+  };
+  v.addEventListener('click', e => {
+    if (e.target === v || e.target.closest('[data-cerrar-visor]')) return cerrar();
+    const b = e.target.closest('[data-visor]'); if (b) accion(b.dataset.visor);
+  });
+  v.addEventListener('dblclick', e => { if (e.target.closest('.cuerpo-visor.zoom img')) { if (zoom > 1.01) accion('ajustar'); else cambiarZoom(2.5); } });
+  v.addEventListener('wheel', e => { if (!e.target.closest('.cuerpo-visor.zoom')) return; e.preventDefault(); cambiarZoom(e.deltaY < 0 ? 1.15 : 0.87); }, { passive: false });
+  let arrastre = null;
+  v.addEventListener('pointerdown', e => { const c = e.target.closest('.cuerpo-visor.zoom'); if (!c) return; arrastre = { x: e.clientX - dx, y: e.clientY - dy }; c.classList.add('moviendo'); c.setPointerCapture(e.pointerId); });
+  v.addEventListener('pointermove', e => { if (!arrastre) return; dx = e.clientX - arrastre.x; dy = e.clientY - arrastre.y; aplicar(); });
+  v.addEventListener('pointerup', () => { arrastre = null; const c = v.querySelector('.cuerpo-visor.zoom'); if (c) c.classList.remove('moviendo'); });
+  document.addEventListener('keydown', tecla, true);
+  window.addEventListener('resize', alCambiar);
+  document.body.appendChild(v);
+  pintar();
+}
+const verAdjunto = (url, nombre, bajar) => verAdjuntos([{ url, nombre, bajar }]);
+const DOCS_VISTA = ['docx', 'xlsx', 'csv', 'txt'];
+async function abrirZipNavegador(buf) {
+  const dv = new DataView(buf); let fin = -1;
+  for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { fin = i; break; }
+  if (fin < 0) throw new Error('el archivo está dañado');
+  const total = dv.getUint16(fin + 10, true), archivos = {}; let p = dv.getUint32(fin + 16, true);
+  for (let n = 0; n < total; n++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const ln = dv.getUint16(p + 28, true), le = dv.getUint16(p + 30, true), lc = dv.getUint16(p + 32, true);
+    archivos[new TextDecoder().decode(new Uint8Array(buf, p + 46, ln)).replace(/^\//, '')] = { metodo: dv.getUint16(p + 10, true), comp: dv.getUint32(p + 20, true), local: dv.getUint32(p + 42, true) };
+    p += 46 + ln + le + lc;
+  }
+  return async nombre => {
+    const a = archivos[nombre]; if (!a) return null;
+    const ini = a.local + 30 + dv.getUint16(a.local + 26, true) + dv.getUint16(a.local + 28, true), datos = new Uint8Array(buf, ini, a.comp);
+    if (a.metodo === 0) return new TextDecoder().decode(datos);
+    return new Response(new Blob([datos]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+  };
+}
+const xml = t => new DOMParser().parseFromString(t || '<x/>', 'application/xml');
+const hijos = (n, nombre) => [...n.childNodes].filter(x => x.localName === nombre);
+function parrafoWord(p) {
+  return [...p.getElementsByTagNameNS('*', 'r')].map(r => { const t = [...r.childNodes].map(x => x.localName === 't' ? x.textContent : x.localName === 'tab' ? '\t' : x.localName === 'br' ? '\n' : '').join(''); const neg = r.getElementsByTagNameNS('*', 'b').length; return neg ? `<b>${esc(t)}</b>` : esc(t); }).join('').replace(/\n/g, '<br>');
+}
+function cuerpoWord(nodo) {
+  return [...nodo.childNodes].map(n => n.localName === 'p' ? `<p>${parrafoWord(n) || '&nbsp;'}</p>`
+    : n.localName === 'tbl' ? `<table>${hijos(n, 'tr').map(tr => `<tr>${hijos(tr, 'tc').map(tc => `<td>${hijos(tc, 'p').map(parrafoWord).join('<br>')}</td>`).join('')}</tr>`).join('')}</table>`
+    : n.localName === 'sdt' ? cuerpoWord(n.getElementsByTagNameNS('*', 'sdtContent')[0] || n) : '').join('');
+}
+function filasCsv(t) {
+  const sep = (t.split('\n')[0].match(/;/g) || []).length > (t.split('\n')[0].match(/,/g) || []).length ? ';' : ',';
+  const filas = []; let fila = [], campo = '', comillas = false;
+  for (let i = 0; i < t.length && filas.length < 500; i++) {
+    const c = t[i];
+    if (comillas) { if (c === '"' && t[i + 1] === '"') { campo += '"'; i++; } else if (c === '"') comillas = false; else campo += c; }
+    else if (c === '"') comillas = true; else if (c === sep) { fila.push(campo); campo = ''; } else if (c === '\n') { fila.push(campo.replace(/\r$/, '')); filas.push(fila); fila = []; campo = ''; } else campo += c;
+  }
+  if (campo || fila.length) { fila.push(campo); filas.push(fila); }
+  return filas;
+}
+const tablaHtml = (filas, cab) => `<table>${filas.map((f, i) => `<tr>${f.map(c => i === 0 && cab ? `<th>${esc(c)}</th>` : `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`;
+async function vistaDocumento(url, ext) {
+  const buf = await (await fetch(url, { credentials: 'same-origin' })).arrayBuffer();
+  if (ext === 'txt') return `<pre>${esc(new TextDecoder().decode(buf).slice(0, 300000))}</pre>`;
+  if (ext === 'csv') { const f = filasCsv(new TextDecoder().decode(buf)); return tablaHtml(f, true) + (f.length >= 500 ? '<p><i>Se muestran las primeras 500 filas.</i></p>' : ''); }
+  const leer = await abrirZipNavegador(buf);
+  if (ext === 'docx') { const d = xml(await leer('word/document.xml')); const body = d.getElementsByTagNameNS('*', 'body')[0]; if (!body) throw new Error('no es un Word válido'); return cuerpoWord(body) || '<p><i>El documento está vacío.</i></p>'; }
+  // Excel: hojas con sus nombres; textos compartidos; máx. 300 filas por hoja
+  const compartidos = [...xml(await leer('xl/sharedStrings.xml')).getElementsByTagNameNS('*', 'si')].map(si => [...si.getElementsByTagNameNS('*', 't')].map(t => t.textContent).join(''));
+  const libro = xml(await leer('xl/workbook.xml')), rels = xml(await leer('xl/_rels/workbook.xml.rels'));
+  const destino = {}; [...rels.getElementsByTagNameNS('*', 'Relationship')].forEach(r => { destino[r.getAttribute('Id')] = r.getAttribute('Target'); });
+  const hojas = [...libro.getElementsByTagNameNS('*', 'sheet')].slice(0, 10);
+  let html = '';
+  for (const h of hojas) {
+    const rid = h.getAttribute('r:id') || h.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+    const ruta = 'xl/' + String(destino[rid] || '').replace(/^\/?xl\//, '').replace(/^\//, '');
+    const hoja = xml(await leer(ruta)); const filas = [];
+    for (const r of [...hoja.getElementsByTagNameNS('*', 'row')].slice(0, 300)) {
+      const fila = [];
+      for (const c of r.getElementsByTagNameNS('*', 'c')) {
+        const ref = c.getAttribute('r') || '', col = ref.replace(/\d+/g, '').split('').reduce((n, l) => n * 26 + l.charCodeAt(0) - 64, 0) - 1, tipo = c.getAttribute('t');
+        const val = (c.getElementsByTagNameNS('*', 'v')[0] || {}).textContent || '';
+        fila[col >= 0 ? col : fila.length] = tipo === 's' ? (compartidos[Number(val)] || '') : tipo === 'inlineStr' ? [...c.getElementsByTagNameNS('*', 't')].map(t => t.textContent).join('') : val;
+      }
+      filas.push(Array.from({ length: fila.length }, (_, i) => fila[i] ?? ''));
+    }
+    html += `<div class="hoja-nombre">📄 ${esc(h.getAttribute('name') || 'Hoja')}</div>${filas.length ? tablaHtml(filas, true) : '<p><i>Hoja vacía.</i></p>'}`;
+  }
+  return html || '<p><i>El Excel está vacío.</i></p>';
+}
+// Los adjuntos que uno eligió para enviar (respuesta o correo nuevo).
+function verElegidos(clave, inicio, nuevo) {
+  const lista = adjuntosElegidos[clave] || [];
+  const items = lista.map(a => {
+    if (!a.url) { const bin = atob(a.datos), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); a.url = URL.createObjectURL(new Blob([bytes], { type: TIPOS_VISTA[extDe(a.nombre)] || 'application/octet-stream' })); }
+    return { url: a.url, nombre: a.nombre, bajar: a.url };
+  });
+  verAdjuntos(items, inicio, { nuevo, quitar: i => { const [x] = lista.splice(i, 1); if (x && x.url) setTimeout(() => URL.revokeObjectURL(x.url), 60000); pintarAdjuntosElegidos(clave); } });
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-ver-adj]');
+  if (b) {
+    e.preventDefault();
+    // Todos los adjuntos del correo que se pueden ver, para pasar de uno a otro con ‹ ›.
+    const todos = [...document.querySelectorAll('[data-ver-adj]')].filter(x => x.closest('#mAdjuntos') && x.closest('#mAdjuntos') === b.closest('#mAdjuntos'));
+    const lista = (todos.length ? todos : [b]).map(x => ({ url: x.dataset.verAdj, nombre: x.dataset.nombre, bajar: x.dataset.bajar }));
+    return verAdjuntos(lista, Math.max(0, (todos.length ? todos : [b]).indexOf(b)));
+  }
+  const el = e.target.closest('[data-ver-elegido]');
+  if (el) { e.preventDefault(); verElegidos(el.dataset.verElegido, Number(el.dataset.indice), false); }
+});
 
 function limpiarAdjuntos(clave) {
   adjuntosElegidos[clave] = [];
@@ -4630,7 +4890,8 @@ document.addEventListener('click', e => {
   }
   const quitar = e.target.closest('[data-quitar-adjunto]');
   if (quitar) {
-    adjuntosElegidos[quitar.dataset.quitarAdjunto].splice(Number(quitar.dataset.indice), 1);
+    const [fuera] = adjuntosElegidos[quitar.dataset.quitarAdjunto].splice(Number(quitar.dataset.indice), 1);
+    if (fuera && fuera.url) setTimeout(() => URL.revokeObjectURL(fuera.url), 60000);
     pintarAdjuntosElegidos(quitar.dataset.quitarAdjunto);
   }
 });
@@ -5258,7 +5519,7 @@ function tarjetaEmpresa(e, incrustada = false, extra = '') {
         <label>Día de pago (1 a 28)<input id="pDia-${id}" type="number" min="1" max="28" value="${esc(pago.dia || 5)}"></label>
         <label>Monto<input id="pMonto-${id}" maxlength="20" value="${esc(pago.monto || '')}" placeholder="150"></label>
         <label>Moneda<input id="pMoneda-${id}" maxlength="5" value="${esc(pago.moneda || 'US$')}"></label>
-        <label>Avisar días antes<input id="pAntes-${id}" type="number" min="0" max="15" value="${esc(pago.diasAntes ?? 3)}"></label>
+        <label>Avisar días antes<input id="pAntes-${id}" type="number" min="0" max="15" value="${esc(Math.max(5, Number(pago.diasAntes ?? 5)))}"></label>
       </div>
       <div class="form-fila"><label>Usuario principal (recibe el recordatorio)
         <select id="pUsuario-${id}">${usuarios.map(u => `<option value="${esc(u.usuario)}" ${pago.usuario === u.usuario || (!pago.usuario && e.cuenta && e.cuenta.pago && e.cuenta.pago.usuario === u.usuario) ? 'selected' : ''}>${esc(u.nombre)} (${esc(u.usuario)})</option>`).join('')}</select>
@@ -5819,7 +6080,7 @@ function pintarPanelCliente(d) {
 let WOO_SECRETO = null;
 function pintarWoo(d) {
   const w = d.estado.woo; if (!w || !d.estado.desk || !d.estado.desk.activo) return '';
-  const url = `${d.desk_url || 'https://' + d.dominio}${w.ruta}`;
+  const url = `${d.estado.desk_dominio ? 'https://' + d.estado.desk_dominio : (d.desk_url || 'https://' + d.dominio)}${w.ruta}`;
   const fila = (n, v) => `<div style="display:flex;gap:8px;align-items:center;margin:4px 0"><b style="min-width:150px">${n}</b><code style="flex:1;overflow-wrap:anywhere;background:var(--fondo,#f1f5f9);padding:4px 8px;border-radius:6px">${esc(v)}</code><button class="btn-sec" type="button" onclick="navigator.clipboard.writeText(${esc(JSON.stringify(v))}).then(()=>mostrarAviso('Copiado.', true))">Copiar</button></div>`;
   return `<div class="titulo-seccion">🛒 Tienda WooCommerce → Zentralia Desk</div>
     <p class="etiqueta-sec">Los pedidos de su tienda entran solos al Desk: el cliente (se busca por correo o teléfono), la venta «WEB-n.º» con su estado (pagado, completado, cancelado…) y los productos con su precio y stock. Sin plugins de pago: usa los webhooks que trae WooCommerce.</p>
@@ -5837,7 +6098,9 @@ function pintarDesk(d) {
   const k = d.estado.desk;
   if (!k) return '';
   const cws = d.chatwoot_empresas || [];
-  const entrar = k.activo ? `<div class="pie-acciones" style="margin:4px 0 8px"><button class="btn" data-accion="pc-desk-entrar">🖥️ Entrar a su Desk (como Kaizen)</button><button class="btn-sec" data-accion="pc-desk-correo" title="Pone el botón «🖥️ Zentralia Desk» en su panel de correo (en lugar del CRM)">🔗 Botón del Desk en su panel de correo</button><span class="etiqueta-sec" style="align-self:center">Dirección para todos: <b>${esc(d.desk_url || '')}</b> · cada empresa entra con su usuario y ve solo lo suyo.</span></div>` : '';
+  const dom = d.estado.desk_dominio || '';
+  const direccion = k.activo ? `<div class="form-fila" style="align-items:end"><label>Dirección del Desk de esta empresa<input id="pcDeskDominio" value="${esc(dom)}" placeholder="ej. ${esc(d.usuario)}.kaizenia.app"><small class="etiqueta-sec">En Cloudflare, esta dirección va a <b>http://localhost:3110</b>. Sus usuarios entran ahí con su usuario; ${d.estado.desk_correo ? 'los del panel de correo, con su misma clave del correo.' : 'si tiene panel de correo, pulsa «🔗 Botón del Desk…» para que entren con su clave del correo.'}</small></label><button class="btn-sec" data-accion="pc-desk-dominio">Guardar dirección</button>${dom ? `<a class="btn-sec" href="https://${esc(dom)}" target="_blank" rel="noopener">Abrir ↗</a>` : ''}</div>` : '';
+  const entrar = k.activo ? direccion + `<div class="pie-acciones" style="margin:4px 0 8px"><button class="btn" data-accion="pc-desk-entrar">🖥️ Entrar a su Desk (como Kaizen)</button><button class="btn-sec" data-accion="pc-desk-correo" title="Pone el botón «🖥️ Zentralia Desk» en su panel de correo (en lugar del CRM)">🔗 Botón del Desk en su panel de correo</button><span class="etiqueta-sec" style="align-self:center">Cada empresa ve solo lo suyo. Tu usuario Programador único se configura en Oficina → 👥 Usuarios y accesos.</span></div>` : '';
   return `<div class="titulo-seccion">Zentralia Desk · panel de la empresa por trabajador</div>${entrar}
     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 8px">
       <span class="chip ${k.activo ? 'chip-verde' : 'chip-gris'}">${k.activo ? 'Encendido' : 'Apagado'}</span>
@@ -5931,6 +6194,7 @@ async function accionPanelCliente(a, b) {
     if (r.ok) { if (ventana) ventana.location.href = r.data.url; else window.open(r.data.url, '_blank'); return; }
     if (ventana) ventana.close();
   }
+  else if (a === 'pc-desk-dominio') r = await api('/api/central/panel-cliente/desk-dominio', { slug, dominio: v('pcDeskDominio') });
   else if (a === 'pc-desk-correo') r = await api('/api/central/panel-cliente/desk-correo', { slug });
   else if (a === 'pc-woo') {
     const modo = b.dataset.woo;
@@ -5947,7 +6211,7 @@ async function accionPanelCliente(a, b) {
     'pc-enviar': 'Enviado a su panel.' + (r.data.ia_con_clave ? '' : ' Ojo: no hay clave de OpenRouter, la IA no responde todavía.'),
     'pc-servicio': 'Estado del servicio actualizado.', 'pc-pl-aprobar': 'Plantilla aprobada. El cliente recibe el aviso.', 'pc-pl-rechazar': 'Plantilla rechazada. El cliente ve el motivo.',
     'pc-recibo': 'Recibo enviado. El cliente ve la franja de pago y el aviso.', 'pc-pagado': 'Recibo marcado como pagado.', 'pc-anuncio': 'Anuncio enviado.',
-    'pc-desk': 'Zentralia Desk actualizado.' + (r.data.correo ? ' ' + r.data.correo : ''), 'pc-desk-correo': 'Listo: el panel de correo de ' + (r.data.empresa || 'la empresa') + ' ya muestra el botón «🖥️ Zentralia Desk» (en lugar del CRM). Que recarguen la página.', 'pc-maestro': 'Prompt maestro guardado: la IA ya lo usa.', 'pc-woo': 'Tienda WooCommerce actualizada.', 'pc-desk-mant': 'Usuario de mantenimiento listo.' };
+    'pc-desk': 'Zentralia Desk actualizado.' + (r.data.correo ? ' ' + r.data.correo : ''), 'pc-desk-correo': 'Listo: el panel de correo de ' + (r.data.empresa || 'la empresa') + ' ya muestra el botón «🖥️ Zentralia Desk» (en lugar del CRM). Que recarguen la página.', 'pc-maestro': 'Prompt maestro guardado: la IA ya lo usa.', 'pc-woo': 'Tienda WooCommerce actualizada.', 'pc-desk-dominio': 'Dirección del Desk guardada. Recuerda la ruta en Cloudflare hacia http://localhost:3110.', 'pc-desk-mant': 'Usuario de mantenimiento listo.' };
   if (mensajes[a]) mostrarAviso(mensajes[a], true);
   if (a === 'pc-chat') { document.getElementById('pcChatTexto').value = ''; return cargarChatPanelCliente(); }
   await cargarPanelCliente();
@@ -6590,7 +6854,7 @@ async function accionEmpresas(a, b) {
         total += mes; moneda = x.moneda || moneda;
       }
       if (document.getElementById('nRecordar').checked && total > 0) {
-        const rr = await api(`/api/central/empresas/${id}/pago`, { activo: true, monto: String(total), dia, moneda, diasAntes: 3 });
+        const rr = await api(`/api/central/empresas/${id}/pago`, { activo: true, monto: String(total), dia, moneda, diasAntes: 5 });
         if (!rr.ok) avisos.push('recordatorio de pago: ' + (rr.data.error || 'error'));
       }
       resultadoEmpresas = `<div class="emp-resultado"><div class="titulo-seccion">✔ Empresa creada</div>
@@ -6725,6 +6989,7 @@ async function cargarFranjas() {
     <div class="franja franja-${esc(f.tipo)}">
       <span>${f.tipo === 'anuncio' ? `<strong>📣 ${esc(f.titulo || 'Aviso')}:</strong> ` : (titulos[f.tipo] && f.tipo.startsWith('pago') ? `<strong>${titulos[f.tipo]}:</strong> ` : '')}${esc(f.texto)}</span>
       ${f.tipo === 'anuncio' ? `<button class="btn-mini" data-cerrar-anuncio="${f.id}" title="Entendido">Entendido</button>` : ''}
+      ${f.pagar ? '<button class="btn-pagar" data-pagar="1">💳 Pagar / subir voucher</button>' : ''}
     </div>`).join('');
 }
 
@@ -7000,7 +7265,7 @@ async function cargarFueraHorario(r) {
   if (!r.ok) { box.innerHTML = `<p class="etiqueta-sec">${esc(r.data.error || 'No se pudo cargar la respuesta automática.')}</p>`; return; }
   FH = r.data;
   const a = FH.ajustes, dias = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
-  const horas = (sel) => Array.from({ length: 25 }, (_, h) => `<option value="${h}" ${Number(sel) === h ? 'selected' : ''}>${h === 0 ? '12:00 a. m.' : h < 12 ? h + ':00 a. m.' : h === 12 ? '12:00 p. m.' : h === 24 ? '12:00 a. m. (medianoche)' : (h - 12) + ':00 p. m.'}</option>`).join('');
+  const horas = (sel) => Array.from({ length: 25 }, (_, h) => `<option value="${h}" ${Number(sel) === h ? 'selected' : ''}>${h === 24 ? '24:00 (medianoche)' : String(h).padStart(2, '0') + ':00'}</option>`).join('');
   const estado = { enviada: '✅ enviada', omitida: '⏭️ no se respondió', error: '⚠️ error', enviando: '…' };
   box.innerHTML = `
     <div class="titulo-seccion">🌙 Respuesta automática fuera de horario</div>
@@ -7024,7 +7289,7 @@ async function cargarFueraHorario(r) {
       <textarea id="fhTexto_${k}" class="input-ancho" rows="${k === 'es' ? 14 : 8}" maxlength="5000" style="font-family:inherit;line-height:1.45">${esc(a['texto_' + k] || (a.plantilla || {})[k] || '')}</textarea></label>
       <button type="button" class="btn-sec" style="width:auto;margin:4px 0 6px" data-accion="fh-original-${k}">↺ Volver al texto original (${k === 'es' ? 'español' : 'inglés'})</button>`).join('')}
     <div class="pie-acciones"><button class="btn" data-accion="fh-guardar">Guardar respuesta automática</button></div>
-    <div style="display:flex;gap:8px;align-items:center;margin:16px 0 8px;font-size:13px;color:#475569">Así le llega (ejemplo de una reserva que llega a las 8:30 p. m.):
+    <div style="display:flex;gap:8px;align-items:center;margin:16px 0 8px;font-size:13px;color:#475569">Así le llega (ejemplo de una reserva que llega a las 20:30):
       <button style="width:auto" class="${fhIdioma === 'es' ? 'btn' : 'btn-sec'}" data-accion="fh-es">Español</button><button style="width:auto" class="${fhIdioma === 'en' ? 'btn' : 'btn-sec'}" data-accion="fh-en">English</button></div>
     <pre style="white-space:pre-wrap;font-family:inherit;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;max-width:720px">${esc(FH.muestra[fhIdioma])}</pre>`}`;
 }
@@ -7897,7 +8162,46 @@ document.getElementById('btnDesk').addEventListener('click', async () => {
   barra.addEventListener('pointerup', () => { marco.style.pointerEvents = ''; setTimeout(() => { arrastrando = false; }, 0); if (movio) clase('movida', true); });
 })();
 document.getElementById('alertasSistema').addEventListener('click', e => { if (e.target.dataset.verEstado) abrirHerramientas('estado'); });
+// 💳 Pagar / subir voucher (3 dic): datos para pagar + el voucher, que llega a Kaizen IA para aprobarlo.
+async function abrirPagar() {
+  const r = await api('/api/cuenta/pago');
+  if (!r.ok) return mostrarAviso(r.data.error || 'No se pudo abrir el pago.', false);
+  const d = r.data;
+  const fondo = document.createElement('div');
+  fondo.className = 'fondo-modal abierto'; fondo.id = 'fondoPagar';
+  const estados = { enviado: '⏳ En revisión', aprobado: '✅ Aprobado', rechazado: '❌ Rechazado' };
+  fondo.innerHTML = `<div class="modal" role="dialog" aria-modal="true" style="width:min(560px,95vw)">
+    <div class="modal-cabecera"><strong>💳 Pagar a Kaizen IA</strong><button class="btn-mini" data-cerrar-pagar="1">✕</button></div>
+    <div class="modal-cuerpo pago-form" style="overflow:auto">
+      ${d.monto ? `<p style="margin-top:0">Monto: <strong>${esc(d.moneda)} ${esc(d.monto)}</strong>${d.vence ? ' · vence el ' + esc(d.vence) : ''}</p>` : ''}
+      <p style="margin:0 0 6px"><strong>1.</strong> Haz la transferencia o el depósito a:</p>
+      <div class="pago-datos">${d.datos_pago ? esc(d.datos_pago) : 'Pide los datos de pago a Kaizen IA por WhatsApp.'}</div>
+      <p style="margin:12px 0 0"><strong>2.</strong> Sube aquí el voucher (foto o PDF):</p>
+      <label>Voucher<input type="file" id="pgArchivo" accept="application/pdf,image/png,image/jpeg,image/webp"></label>
+      <label>Monto pagado<input id="pgMonto" inputmode="decimal" value="${d.monto ? esc(d.monto) : ''}"></label>
+      <label>Número de operación o referencia (opcional)<input id="pgRef" maxlength="80"></label>
+      <label>Nota (opcional)<textarea id="pgNota" rows="2" maxlength="300"></textarea></label>
+      <p id="pgError" style="color:#b91c1c;font-weight:600;min-height:1em;margin:8px 0 0"></p>
+      ${d.vouchers.length ? `<div class="titulo-seccion" style="margin-top:12px">Tus últimos vouchers</div>${d.vouchers.map(v => `<div style="font-size:13px;padding:4px 0;border-bottom:1px solid var(--borde)">${esc(v.fecha)} · ${v.monto ? esc(d.moneda) + ' ' + esc(v.monto) + ' · ' : ''}${estados[v.estado] || esc(v.estado)}${v.estado === 'rechazado' && v.motivo ? ' — ' + esc(v.motivo) : ''}</div>`).join('')}` : ''}
+    </div>
+    <div class="modal-pie"><button class="btn-mini" data-cerrar-pagar="1">Cancelar</button><button class="btn-pagar" id="pgEnviar">Enviar voucher</button></div></div>`;
+  document.body.appendChild(fondo);
+  const cerrar = () => fondo.remove();
+  fondo.addEventListener('click', e => { if (e.target === fondo || e.target.dataset.cerrarPagar) cerrar(); });
+  fondo.querySelector('#pgEnviar').onclick = async () => {
+    const err = t => { fondo.querySelector('#pgError').textContent = t; };
+    const f = fondo.querySelector('#pgArchivo').files[0];
+    if (!f) return err('Elige la foto o el PDF del voucher.');
+    if (f.size > 2 * 1024 * 1024) return err('El archivo pesa más de 2 MB. Toma una captura más liviana.');
+    const datos = await new Promise((ok, mal) => { const lr = new FileReader(); lr.onload = () => ok(lr.result); lr.onerror = mal; lr.readAsDataURL(f); });
+    const b = fondo.querySelector('#pgEnviar'); b.disabled = true; b.textContent = 'Enviando…';
+    const r2 = await api('/api/cuenta/voucher', { comprobante: datos, comprobante_nombre: f.name, monto: fondo.querySelector('#pgMonto').value, referencia: fondo.querySelector('#pgRef').value, nota: fondo.querySelector('#pgNota').value });
+    if (!r2.ok) { b.disabled = false; b.textContent = 'Enviar voucher'; return err(r2.data.error || 'No se pudo enviar.'); }
+    cerrar(); mostrarAviso('Voucher enviado. Kaizen IA lo revisa y te confirma aquí mismo.', true); cargarFranjas();
+  };
+}
 document.getElementById('franjas').addEventListener('click', async e => {
+  if (e.target.dataset.pagar) return abrirPagar();
   const id = e.target.dataset.cerrarAnuncio;
   if (!id) return;
   await api('/api/anuncio/cerrar', { id: Number(id) });

@@ -8,6 +8,43 @@ El detalle de Meta (historial, capturas, hallazgos) sigue en `CHECKLIST-META.md`
 
 ---
 
+## 📋 TODO LO PENDIENTE AL 4 DIC (pedido del dueño: «todo lo que está pendiente por hacer»)
+**1 · Tú, ahora (lo hecho del 3–4 dic que falta instalar y activar)**
+- [ ] Instalar el último paquete (4 dic) y recargar con Ctrl + F5 (panel de correo, Oficina y Desk).
+- [ ] Oficina → 👥 Usuarios y accesos → cada empresa → «🧩 Programas de este Desk»: encender lo que tiene cada una (Redes, Catálogo con IA…).
+- [ ] Somos Viajes: «🧠 Pasar el entrenamiento de Oficina a este Desk».
+- [ ] Desk de cada empresa: Redes sociales → «🎨 Voz de la marca»; Equipo y permisos → marcar 📣 Redes a quien corresponda.
+- [ ] Ingresos: «⚙️ Datos para pagar» (banco, cuenta, titular), registrar la mensualidad de noviembre de Somos Viajes (US$ 750) y cargar los servicios del catálogo.
+- [ ] Operaciones: agencias con país y tipo; cargar el tarifario (está vacío) con «Subir Excel»; Hoy → ordenar y 🔒 fijar.
+- [ ] Permitir «git commit» y «git push» en Claude Code para guardar todo en el repositorio (bloqueado desde el 3 dic).
+
+**2 · Claves y servicios que pones tú (nunca en el chat)**
+- [ ] Clave de fal.ai para el video con IA (Oficina → la empresa → «🔑 Clave de video IA»).
+
+**3 · Meta**
+- [ ] Pedir `instagram_content_publish` y `pages_manage_posts` (publicar desde el Desk). Luego cada empresa vuelve a conectar su página.
+- [ ] Esperar la 1.ª solicitud (~16 dic) → publicar la app → WhatsApp: coexistencia, método de pago, plantillas, WhatsApp automático.
+- [ ] 500 llamadas de anuncios → 3.ª solicitud (anuncios, clientes potenciales, catálogo).
+- [ ] Mensajes reales de Instagram y Messenger, uno de más de 24 h, grabar los videos y enviar la 2.ª solicitud.
+- [ ] Activar la Bandeja con el Chatwoot real de cada empresa; conectar páginas e Instagram de los clientes cuando aprueben.
+
+**4 · Pendientes cortos del 2 dic (sin confirmar si se hicieron)**
+- [ ] Anuncio «Interacción» en pausa con una publicación hecha a mano; luego Mensajes + imagen.
+- [ ] Catálogo de Kaizen con 1 producto de prueba.
+- [ ] ¿Somos Viajes tiene bandeja de Messenger en Chatwoot? (si tiene, reconectarla con la app nueva).
+- [ ] Contactos de Outlook «Traer ahora»; fuera de horario 9:00–18:00; acceso de socio de prueba con «Mi contraseña».
+- [ ] `documentos/Servicios-Kaizen-para-el-asistente.docx`: completar los [COMPLETAR]; mandar la guía de acceso de socio a los clientes.
+- [ ] Pruebas: reenviar un correo a tu Gmail; comentar una publicación de Instagram desde otra cuenta.
+
+**5 · Lo que me falta a mí (Claude)**
+- [ ] Pagar desde el Desk (hoy el cliente paga y sube el voucher desde el panel de correo).
+- [ ] Probar Redes contra Meta y fal.ai de verdad cuando estén los permisos y la clave (hoy probado con servicios simulados).
+- [ ] H7 del plan: pruebas completas con Kaizen y la demo, y manuales cortos para los trabajadores.
+- [ ] Alta de clientes desde Oficina (cuenta de Chatwoot + subdominio con Cloudflare), si lo pides.
+
+**6 · Al final (recordatorio)**
+- [ ] Chat de las páginas web y TikTok; ideas guardadas (bloque F y CHECKLIST-META).
+
 ## ✅ CHECKLIST AL DÍA (2 dic, pedido del dueño) — lo primero que se mira
 Lo tachado ya está hecho. El detalle de cada punto sigue más abajo (bloques A, B, C).
 
@@ -230,13 +267,14 @@ y WhatsApp **simulados**: falta probar con los reales (bloque B).
   `pages_read_user_content`, `pages_manage_engagement`, **Human Agent**.
 - Instagram (por Facebook / unificado): `instagram_basic`, `instagram_manage_messages`, `instagram_manage_comments`.
 - `business_management` (si no queda aprobado en la 1.ª).
+- **Nuevo (3 dic):** `instagram_content_publish` y `pages_manage_posts`, para publicar desde el Desk (Redes sociales).
 
 **3.ª solicitud** (casos de uso de anuncios y catálogo):
 - `ads_management`, `ads_read`, `pages_manage_ads`, `leads_retrieval`, `catalog_management`, y la función
   **Ads Management Standard Access** (las 500 llamadas).
 
 **No se pide:** `instagram_business_basic`, `instagram_business_manage_messages`, `instagram_business_manage_comments`,
-`instagram_content_publish` (no publicamos contenido), insights, branded content, marketplace, email, mensajes de marketing,
+insights, branded content, marketplace, email, mensajes de marketing,
 page_events.
 
 ## E. Videos que hay que grabar (los guiones completos van en el bloque A1)

@@ -500,6 +500,8 @@
   .sw.chico { width: 30px; height: 17px; } .sw.chico::after { width: 13px; height: 13px; } .sw.chico.on::after { left: 15px; }
   #wBuscaLugar, #wBuscaInt, #wIdea { width: 100%; box-sizing: border-box; }
   .w-resumen td { padding: 6px 4px; border-bottom: 1px solid var(--borde); vertical-align: top; }
+.dprog-chk{width:22px;height:22px;accent-color:#16a34a;cursor:pointer}
+.prog-desk{border:1px dashed var(--borde);border-radius:12px;padding:10px 12px;margin:8px 0 12px;display:flex;flex-direction:column;gap:4px}.prog-desk-l{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:4px}.prog-desk-l label{display:flex;gap:6px;align-items:center;font-size:13.5px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -516,6 +518,7 @@
   <span hidden><span id="numConocimiento"></span><span id="numAprobar"></span></span>
   <div class="sep">Administrar</div>
   <button class="nav" data-ir="empresas"><b>🏗️ Empresas y programas</b><small>Clientes, programas y demo</small></button>
+  <button class="nav" data-ir="accesos"><b>👥 Usuarios y accesos</b><small>Correo, Desk y tu Programador</small></button>
   <button class="nav" data-ir="herramientas"><b>🛠️ Herramientas</b><small>Enlaces, APIs, integraciones, respaldos…</small><span class="num" id="numRespaldo" style="display:none"></span></button>
   <div class="pie">
     <button class="tema-switch" id="btnTema" type="button" title="Cambiar a modo oscuro" aria-label="Cambiar entre modo claro y oscuro" aria-pressed="false"><span class="ts-pista ts-sol"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span><span class="ts-pista ts-luna"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></span><span class="ts-bola"><span class="ico-sol"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span><span class="ico-luna"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></span></span></button>
@@ -711,7 +714,25 @@ async function cargarChatContactos() {
   chatEmpresas = r.data.empresas;
   const total = chatEmpresas.filter(e => !e.es_demo).reduce((a, e) => a + e.gente.reduce((b, p) => b + p.noLeidos, 0), 0);
   const n = document.getElementById('numChat'); n.textContent = total; n.style.display = total ? '' : 'none';
+  // Llegó un mensaje nuevo: suena el «tu-rún» del chat (distinto del aviso de reservas).
+  if (chatNoLeidosAntes !== null && total > chatNoLeidosAntes) sonarChat();
+  chatNoLeidosAntes = total;
   if (vista === 'chat') pintarListaChat();
+}
+let chatNoLeidosAntes = null;
+function sonarChat() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [[659, 0], [988, 0.16]].forEach(([f, t]) => {
+      const osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = 'sine'; osc.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, ctx.currentTime + t);
+      g.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + t + 0.28);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(ctx.currentTime + t); osc.stop(ctx.currentTime + t + 0.3);
+    });
+  } catch (e) {}
 }
 
 async function cargarProyectos() { const r = await api('/api/oficina/proyectos'); if (r.ok) P = r.data; }
@@ -760,6 +781,7 @@ function barraCarga(on) {
 async function cargarSeccion(v) {
   const tareas = [];
   if (['inicio', 'clientes', 'gastos', 'administracion', 'calendario', 'enlaces'].includes(v)) tareas.push(cargarDatos());
+  if (v === 'accesos') tareas.push((D ? Promise.resolve() : cargarDatos()).then(() => cargarAccesos()));
   if (v === 'inicio' || v === 'negocios') tareas.push(cargarNegocios());
   if (v === 'inicio' && YO && YO.grupo === 'Programador') tareas.push(cargarEntrenamiento());
   if (v === 'gastos' || v === 'administracion') tareas.push(cargarProyectos());
@@ -767,7 +789,7 @@ async function cargarSeccion(v) {
   if (v === 'administracion') { cajaAdm = adminVista; tareas.push(cargarCaja()); }
   if (v === 'inicio' || v === 'enlaces') tareas.push(cargarServicios());
   if (v === 'apis') tareas.push(cargarApis());
-  if (v === 'programas') { PROG = null; tareas.push(cargarProgramas()); }
+  if (v === 'programas') { PROG = null; DPROG = null; tareas.push(cargarProgramas()); }
   if (v === 'caja') tareas.push(cargarCaja());
   if (v === 'apps') tareas.push(cargarApps());
   if (v === 'integraciones') tareas.push(cargarIntegraciones());
@@ -780,8 +802,8 @@ async function cargarSeccion(v) {
   if (v === 'conocimiento' && kTab === 'config' && R && R.tieneToken && R.cuenta && !rProbe) { const r = await api('/api/oficina/redes/probar', { empresa_id: kEmpresa }); if (r.ok) rProbe = r.data; }
 }
 function pintar() {
-  const f = { caja: vCaja, inicio: vInicio, negocios: vNegocios, clientes: vAdministracion, gastos: vAdministracion, administracion: vAdministracion, calendario: vCalendario, chat: vChat, enlaces: vEnlaces, apis: vApis, apps: vApps, integraciones: vIntegraciones, conocimiento: vConocimiento, redes: vRedes, respaldos: vRespaldos, empresas: vEmpresas, herramientas: vHerramientas, programas: vProgramas }[vista];
-  if ((['inicio', 'clientes', 'gastos', 'administracion', 'calendario', 'enlaces'].includes(vista) && !D)) { document.getElementById('vista').innerHTML = `<div class="vacio">${ERR_DATOS ? esc(ERR_DATOS) : 'Cargando…'}</div>`; return; }
+  const f = { caja: vCaja, inicio: vInicio, negocios: vNegocios, clientes: vAdministracion, gastos: vAdministracion, administracion: vAdministracion, calendario: vCalendario, chat: vChat, enlaces: vEnlaces, apis: vApis, apps: vApps, integraciones: vIntegraciones, conocimiento: vConocimiento, redes: vRedes, respaldos: vRespaldos, empresas: vEmpresas, herramientas: vHerramientas, programas: vProgramas, accesos: vAccesos }[vista];
+  if ((['inicio', 'clientes', 'gastos', 'administracion', 'calendario', 'enlaces', 'accesos'].includes(vista) && !D)) { document.getElementById('vista').innerHTML = `<div class="vacio">${ERR_DATOS ? esc(ERR_DATOS) : 'Cargando…'}</div>`; return; }
   if ((vista === 'conocimiento' || vista === 'redes') && !K) { document.getElementById('vista').innerHTML = '<div class="vacio">Cargando…</div>'; return; }
   let html = f();
   // La barra de pestañas de Herramientas va debajo del título de la sección.
@@ -883,6 +905,8 @@ function vRespaldos() {
 /* ---------- Inicio ---------- */
 function alertas() {
   const h = hoy(); const lista = [];
+  // Vouchers que los clientes subieron desde su panel (3 dic): se aprueban en Administración → Ingresos.
+  if (D.vouchers_por_revisar) lista.push(['💳', `${D.vouchers_por_revisar} voucher(s) de clientes por revisar`, 'Un cliente pagó y subió su voucher desde su panel.', '<button class="btn-mini p" data-ir-ingresos="1">Revisar</button>', -1]);
   for (const p of D.pagos) {
     if (p.pagado_el) continue;
     const d = diasEntre(h, p.vence);
@@ -4205,10 +4229,168 @@ document.addEventListener('click', async e => {
   }
 });
 function vEmpresas() { if (YO && YO.grupo !== 'Programador') return vDemoSocio(); return cabecera('🏗️ Empresas y programas', 'Crear empresas por pasos, sus programas, cobro y recordatorio, anuncios, pausa y demo de ventas') + `<iframe class="marco" src="/?incrustado=empresas" title="Empresas"></iframe>`; }
+/* ---------- 👥 Usuarios y accesos (3 dic, noche): por empresa, los usuarios del panel de correo y del Desk, y tu Programador único ---------- */
+let ACC = { prog: null, empresa: '', correo: null, desk: null, cargando: false };
+async function cargarAccesos() {
+  const rp = await api('/api/central/panel-cliente/desk-programador');
+  ACC.prog = rp.ok ? rp.data : { error: rp.data.error || 'El panel del cliente no responde.' };
+  if (!ACC.empresa) { try { ACC.empresa = localStorage.getItem('oficinaAccEmpresa') || ''; } catch (e) {} }
+  if (!ACC.empresa || !D.empresas.some(e => String(e.id) === String(ACC.empresa))) ACC.empresa = String((D.empresas.find(e => !e.es_demo) || D.empresas[0] || {}).id || '');
+  await cargarAccesosEmpresa();
+}
+async function cargarAccesosEmpresa() {
+  ACC.correo = null; ACC.desk = null;
+  if (!ACC.empresa) return;
+  const [rc, rd] = await Promise.all([api('/api/oficina/usuarios?empresa=' + ACC.empresa), api('/api/central/panel-cliente/por-empresa?empresa_id=' + ACC.empresa)]);
+  ACC.correo = rc.ok ? rc.data.usuarios : { error: rc.data.error || 'Esta empresa no tiene panel de correo (o no responde).' };
+  ACC.desk = rd.ok ? { slug: rd.data.slug, estado: rd.data.estado } : { error: rd.data.error || 'No se pudo leer.' };
+  if (ACC.desk.slug && ACC.desk.estado && ACC.desk.estado.desk && ACC.desk.estado.desk.activo) {
+    const ru = await api('/api/central/panel-cliente/desk-usuarios?slug=' + encodeURIComponent(ACC.desk.slug));
+    ACC.desk.usuarios = ru.ok ? ru.data.usuarios : []; ACC.desk.roles = ru.ok ? ru.data.roles : [];
+  }
+}
+const ORIGEN_DESK = u => u.es_dueno ? '<span class="chip az">Principal</span>' : u.origen === 'correo' ? '<span class="chip">Panel de correo</span>' : u.origen === 'oficina' ? '<span class="chip ok">Creado en Oficina</span>' : u.origen === 'kaizen' || u.oculto ? '<span class="chip mor">Kaizen</span>' : '<span class="chip gris">Del Desk</span>';
+const NOMBRE_ROL = { gerente: 'Gerente (todo)', redes: 'Redes', crm: 'Clientes y agenda', citas: 'Citas', admin: 'Administración', vendedor: 'Ventas' };
+function vAccesos() {
+  if (!ACC.prog) return cabecera('👥 Usuarios y accesos', 'Cargando…');
+  const p = ACC.prog, e = D.empresas.find(x => String(x.id) === String(ACC.empresa)) || {};
+  const dk = ACC.desk || {}, est = dk.estado || {}, deskOn = est.desk && est.desk.activo;
+  const cajaProg = `<div class="caja"><h2>🧑‍💻 Tu usuario Programador (todas las empresas)</h2>
+    <p class="sub">Un solo usuario y clave para entrar al Desk de <b>cualquier</b> empresa. Si entras por la dirección de una empresa, caes en esa; por desk.kaizenia.app eliges la empresa. Dentro del Desk: tu menú → «🔁 Cambiar de empresa».</p>
+    ${p.error ? `<div class="vacio">${esc(p.error)}</div>` : `<div class="fila2">${campo('accPUsuario', 'Usuario', `<input id="accPUsuario" value="${esc(p.usuario || '')}" placeholder="ej. kaizen.programador" autocomplete="off">`)}${campo('accPClave', p.configurado ? 'Contraseña nueva (vacío = no cambiar)' : 'Contraseña (mínimo 10)', '<input id="accPClave" type="password" autocomplete="new-password">')}</div>
+      <div style="display:flex;gap:8px;align-items:center"><button class="btn" data-acc="prog">Guardar</button>${p.configurado ? '<span class="chip ok">Configurado</span>' : '<span class="chip ojo">Falta crearlo</span>'}</div>`}</div>`;
+  const selector = `<div class="caja" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>Empresa:</b><select id="accEmpresa" style="min-width:260px">${D.empresas.map(x => `<option value="${x.id}" ${String(x.id) === String(ACC.empresa) ? 'selected' : ''}>${esc(x.nombre)}${x.es_demo ? ' (demo)' : ''}</option>`).join('')}</select></div>`;
+  const correo = Array.isArray(ACC.correo) ? `<div class="caja"><h2>📧 Panel de correo · ${esc(e.nombre || '')}</h2>
+      <p class="sub">Marca <b>«Entra al Desk»</b> para que esa persona entre a Zentralia Desk con su <b>mismo usuario y clave del correo</b>${est.desk_dominio ? ` en <b>${esc(est.desk_dominio)}</b>` : ''} (y con el botón «🖥️ Zentralia Desk» de su panel). Los Programadores siempre entran.</p>
+      <div class="tabla-wrap"><table><thead><tr><th>Nombre</th><th>Usuario</th><th>Grupo</th><th>Estado</th><th>Entra al Desk</th><th></th></tr></thead><tbody>
+      ${ACC.correo.map(x => `<tr><td>${esc(x.nombre || '')}</td><td>${esc(x.usuario)}</td><td>${esc(x.grupo || '')}</td><td>${x.activo ? '<span class="chip ok">Activo</span>' : '<span class="chip gris">Desactivado</span>'}</td>
+        <td>${x.grupo === 'Programador' ? '<span class="chip ok">Siempre</span>' : x.desk === undefined ? '<small>actualiza su panel</small>' : `<label class="sw chico ${x.desk ? 'on' : ''}"><input type="checkbox" data-acc-desk="${x.id}" ${x.desk ? 'checked' : ''} ${deskOn ? '' : 'disabled'}></label>`}</td>
+        <td style="white-space:nowrap">${x.grupo === 'Programador' ? '' : `<button class="btn-mini" data-acc-correo-activo="${x.id}" data-activo="${x.activo ? '0' : '1'}">${x.activo ? 'Desactivar' : 'Activar'}</button>`} <button class="btn-mini" data-acc-correo-clave="${x.id}" data-usuario="${esc(x.usuario)}">Cambiar clave</button></td></tr>`).join('')}
+      </tbody></table></div>${deskOn ? '' : '<p class="sub">Para usar «Entra al Desk», primero enciende Zentralia Desk de esta empresa.</p>'}</div>`
+    : `<div class="caja"><h2>📧 Panel de correo</h2><div class="vacio">${esc((ACC.correo && ACC.correo.error) || 'Cargando…')}</div></div>`;
+  const desk = !dk.slug ? `<div class="caja"><h2>🖥️ Zentralia Desk</h2><div class="vacio">Esta empresa todavía no tiene Zentralia Desk. Se activa en Empresas y programas → la empresa → Automatización → Panel del cliente.</div></div>`
+    : !deskOn ? `<div class="caja"><h2>🖥️ Zentralia Desk</h2><div class="vacio">El Desk de esta empresa está apagado. Se enciende en Empresas y programas → la empresa → Panel del cliente.</div></div>`
+    : `<div class="caja"><div class="cab"><div><h2>🖥️ Zentralia Desk · ${esc(e.nombre || '')}</h2><p class="sub">Usuario principal: <b>${esc(dk.slug)}</b> (con él entra el dueño). Los del panel de correo aparecen aquí cuando entran por primera vez.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn-sec" data-acc="nuevo-desk">+ Nuevo usuario del Desk</button><button class="btn" data-acc="entrar">🖥️ Entrar como Kaizen</button></div></div>
+      ${est.desk.programas ? `<div class="prog-desk"><b>🧩 Programas de este Desk</b><span class="sub">Marca lo que esta empresa compró; aparece en su menú y su gerente decide quién lo usa.</span>
+        <div class="prog-desk-l">${Object.entries(est.desk.programas_nombres || {}).map(([k, n]) => `<label><input type="checkbox" class="dprog-chk" data-dprog="${esc(dk.slug)}" data-prog-k="${k}" ${est.desk.programas[k] ? 'checked' : ''}> ${esc(n)}</label>`).join('')}</div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><button class="btn-mini" data-dimportar="${esc(dk.slug)}">🧠 Pasar el entrenamiento de Oficina a este Desk</button><span class="sub">Documentos publicados de 🧠 Conocimiento, instrucciones del asistente y respuestas aprobadas → «Entrenamiento» del Desk.</span></div>
+        ${est.desk.programas.video_ia ? `<button class="btn-mini" data-dvideo="${esc(dk.slug)}" data-nombre="${esc(e.nombre || '')}" style="margin-top:6px">${est.desk.video_ia && est.desk.video_ia.conectado ? '🎬 Video IA conectado' : '🔑 Clave de video IA'}</button>` : ''}</div>` : ''}
+      <div class="fila2" style="align-items:end">${campo('accDominio', 'Dirección del Desk de esta empresa (en Cloudflare → http://localhost:3110)', `<input id="accDominio" value="${esc(est.desk_dominio || '')}" placeholder="ej. ${esc(dk.slug)}.kaizenia.app">`)}<div style="display:flex;gap:8px;padding-bottom:12px"><button class="btn-sec" data-acc="dominio">Guardar dirección</button>${est.desk_dominio ? `<a class="btn-sec" href="https://${esc(est.desk_dominio)}" target="_blank" rel="noopener">Abrir ↗</a>` : ''}</div></div>
+      <div class="tabla-wrap"><table><thead><tr><th>Nombre</th><th>Usuario</th><th>Cargo</th><th>Qué ve</th><th>Viene de</th><th>Estado</th><th></th></tr></thead><tbody>
+      ${(dk.usuarios || []).map(x => { const fijo = x.es_dueno || x.origen === 'correo' || x.oculto; return `<tr data-acc-fila="${x.id}"><td><input data-f="nombre" value="${esc(x.nombre || '')}" style="min-width:150px"></td>
+        <td><input data-f="nuevo_usuario" value="${esc(x.usuario)}" ${fijo ? 'disabled title="Este usuario no se renombra"' : ''} style="min-width:150px"></td><td><input data-f="cargo" value="${esc(x.cargo || '')}" style="min-width:110px"></td>
+        <td>${x.es_dueno ? 'Todo' : `<select data-f="rol">${(dk.roles || []).map(r => `<option value="${r}" ${r === x.rol ? 'selected' : ''}>${esc(NOMBRE_ROL[r] || r)}</option>`).join('')}</select>`}</td><td>${ORIGEN_DESK(x)}</td>
+        <td>${x.activo ? '<span class="chip ok">Activo</span>' : '<span class="chip gris">Desactivado</span>'}</td>
+        <td style="white-space:nowrap"><button class="btn-mini p" data-acc-desk-guardar="${x.id}">Guardar</button> ${x.origen === 'correo' ? '' : `<button class="btn-mini" data-acc-desk-clave="${x.id}" data-usuario="${esc(x.usuario)}">${x.es_dueno ? 'Clave principal' : 'Clave'}</button>`} ${x.es_dueno ? '' : `<button class="btn-mini" data-acc-desk-activo="${x.id}" data-activo="${x.activo ? '0' : '1'}">${x.activo ? 'Desactivar' : 'Activar'}</button>`}</td></tr>`; }).join('')}
+      </tbody></table></div><p class="sub">Los que vienen del panel de correo entran con la clave del correo (se cambia arriba). «Qué ve» se puede afinar parte por parte dentro del Desk → Equipo y permisos.</p></div>`;
+  return cabecera('👥 Usuarios y accesos', 'Todos los usuarios de cada empresa en un solo lugar: panel de correo, Zentralia Desk y tu usuario Programador') + cajaProg + selector + correo + desk;
+}
+document.addEventListener('change', async ev => {
+  if (ev.target.id === 'accEmpresa') { ACC.empresa = ev.target.value; try { localStorage.setItem('oficinaAccEmpresa', ACC.empresa); } catch (e) {} pintar(); await cargarAccesosEmpresa(); return pintar(); }
+  const d = ev.target.closest && ev.target.closest('[data-acc-desk]');
+  if (d) {
+    const r = await api('/api/oficina/usuarios/desk', { empresa_id: Number(ACC.empresa), usuario_id: Number(d.dataset.accDesk), permitir: d.checked });
+    if (!r.ok) { d.checked = !d.checked; return aviso(r.data.error || 'No se pudo cambiar.'); }
+    aviso(d.checked ? 'Listo: ya puede entrar a Zentralia Desk con su clave del correo.' : 'Listo: ya no entra a Zentralia Desk.');
+    await cargarAccesosEmpresa(); pintar();
+  }
+});
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-acc],[data-acc-correo-activo],[data-acc-correo-clave],[data-acc-desk-guardar],[data-acc-desk-clave],[data-acc-desk-activo]');
+  if (!b || ev.target.closest('.prog-desk')) return;   // las casillas de programas se manejan aparte
+  ev.preventDefault();
+  const slug = ACC.desk && ACC.desk.slug;
+  const recargar = async msg => { if (msg) aviso(msg); await cargarAccesosEmpresa(); pintar(); };
+  const pedirClave = (titulo, min, alGuardar) => {
+    abrirModal(`<h2>${esc(titulo)}</h2>${campo('accNueva', `Contraseña nueva (mínimo ${min} caracteres)`, '<input id="accNueva" type="password" autocomplete="new-password">')}${pieModal(false)}`);
+    document.getElementById('fGuardar').onclick = async () => { const r = await alGuardar(v('accNueva')); if (!r.ok) { document.getElementById('errForm').textContent = r.data.error || 'No se pudo cambiar.'; return; } cerrarModal(); recargar('Contraseña cambiada.'); };
+  };
+  const a = b.dataset.acc;
+  if (a === 'prog') {
+    const r = await api('/api/central/panel-cliente/desk-programador', { usuario: v('accPUsuario'), clave: v('accPClave') });
+    if (!r.ok) return aviso(r.data.error || 'No se pudo guardar.');
+    ACC.prog = null; await cargarAccesos(); pintar(); return aviso('Tu usuario Programador quedó listo: ' + r.data.usuario);
+  }
+  if (a === 'nuevo-desk') {
+    const roles = (ACC.desk && ACC.desk.roles) || ['crm'];
+    abrirModal(`<h2>Nuevo usuario del Desk · ${esc((D.empresas.find(x => String(x.id) === String(ACC.empresa)) || {}).nombre || '')}</h2>
+      <p class="sub">Para alguien que entra solo al Desk de esta empresa (por ejemplo, para que lo revise), sin cuenta en el panel de correo. Entra en ${esc((ACC.desk.estado || {}).desk_dominio || 'la dirección del Desk')} con este usuario y clave.</p>
+      <div class="fila2">${campo('ndNombre', 'Nombre', '<input id="ndNombre" placeholder="Juan Pérez">')}${campo('ndUsuario', 'Usuario para entrar', `<input id="ndUsuario" placeholder="juan.${esc(slug)}" autocomplete="off">`)}</div>
+      <div class="fila2">${campo('ndCargo', 'Cargo (opcional)', '<input id="ndCargo" placeholder="Revisor">')}${campo('ndRol', 'Qué ve', `<select id="ndRol">${roles.map(r => `<option value="${r}" ${r === 'gerente' ? 'selected' : ''}>${esc(NOMBRE_ROL[r] || r)}</option>`).join('')}</select>`)}</div>
+      ${campo('ndClave', 'Contraseña (mínimo 8)', '<input id="ndClave" type="password" autocomplete="new-password">', 'Dásela en persona o por WhatsApp; puede cambiarla después. Lo desactivas cuando termine de revisar.')}
+      ${pieModal(false)}`);
+    document.getElementById('fGuardar').onclick = async () => {
+      const r = await api('/api/central/panel-cliente/desk-usuario', { slug, accion: 'crear', nombre: v('ndNombre'), nuevo_usuario: v('ndUsuario'), cargo: v('ndCargo'), rol: v('ndRol'), clave: v('ndClave') });
+      if (!r.ok) { document.getElementById('errForm').textContent = r.data.error || 'No se pudo crear.'; return; }
+      cerrarModal(); recargar('Usuario creado. Ya puede entrar al Desk de esta empresa.');
+    };
+    return;
+  }
+  if (a === 'dominio') { const r = await api('/api/central/panel-cliente/desk-dominio', { slug, dominio: v('accDominio') }); if (!r.ok) return aviso(r.data.error || 'No se pudo guardar.'); return recargar('Dirección guardada. Recuerda la ruta en Cloudflare hacia http://localhost:3110.'); }
+  if (a === 'entrar') { const w = window.open('about:blank', '_blank'); const r = await api('/api/central/panel-cliente/desk-entrar', { slug }); if (!r.ok) { if (w) w.close(); return aviso(r.data.error || 'No se pudo entrar.'); } if (w) w.location.href = r.data.url; return; }
+  if (b.dataset.accCorreoActivo) { const r = await api('/api/oficina/usuarios/activo', { empresa_id: Number(ACC.empresa), usuario_id: Number(b.dataset.accCorreoActivo), activo: b.dataset.activo === '1' }); if (!r.ok) return aviso(r.data.error || 'No se pudo cambiar.'); return recargar('Listo.'); }
+  if (b.dataset.accCorreoClave) return pedirClave('Nueva clave para ' + b.dataset.usuario + ' (panel de correo)', 8, c => api('/api/oficina/usuarios/clave', { empresa_id: Number(ACC.empresa), usuario_id: Number(b.dataset.accCorreoClave), clave: c }));
+  if (b.dataset.accDeskClave) return pedirClave('Nueva clave para ' + b.dataset.usuario + ' (Zentralia Desk)', 8, c => api('/api/central/panel-cliente/desk-usuario', { slug, id: Number(b.dataset.accDeskClave), accion: 'clave', clave: c }));
+  if (b.dataset.accDeskActivo) { const r = await api('/api/central/panel-cliente/desk-usuario', { slug, id: Number(b.dataset.accDeskActivo), accion: 'activo', activo: b.dataset.activo === '1' }); if (!r.ok) return aviso(r.data.error || 'No se pudo cambiar.'); return recargar('Listo.'); }
+  if (b.dataset.accDeskGuardar) {
+    const tr = b.closest('tr'), val = k => (tr.querySelector(`[data-f="${k}"]`) || {}).value;
+    const r = await api('/api/central/panel-cliente/desk-usuario', { slug, id: Number(b.dataset.accDeskGuardar), accion: 'editar', nombre: val('nombre'), nuevo_usuario: val('nuevo_usuario'), cargo: val('cargo'), rol: val('rol') });
+    if (!r.ok) return aviso(r.data.error || 'No se pudo guardar.');
+    return recargar('Usuario guardado.');
+  }
+});
+
 /* ---------- 📦 Catálogo de programas (Herramientas) ---------- */
 let PROG = null;
 const NOMBRE_CONFIGURA = { correo: '📧 Correo (buzón y módulos)', operaciones: '🚐 Operaciones', redes: '📲 Redes (una sola vez)', desk: '🖥️ Modelo del Desk', ia: '🧠 IA' };
 async function cargarProgramas() { const r = await api('/api/oficina/programas'); PROG = r.ok ? r.data : { programas: [], error: r.data.error || 'No se pudo cargar.' }; }
+// Programas del Desk por empresa (3 dic): interruptores; al encender uno, su parte y sus permisos aparecen en el Desk del cliente.
+let DPROG = null;
+async function cargarDeskProgramas() { const r = await api('/api/central/panel-cliente/desk-programas'); DPROG = r.ok ? r.data : { empresas: [], nombres: {}, error: r.data.error || 'No se pudo leer el panel del cliente.' }; }
+function cajaDeskProgramas() {
+  if (!DPROG) { cargarDeskProgramas().then(() => { if (vista === 'programas') pintar(); }); return '<div class="caja"><div class="vacio">Cargando los programas del Desk…</div></div>'; }
+  if (DPROG.error) return `<div class="caja"><h2>🖥️ Programas del Desk por empresa</h2><div class="vacio">${esc(DPROG.error)}</div></div>`;
+  const cols = Object.keys(DPROG.nombres);
+  const corto = { ia_panel: 'IA del panel', entrenamiento: 'Entrenamiento IA', catalogo_ia: 'Catálogo con IA', redes: 'Redes: crear con IA', redes_publicar: 'Redes: publicar', video_ia: 'Reels / video IA' };
+  return `<div class="caja"><div class="cab"><div><h2>🖥️ Programas del Desk por empresa</h2><p class="sub">Todos los Desk son iguales. Enciende lo que cada empresa compró: su parte aparece en el menú del cliente y su gerente decide en «Equipo y permisos» quién la usa.</p></div></div>
+    ${DPROG.empresas.length ? `<div class="tabla-wrap"><table class="tabla-prog"><thead><tr><th>Empresa</th>${cols.map(k => `<th class="n" title="${esc(DPROG.nombres[k])}">${esc(corto[k] || DPROG.nombres[k])}</th>`).join('')}<th></th></tr></thead><tbody>
+      ${DPROG.empresas.map(e => `<tr><td><b>${esc(e.nombre)}</b><br><small class="sub">${esc(e.slug)}</small></td>${cols.map(k => `<td class="n"><input type="checkbox" class="dprog-chk" data-dprog="${esc(e.slug)}" data-prog-k="${k}" ${e.programas[k] ? 'checked' : ''} title="${esc(DPROG.nombres[k])}"></td>`).join('')}
+        <td>${e.programas.video_ia ? `<button class="btn-mini" data-dvideo="${esc(e.slug)}">${e.video_ia.conectado ? '🎬 Video IA conectado' : '🔑 Clave de video IA'}</button>` : ''}</td></tr>`).join('')}
+      </tbody></table></div>` : '<div class="vacio">Ninguna empresa tiene el Desk encendido todavía.</div>'}
+    <p class="sub" style="margin-top:8px">«Redes: publicar» necesita la página de Facebook e Instagram conectada en 📣 Redes sociales de esa empresa, con los permisos de publicar de Meta.</p></div>`;
+}
+document.addEventListener('change', async ev => {
+  const el = ev.target; if (!el.dataset || !el.dataset.dprog) return;
+  const r = await api('/api/central/panel-cliente/desk-programas', { slug: el.dataset.dprog, programas: { [el.dataset.progK]: el.checked } });
+  if (!r.ok) { el.checked = !el.checked; return aviso(r.data.error || 'No se pudo cambiar.'); }
+  const e = DPROG && DPROG.empresas.find(x => x.slug === el.dataset.dprog); if (e && r.data.programas) e.programas = r.data.programas;
+  const est = ACC && ACC.desk && ACC.desk.slug === el.dataset.dprog && ACC.desk.estado; if (est && est.desk && r.data.programas) est.desk.programas = r.data.programas;
+  aviso(el.checked ? 'Programa encendido.' : 'Programa apagado.'); pintar();
+});
+document.addEventListener('click', async ev => {
+  const im = ev.target.closest('[data-dimportar]');
+  if (im) {
+    if (!confirm('¿Pasar el entrenamiento de Oficina (documentos publicados, instrucciones y respuestas aprobadas) al Desk de esta empresa?\n\nLo que ya trajiste antes se reemplaza; lo demás del Desk no se toca.')) return;
+    im.disabled = true; im.textContent = '⏳ Pasando…';
+    const r = await api('/api/central/panel-cliente/desk-ia-importar', { slug: im.dataset.dimportar });
+    im.disabled = false; im.textContent = '🧠 Pasar el entrenamiento de Oficina a este Desk';
+    if (!r.ok) return aviso(r.data.error || 'No se pudo.');
+    return aviso(`Listo: ${r.data.archivos} documento(s) y ${r.data.memoria} respuesta(s) nuevas en el Desk${r.data.instrucciones ? ' · instrucciones: ' + r.data.instrucciones : ''}.`);
+  }
+  const b = ev.target.closest('[data-dvideo]'); if (!b) return;
+  const e = (DPROG && DPROG.empresas.find(x => x.slug === b.dataset.dvideo)) || { nombre: b.dataset.nombre || '', video_ia: (ACC && ACC.desk && ACC.desk.estado && ACC.desk.estado.desk && ACC.desk.estado.desk.video_ia) || {} };
+  abrirModal(`<h2>🎬 Video con IA · ${esc(e.nombre || '')}</h2><p class="sub">Proveedor: fal.ai. La clave se guarda cifrada en el panel del cliente y no se vuelve a mostrar. Cada video se cobra en la cuenta de fal.ai.</p>
+    ${campo('dvClave', 'Clave de fal.ai', `<input id="dvClave" type="password" autocomplete="off" placeholder="${e.video_ia.conectado ? 'Ya hay una clave puesta (escribe otra para cambiarla)' : 'Pega aquí la clave'}">`)}
+    ${campo('dvModelo', 'Modelo de video (opcional)', `<input id="dvModelo" value="${esc(e.video_ia.modelo || '')}" placeholder="fal-ai/kling-video/v2.5-turbo/pro/text-to-video">`)}
+    ${e.video_ia.conectado ? '<label class="campo chk"><input type="checkbox" id="dvQuitar"> Quitar la clave</label>' : ''}${pieModal(false)}`);
+  document.getElementById('fGuardar').onclick = async () => {
+    const quitar = document.getElementById('dvQuitar') && document.getElementById('dvQuitar').checked;
+    const clave = quitar ? '' : (v('dvClave') || undefined);
+    const r = await api('/api/central/panel-cliente/desk-video', { slug: b.dataset.dvideo, clave, modelo: v('dvModelo') });
+    if (!r.ok) { document.getElementById('errForm').textContent = r.data.error || 'No se pudo guardar.'; return; }
+    cerrarModal(); DPROG = null; if (vista === 'accesos') { await cargarAccesosEmpresa(); } pintar(); aviso('Listo.');
+  };
+});
 function vProgramas() {
   if (!PROG) { cargarProgramas().then(() => { if (vista === 'programas') pintar(); }); return cabecera('📦 Catálogo de programas', 'Cargando…'); }
   const nombreDe = c => ((PROG.programas.find(x => x.clave === c) || {}).nombre || c);
@@ -4218,7 +4400,7 @@ function vProgramas() {
         <div class="prog-info">${(x.requiere || []).length ? `<span>Necesita: <b>${esc(x.requiere.map(nombreDe).join(', '))}</b></span>` : ''}<span>Al crear la empresa pregunta: ${(x.configura || []).map(c => `<span class="chip az">${esc(NOMBRE_CONFIGURA[c] || c)}</span>`).join(' ') || '<i>solo el cobro</i>'}</span></div></td>
       <td class="n">${x.precio_creacion ? dinero(x.precio_creacion, x.moneda) : '<span class="chip ojo">sin precio</span>'}</td><td class="n">${x.precio_mensual ? dinero(x.precio_mensual, x.moneda) : '<span class="chip ojo">sin precio</span>'}</td>
       <td class="n">${x.empresas}</td><td><button class="btn-mini" data-prog-editar="${esc(x.clave)}">Editar</button></td></tr>`).join('')}
-    </tbody></table></div></div><p class="sub">Los precios de fábrica están en 0: pon los tuyos con «Editar». Lo que pongas aquí sale como precio base en «Nueva empresa por pasos».</p>`);
+    </tbody></table></div></div><p class="sub">Los precios de fábrica están en 0: pon los tuyos con «Editar». Lo que pongas aquí sale como precio base en «Nueva empresa por pasos».</p>`) + cajaDeskProgramas();
 }
 function formPrograma(clave) {
   const x = PROG.programas.find(p => p.clave === clave) || { clave: '', nombre: '', icono: '📦', descripcion: '', precio_creacion: 0, precio_mensual: 0, moneda: 'US$', requiere: [], configura: [], activo: true, orden: 100 };
@@ -5219,9 +5401,10 @@ function formProforma(id) {
   if (bb) bb.onclick = async () => { if (!confirm('¿Borrar esta proforma?')) return; const r = await api('/api/oficina/documentos/borrar', { id: d.id }); if (!r.ok) return aviso(r.data.error || 'No se pudo borrar.'); DOCS = null; cerrarModal(); aviso('Proforma borrada.'); pintar(); };
 }
 document.addEventListener('click', async ev => {
-  const t = ev.target.closest('[data-doc],[data-proforma],[data-ir-docs],[data-aviso-nuevo],[data-aviso-editar]'); if (!t) return;
+  const t = ev.target.closest('[data-doc],[data-proforma],[data-ir-docs],[data-ir-ingresos],[data-aviso-nuevo],[data-aviso-editar]'); if (!t) return;
   ev.preventDefault();
   if ('avisoNuevo' in t.dataset || t.dataset.avisoEditar) { if (!DOCS || DOCS.adm !== adminVista) await cargarDocs(adminVista); cerrarModal(); return formAviso(Number(t.dataset.avisoEditar) || 0); }
+  if (t.dataset.irIngresos) { admSec = 'ingresos'; ING = null; return ir('administracion'); }
   if (t.dataset.irDocs) { adminVista = t.dataset.irDocs; admSec = 'documentos'; DOCS = null; return ir('administracion'); }
   if (t.dataset.doc) return abrirDocumento(Number(t.dataset.doc));
   if (!DOCS || DOCS.adm !== adminVista) await cargarDocs(adminVista);
@@ -5537,18 +5720,163 @@ function vResumen() {
   </div>`;
 }
 
+/* ---------- 💵 Ingresos (3 dic): todo lo que entra, en un solo lugar ---------- */
+let ING = null, ingFiltro = 'pendientes';
+async function cargarIngresos(adm) {
+  const r = await api('/api/oficina/ingresos?administracion=' + encodeURIComponent(adm));
+  ING = r.ok ? { ...r.data, adm } : { error: r.data.error || 'No se pudo cargar.', adm, clientes: [], servicios: [], recurrentes: [], vouchers: [] };
+}
+const tipoCobro = p => p.recurrente_id ? '🔁 Mensual' : p.auto_mes ? '🔁 Mensualidad' : p.plan_id || p.proyecto_id ? '🧩 Programa' : '🧾 Servicio';
+function vIngresos() {
+  const adm = adminVista;
+  if (!ING || ING.adm !== adm) { cargarIngresos(adm).then(() => { if (vista === 'administracion' && admSec === 'ingresos') pintar(); }); return '<div class="caja"><div class="vacio">Cargando ingresos…</div></div>'; }
+  if (ING.error) return `<div class="caja"><div class="vacio">${esc(ING.error)}</div></div>`;
+  const ids = new Set(ING.clientes.map(c => c.id));
+  const cobros = (D.pagos || []).filter(p => ids.has(p.empresa_id));
+  const mes = D.mes || hoy().slice(0, 7);
+  const pagadosMes = cobros.filter(p => p.pagado_el && String(p.pagado_el).startsWith(mes));
+  const pendientes = cobros.filter(p => !p.pagado_el).sort((a, b) => String(a.vence).localeCompare(String(b.vence)));
+  const vencidos = pendientes.filter(p => p.vence < hoy());
+  const suma = l => l.reduce((t, p) => t + (Number(p.monto) || 0) - (Number(p.abonado) || 0) * (p.pagado_el ? 0 : 1), 0);
+  const lista = ingFiltro === 'pagados' ? cobros.filter(p => p.pagado_el).sort((a, b) => String(b.pagado_el).localeCompare(String(a.pagado_el))).slice(0, 60) : ingFiltro === 'todos' ? cobros.slice(0, 80) : pendientes;
+  const chip = p => p.pagado_el ? `<span class="chip ok">Pagado ${esc(fechaCorta(p.pagado_el))}</span>` : p.vence < hoy() ? `<span class="chip mal">Vencido ${esc(fechaCorta(p.vence))}</span>` : p.vence === hoy() ? '<span class="chip mal">Vence hoy</span>' : `<span class="chip ojo">Vence ${esc(fechaCorta(p.vence))}</span>`;
+  const vPend = ING.vouchers.filter(x => x.estado === 'pendiente');
+  return `<div class="adm-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:12px">
+      <div class="caja" style="margin:0"><small class="sub">COBRADO EN ${esc(nombreMes(mes).toUpperCase())}</small><h2 style="margin:4px 0 0">${dinero(pagadosMes.reduce((t, p) => t + Number(p.monto), 0))}</h2></div>
+      <div class="caja" style="margin:0"><small class="sub">POR COBRAR</small><h2 style="margin:4px 0 0">${dinero(suma(pendientes))}</h2></div>
+      <div class="caja" style="margin:0"><small class="sub">VENCIDO</small><h2 style="margin:4px 0 0;color:var(--rojo)">${dinero(suma(vencidos))}</h2></div>
+      <div class="caja" style="margin:0"><small class="sub">INGRESOS MENSUALES ACTIVOS</small><h2 style="margin:4px 0 0">${ING.recurrentes.filter(r => r.activo).length}</h2></div></div>
+    ${vPend.length ? `<div class="caja" style="border-left:5px solid var(--ambar)"><h2>💳 Vouchers que subieron tus clientes · por revisar</h2><p class="sub">Revisa el voucher, elige el cobro que paga y apruébalo: se registra el pago con su recibo y el cliente lo ve en su panel.</p>
+      ${vPend.map(x => { const ops = pendientes.filter(p => p.empresa_id === x.empresa_id); return `<div class="alerta"><span class="i">💳</span><div><b>${esc(x.cliente)} · ${x.monto ? dinero(x.monto) : 'sin monto'}</b><small>${esc(x.creado)} · ${esc(x.usuario || '')}${x.referencia ? ' · Ref. ' + esc(x.referencia) : ''}${x.nota ? ' · ' + esc(x.nota) : ''}</small></div>
+        <a class="btn-mini" href="/api/oficina/ingresos/voucher?id=${x.id}" target="_blank" rel="noopener">Ver voucher</a>
+        <select data-ing-cobro="${x.id}" style="max-width:240px">${ops.map(p => `<option value="${p.id}">${esc(p.concepto)} · ${dinero(p.monto, p.moneda)} · ${esc(fechaCorta(p.vence))}</option>`).join('') || '<option value="">(no tiene cobros pendientes)</option>'}</select>
+        <button class="btn-mini p" data-ing-aprobar="${x.id}" ${ops.length ? '' : 'disabled'}>Aprobar y registrar</button><button class="btn-mini" data-ing-rechazar="${x.id}">Rechazar</button></div>`; }).join('')}</div>` : ''}
+    <div class="caja"><div class="cab"><div><h2>💵 Cobros e ingresos</h2><p class="sub">Mensualidades de los sistemas, ingresos mensuales y servicios. «Registrar pago» pide el voucher y saca el recibo.</p></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">${[['pendientes', `Por cobrar (${pendientes.length})`], ['pagados', 'Pagados'], ['todos', 'Todos']].map(([k, t]) => `<button class="${ingFiltro === k ? 'btn' : 'btn-sec'}" data-ing-filtro="${k}">${t}</button>`).join('')}<button class="btn-sec" data-recibo-ajustes>⚙️ Datos para pagar</button><button class="btn" data-ing-nuevo>+ Ingreso</button></div></div>
+      <div class="tabla-wrap"><table><thead><tr><th>Cliente</th><th>Concepto</th><th>Tipo</th><th>Estado</th><th class="n">Monto</th><th></th></tr></thead><tbody>
+      ${lista.map(p => `<tr><td>${esc(p.empresa || '')}</td><td>${esc(p.concepto)}${p.abonado ? `<br><small class="sub">Abonado ${dinero(p.abonado, p.moneda)}</small>` : ''}</td><td><small>${tipoCobro(p)}</small></td><td>${chip(p)}</td><td class="n">${dinero(p.monto, p.moneda)}</td>
+        <td style="white-space:nowrap">${p.pagado_el ? (p.recibo_id ? `<button class="btn-mini" data-ing-recibo="${p.recibo_id}">Recibo</button>` : '') : `<button class="btn-mini p" data-ing-pagar="${p.id}">Registrar pago</button>`}</td></tr>`).join('') || `<tr><td colspan="6"><div class="vacio">${ingFiltro === 'pendientes' ? '✅ Nada por cobrar.' : 'Sin cobros.'}</div></td></tr>`}
+      </tbody></table></div></div>
+    <div class="rej r2">
+      <div class="caja"><div class="cab"><div><h2>🔁 Ingresos mensuales</h2><p class="sub">Cada mes se crea solo su cobro, 5 días antes del día de pago, con su aviso para mandar por WhatsApp.</p></div></div>
+        ${ING.recurrentes.map(r => `<div class="alerta"><span class="i">${r.activo ? '🔁' : '⏸'}</span><div><b>${esc(r.cliente)} · ${esc(r.concepto)}</b><small>${dinero(r.monto, r.moneda)} el día ${r.dia} de cada mes · desde ${esc(nombreMes(r.desde))}${r.activo ? '' : ' · pausado'}</small></div><button class="btn-mini" data-ing-rec="${r.id}" data-activo="${r.activo ? '0' : '1'}">${r.activo ? 'Pausar' : 'Reanudar'}</button></div>`).join('') || '<div class="vacio">Todavía no hay ingresos mensuales. Créalos con «+ Ingreso» → Mensual.</div>'}
+        <p class="sub" style="margin-top:8px">Las mensualidades de los sistemas siguen en Clientes → Programas.</p></div>
+      <div class="caja"><div class="cab"><div><h2>🧰 Catálogo de servicios</h2><p class="sub">Tus servicios con su precio: al registrar un ingreso solo lo eliges.</p></div><button class="btn-sec" data-ing-servicio="">+ Servicio</button></div>
+        ${ING.servicios.map(sv => `<div class="alerta"><span class="i">${sv.frecuencia === 'mensual' ? '🔁' : '🧾'}</span><div><b>${esc(sv.nombre)}</b><small>${dinero(sv.precio, sv.moneda)} · ${sv.frecuencia === 'mensual' ? 'mensual' : 'de una vez'}${sv.activo ? '' : ' · inactivo'}</small></div><button class="btn-mini" data-ing-servicio="${sv.id}">Editar</button></div>`).join('') || '<div class="vacio">Agrega tus servicios: Logo, Campaña Meta mensual, Landing page…</div>'}</div></div>
+    <div class="caja"><div class="cab"><div><h2>👥 Base de clientes</h2><p class="sub">Las empresas de ${esc(admin(adm).nombre)} y tus «clientes de servicios» (no tienen sistema ni panel).</p></div><button class="btn-sec" data-ing-cliente="">+ Cliente</button></div>
+      <div class="tabla-wrap"><table><thead><tr><th>Cliente</th><th>Tipo</th><th>WhatsApp / teléfono</th><th>Correo</th><th>Por cobrar</th><th></th></tr></thead><tbody>
+      ${ING.clientes.map(c => { const deb = suma(pendientes.filter(p => p.empresa_id === c.id)); return `<tr><td><b>${esc(c.nombre_oficina || c.nombre)}</b></td><td><small>${c.solo_cliente ? 'Cliente de servicios' : c.sin_panel ? 'Programas sin panel' : 'Con sistema'}</small></td><td>${esc(c.telefono || '')}</td><td>${esc(c.correo_contacto || '')}</td><td>${deb ? dinero(deb) : '—'}</td>
+        <td style="white-space:nowrap"><button class="btn-mini" data-ing-nuevo="${c.id}">+ Ingreso</button>${c.solo_cliente ? ` <button class="btn-mini" data-ing-cliente="${c.id}">Editar</button>` : ''}</td></tr>`; }).join('')}
+      </tbody></table></div></div>`;
+}
+function formIngreso(empresaId) {
+  const sv = ING.servicios.filter(x => x.activo);
+  abrirModal(`<h2>+ Ingreso</h2>
+    ${campo('inCli', 'Cliente', `<select id="inCli">${ING.clientes.map(c => `<option value="${c.id}" ${String(c.id) === String(empresaId || '') ? 'selected' : ''}>${esc(c.nombre_oficina || c.nombre)}</option>`).join('')}<option value="nuevo">+ Cliente nuevo…</option></select>`)}
+    <div id="inNuevoCli" hidden><div class="fila2">${campo('inCN', 'Nombre del cliente nuevo', '<input id="inCN" placeholder="Ej.: Ana Pérez">')}${campo('inCT', 'WhatsApp / teléfono', '<input id="inCT" placeholder="+1 809 …">')}</div>${campo('inCC', 'Correo (opcional)', '<input id="inCC">')}</div>
+    ${campo('inSv', 'Servicio del catálogo (opcional)', `<select id="inSv"><option value="">— Escribirlo a mano —</option>${sv.map(x => `<option value="${x.id}" data-precio="${x.precio}" data-moneda="${esc(x.moneda)}" data-frec="${x.frecuencia}" data-nombre="${esc(x.nombre)}">${esc(x.nombre)} · ${dinero(x.precio, x.moneda)}${x.frecuencia === 'mensual' ? ' al mes' : ''}</option>`).join('')}</select>`)}
+    ${campo('inCon', 'Qué le cobras', '<input id="inCon" placeholder="Ej.: Logo, Campaña Meta">')}
+    <div class="fila2">${campo('inMon', 'Monto', '<input id="inMon" type="number" min="0" step="0.01">')}${campo('inMone', 'Moneda', `<select id="inMone">${opcionesMoneda('US$')}</select>`)}</div>
+    ${campo('inFrec', '¿Es de una vez o mensual?', '<select id="inFrec"><option value="unico">De una vez</option><option value="mensual">Mensual (se crea solo cada mes)</option></select>')}
+    <div id="inUnico">${campo('inFec', 'Fecha de cobro', `<input id="inFec" type="date" value="${hoy()}">`)}<div class="campo chk"><label><input type="checkbox" id="inPagado"> Ya me pagó (después de guardar te pido el voucher y sale el recibo)</label></div></div>
+    <div id="inMensual" hidden><div class="fila2">${campo('inDia', 'Día de pago de cada mes (1 a 28)', '<input id="inDia" type="number" min="1" max="28" value="21">')}${campo('inDesde', 'Desde el mes', `<input id="inDesde" type="month" value="${hoy().slice(0, 7)}">`)}</div></div>
+    ${pieModal(false)}`);
+  const $i = id => document.getElementById(id);
+  $i('inCli').onchange = () => { $i('inNuevoCli').hidden = $i('inCli').value !== 'nuevo'; };
+  $i('inFrec').onchange = () => { $i('inUnico').hidden = $i('inFrec').value === 'mensual'; $i('inMensual').hidden = $i('inFrec').value !== 'mensual'; };
+  $i('inSv').onchange = () => { const o = $i('inSv').selectedOptions[0]; if (!o || !o.value) return; $i('inCon').value = o.dataset.nombre; $i('inMon').value = o.dataset.precio; $i('inMone').value = o.dataset.moneda; $i('inFrec').value = o.dataset.frec === 'mensual' ? 'mensual' : 'unico'; $i('inFrec').onchange(); };
+  $i('inNuevoCli').hidden = $i('inCli').value !== 'nuevo';
+  $i('fGuardar').onclick = async () => {
+    const err = t => { $i('errForm').textContent = t; };
+    let empresa = $i('inCli').value;
+    if (empresa === 'nuevo') {
+      const rc = await api('/api/oficina/ingresos/cliente', { administracion: adminVista, nombre: v('inCN'), telefono: v('inCT'), correo: v('inCC') });
+      if (!rc.ok) return err(rc.data.error || 'No se pudo crear el cliente.');
+      empresa = rc.data.id;
+    }
+    const r = await api('/api/oficina/ingresos/nuevo', { administracion: adminVista, empresa_id: Number(empresa), servicio_id: v('inSv'), concepto: v('inCon'), monto: v('inMon'), moneda: v('inMone'), frecuencia: v('inFrec'), fecha: v('inFec'), dia: v('inDia'), desde: v('inDesde') });
+    if (!r.ok) return err(r.data.error || 'No se pudo guardar.');
+    const mensual = $i('inFrec').value === 'mensual', pagado = !mensual && $i('inPagado').checked;
+    cerrarModal(); ING = null; await cargarDatos(); await cargarIngresos(adminVista); pintar();
+    aviso(mensual ? 'Ingreso mensual creado: cada mes se crea su cobro con su aviso.' : 'Ingreso guardado.');
+    if (pagado && r.data.pago_id) { const p = (D.pagos || []).find(x => x.id === r.data.pago_id); if (p) formPagado(p); }
+  };
+}
+function formServicio(id) {
+  const x = ING.servicios.find(s => String(s.id) === String(id)) || { nombre: '', precio: '', moneda: 'US$', frecuencia: 'unico', activo: true };
+  abrirModal(`<h2>${x.id ? 'Editar servicio' : 'Nuevo servicio'}</h2>
+    ${campo('svN', 'Nombre', `<input id="svN" value="${esc(x.nombre)}" placeholder="Ej.: Campaña Meta mensual">`)}
+    <div class="fila2">${campo('svP', 'Precio', `<input id="svP" type="number" min="0" step="0.01" value="${x.precio}">`)}${campo('svM', 'Moneda', `<select id="svM">${opcionesMoneda(x.moneda)}</select>`)}</div>
+    ${campo('svF', 'Cobro', `<select id="svF"><option value="unico" ${x.frecuencia === 'unico' ? 'selected' : ''}>De una vez</option><option value="mensual" ${x.frecuencia === 'mensual' ? 'selected' : ''}>Mensual</option></select>`)}
+    <div class="campo chk"><label><input type="checkbox" id="svA" ${x.activo ? 'checked' : ''}> Activo</label></div>
+    ${pieModal(Boolean(x.id))}`);
+  document.getElementById('fGuardar').onclick = async () => {
+    const r = await api('/api/oficina/ingresos/servicio', { administracion: adminVista, id: x.id, nombre: v('svN'), precio: v('svP'), moneda: v('svM'), frecuencia: v('svF'), activo: document.getElementById('svA').checked });
+    if (!r.ok) { document.getElementById('errForm').textContent = r.data.error || 'No se pudo guardar.'; return; }
+    cerrarModal(); ING = null; pintar();
+  };
+  const b = document.getElementById('fBorrar');
+  if (b) b.onclick = async () => { if (!confirm('¿Borrar este servicio del catálogo?')) return; await api('/api/oficina/ingresos/servicio', { administracion: adminVista, id: x.id, borrar: true }); cerrarModal(); ING = null; pintar(); };
+}
+function formClienteServicio(id) {
+  const c = ING.clientes.find(x => String(x.id) === String(id)) || {};
+  abrirModal(`<h2>${c.id ? 'Editar cliente' : 'Nuevo cliente de servicios'}</h2><p class="sub">Para cobrarle a alguien que no tiene sistema ni panel (un logo, una campaña…).</p>
+    <div class="fila2">${campo('ccN', 'Nombre', `<input id="ccN" value="${esc(c.nombre || '')}">`)}${campo('ccT', 'WhatsApp / teléfono', `<input id="ccT" value="${esc(c.telefono || '')}">`)}</div>
+    <div class="fila2">${campo('ccC', 'Correo', `<input id="ccC" value="${esc(c.correo_contacto || '')}">`)}${campo('ccD', 'Documento (RUC, RNC, cédula…)', `<input id="ccD" value="${esc(c.documento || '')}">`)}</div>
+    ${campo('ccNo', 'Notas', `<textarea id="ccNo" rows="2">${esc(c.notas || '')}</textarea>`)}
+    ${pieModal(false)}`);
+  document.getElementById('fGuardar').onclick = async () => {
+    const r = await api('/api/oficina/ingresos/cliente', { administracion: adminVista, id: c.id, nombre: v('ccN'), telefono: v('ccT'), correo: v('ccC'), documento: v('ccD'), notas: v('ccNo') });
+    if (!r.ok) { document.getElementById('errForm').textContent = r.data.error || 'No se pudo guardar.'; return; }
+    cerrarModal(); ING = null; await cargarDatos(); pintar(); aviso('Cliente guardado.');
+  };
+}
+document.addEventListener('click', async ev => {
+  const t = ev.target.closest('[data-ing-filtro],[data-ing-nuevo],[data-ing-servicio],[data-ing-cliente],[data-ing-pagar],[data-ing-recibo],[data-ing-rec],[data-ing-aprobar],[data-ing-rechazar]');
+  if (!t) return;
+  ev.preventDefault();
+  const d = t.dataset;
+  if (d.ingFiltro) { ingFiltro = d.ingFiltro; return pintar(); }
+  if ('ingNuevo' in d) return formIngreso(d.ingNuevo);
+  if ('ingServicio' in d) return formServicio(d.ingServicio);
+  if ('ingCliente' in d) return formClienteServicio(d.ingCliente);
+  if (d.ingPagar) { const p = (D.pagos || []).find(x => String(x.id) === d.ingPagar); return p && formPagado(p); }
+  if (d.ingRecibo) return abrirRecibo(Number(d.ingRecibo));
+  if (d.ingRec) { const r = await api('/api/oficina/ingresos/recurrente', { administracion: adminVista, id: Number(d.ingRec), activo: d.activo === '1' }); if (!r.ok) return aviso(r.data.error || 'No se pudo cambiar.'); ING = null; return pintar(); }
+  if (d.ingRechazar) {
+    const motivo = prompt('¿Por qué lo rechazas? (el cliente lo verá en su panel)', 'No vemos el pago en la cuenta. Revisa el monto y la referencia.');
+    if (motivo === null) return;
+    const r = await api('/api/oficina/ingresos/voucher', { administracion: adminVista, id: Number(d.ingRechazar), accion: 'rechazar', motivo });
+    if (!r.ok) return aviso(r.data.error || 'No se pudo.'); ING = null; aviso('Voucher rechazado. El cliente verá el motivo.'); return pintar();
+  }
+  if (d.ingAprobar) {
+    const sel = document.querySelector(`[data-ing-cobro="${d.ingAprobar}"]`), pagoId = Number(sel && sel.value);
+    const vch = ING.vouchers.find(x => String(x.id) === d.ingAprobar);
+    if (!pagoId || !vch) return aviso('Elige el cobro que paga este voucher.');
+    t.disabled = true;
+    const datos = await api('/api/oficina/ingresos/voucher?datos=1&id=' + vch.id);
+    if (!datos.ok) { t.disabled = false; return aviso(datos.data.error || 'No se pudo leer el voucher.'); }
+    const r1 = await api('/api/oficina/pagado', { id: pagoId, fecha: hoy(), forma: vch.metodo || 'Transferencia', referencia: vch.referencia || '', comprobante: datos.data.comprobante, comprobante_nombre: datos.data.nombre || 'voucher' });
+    if (!r1.ok) { t.disabled = false; return aviso(r1.data.error || 'No se pudo registrar el pago.'); }
+    await api('/api/oficina/ingresos/voucher', { administracion: adminVista, id: vch.id, accion: 'aprobar', pago_id: pagoId });
+    ING = null; await cargarDatos(); pintar(); aviso('Pago aprobado y registrado con su recibo. El cliente lo verá en su panel.');
+    if (r1.data.recibo_id) abrirRecibo(r1.data.recibo_id);
+  }
+});
+
 function vAdministracion() {
   if (!permitidasAdmin().includes(adminVista)) adminVista = permitidasAdmin()[0] || 'kaizen';
   const pestanasAdmin = permitidasAdmin().map(c => `<button class="pestana ${adminVista === c ? 'activa' : ''}" data-admin="${c}">${esc(admin(c).nombre)}</button>`).join('');
   if (admSec === 'cobros') admSec = 'socios';
   if (admSec === 'gastos') admSec = 'gastosCaja';
   cajaAdm = adminVista;
-  const secciones = [['todo', '🏛️ General'], ['clientes', '👥 Clientes'], ['gastosCaja', '🧾 Gastos'], ['socios', '🤝 Socios'], ['recibos', '🧾 Recibos'], ['documentos', '📨 Avisos y proformas'], ['creacion', '🏗️ Creación de sistema'], ['resumen', '📊 Resumen del mes'], ['estados', '📑 Estados de cuenta']]
+  const secciones = [['todo', '🏛️ General'], ['ingresos', '💵 Ingresos'], ['clientes', '👥 Clientes'], ['gastosCaja', '🧾 Gastos'], ['socios', '🤝 Socios'], ['recibos', '🧾 Recibos'], ['documentos', '📨 Avisos y proformas'], ['creacion', '🏗️ Creación de sistema'], ['resumen', '📊 Resumen del mes'], ['estados', '📑 Estados de cuenta']]
     .map(([k, t]) => `<button class="pestana ${admSec === k ? 'activa' : ''}" data-adm-sec="${k}">${t}</button>`).join('');
   let cuerpo;
   enAdmin = true;
   try {
     if (admSec === 'todo') cuerpo = vAdmTodo();
+    else if (admSec === 'ingresos') cuerpo = vIngresos();
     else if (admSec === 'socios') cuerpo = vSociosCaja();
     else if (admSec === 'recibos') cuerpo = vRecibosAdm();
     else if (admSec === 'documentos') cuerpo = vDocumentos();
@@ -5825,7 +6153,7 @@ function formProgramasCliente(e) {
     ${campo('fDiaR', 'Día del recordatorio (1 a 28)', `<input id="fDiaR" type="number" min="1" max="28" value="${pago.dia || (planes[0] || {}).dia_cobro || 5}">`)}
     ${pieModal(false)}`);
   document.getElementById('fGuardar').onclick = async () => {
-    const r = await api(`/api/central/empresas/${e.id}/pago`, { ...pago, activo: document.getElementById('fRecordar').checked, monto: String(total), dia: Math.min(28, Number(v('fDiaR')) || 5), moneda: (planes[0] || {}).moneda || 'US$', diasAntes: pago.diasAntes ?? 3 });
+    const r = await api(`/api/central/empresas/${e.id}/pago`, { ...pago, activo: document.getElementById('fRecordar').checked, monto: String(total), dia: Math.min(28, Number(v('fDiaR')) || 5), moneda: (planes[0] || {}).moneda || 'US$', diasAntes: Math.max(5, Number(pago.diasAntes) || 0) });
     if (!r.ok) { document.getElementById('errForm').textContent = r.data.error || 'No se pudo guardar.'; return; }
     cerrarModal(); aviso('Programas guardados.'); ir(vista);
   };
@@ -6096,7 +6424,7 @@ document.addEventListener('dragover', e => { if (EDITANDO_ADM && e.target.closes
     return;
   }
   if (inicial === 'aprobaciones' || inicial === 'conocimiento') inicial = 'inicio';
-  await ir(['inicio', 'negocios', 'administracion', 'clientes', 'gastos', 'calendario', 'chat', 'apps', 'redes', 'empresas', 'herramientas', 'enlaces', 'apis', 'integraciones', 'respaldos', 'programas'].includes(inicial) && puedeSec(inicial) ? inicial : primeraSec());
+  await ir(['inicio', 'negocios', 'administracion', 'clientes', 'gastos', 'calendario', 'chat', 'apps', 'redes', 'empresas', 'herramientas', 'enlaces', 'apis', 'integraciones', 'respaldos', 'programas', 'accesos'].includes(inicial) && puedeSec(inicial) ? inicial : primeraSec());
   if (vueltaMeta) {
     history.replaceState(null, '', '/oficina');
     if (vueltaMeta === 'elegir') formElegirMeta();

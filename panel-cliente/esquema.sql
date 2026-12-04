@@ -359,3 +359,10 @@ ALTER TABLE desk_usuarios ADD COLUMN IF NOT EXISTS origen TEXT NOT NULL DEFAULT 
 -- Oficina se la pasa al panel de correo). Cada firma sirve una sola vez.
 ALTER TABLE cuentas ADD COLUMN IF NOT EXISTS desk_correo_clave TEXT NOT NULL DEFAULT '';
 CREATE TABLE IF NOT EXISTS desk_firmas_usadas (firma_hash TEXT PRIMARY KEY, expira TIMESTAMPTZ NOT NULL);
+
+-- Accesos (3 dic, noche): dirección propia del Desk de cada empresa (ej. somosviajes-desk.kaizenia.app), panel de correo de la empresa
+-- (para entrar con el mismo usuario y clave del correo) y el usuario Programador único de Kaizen para todas las empresas.
+ALTER TABLE cuentas ADD COLUMN IF NOT EXISTS desk_dominio TEXT NOT NULL DEFAULT '';
+ALTER TABLE cuentas ADD COLUMN IF NOT EXISTS desk_correo_url TEXT NOT NULL DEFAULT '';
+CREATE TABLE IF NOT EXISTS desk_programador (id INTEGER PRIMARY KEY DEFAULT 1, usuario TEXT NOT NULL, clave_hash TEXT NOT NULL, actualizado TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS desk_prog_sesiones (token_hash TEXT PRIMARY KEY, expira TIMESTAMPTZ NOT NULL);

@@ -62,7 +62,12 @@ h1 { font-size: 22px; } h3 { font-size: 15px; }
 .top { display: flex; align-items: center; gap: 10px; padding: 9px 18px; padding-right: max(18px, env(safe-area-inset-right, 0px)); background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; position: relative; z-index: 30; }
 .empresa { display: flex; align-items: center; gap: 8px; font-weight: 800; }
 .empresa .tipo { font-weight: 600; font-size: 12px; color: var(--muted); background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; }
-.buscar { flex: 1; min-width: 180px; max-width: 460px; position: relative; }
+.buscar { width: min(380px, 60vw); position: relative; }
+.buscar[hidden] { display: none; }
+.empresa .logo-emp { width: 46px; height: 46px; border-radius: 10px; background: #fff; border: 1px solid var(--line); display: grid; place-items: center; overflow: hidden; flex: none; font-size: 20px; }
+.empresa .logo-emp img { width: 100%; height: 100%; object-fit: contain; }
+.empresa .logo-emp:empty { display: none; }
+.top .der { margin-left: auto; }
 .buscar input { width: 100%; padding: 8px 12px 8px 34px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel-2); }
 .buscar::before { content: '⌕'; position: absolute; left: 11px; top: 5px; font-size: 18px; color: var(--muted); }
 .top .der { margin-left: auto; display: flex; align-items: center; gap: 8px; }
@@ -506,6 +511,39 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
 .docs-ia .doc-fila small { flex: 0 1 auto; } .docs-ia .doc-fila span { flex: 1 1 140px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tarea-ia { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; font-size: 13px; }
 .comentario { border-left: 3px solid #fbbf24; padding: 4px 10px; font-size: 13px; margin-top: 6px; }
+/* Redes sociales (3 dic) */
+.rd-rej { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) 340px; gap: 14px; align-items: start; }
+@media (max-width: 1200px) { .rd-rej { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 760px) { .rd-rej { grid-template-columns: 1fr; } }
+.chips-sel { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.chip-sel { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 11px; font-weight: 700; font-size: 12.5px; cursor: pointer; color: var(--ink); }
+.chip-sel.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.rd-lam { display: flex; gap: 8px; align-items: flex-start; border: 1px solid var(--line); border-radius: 12px; padding: 8px; margin-top: 6px; }
+.rd-lam > b { min-width: 16px; color: var(--muted); }
+.rd-lam input { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: inherit; }
+.rd-medias { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.rd-media { position: relative; width: 92px; height: 115px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: #0f172a; }
+.rd-media img, .rd-media video { width: 100%; height: 100%; object-fit: cover; }
+.rd-media button { position: absolute; top: 4px; right: 4px; padding: 0 6px; }
+.rd-ig { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #fff; }
+.rd-ig-cab { display: flex; gap: 8px; align-items: center; padding: 9px 10px; font-size: 13px; }
+.rd-av { width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(135deg, #f59e0b, #ec4899); overflow: hidden; display: grid; place-items: center; }
+.rd-av img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+.rd-ig-img { position: relative; aspect-ratio: 4 / 5; background: #e2e8f0; }
+.rd-ig.alto .rd-ig-img { aspect-ratio: 9 / 16; }
+.rd-ig-img img, .rd-ig-img video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rd-vacio { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; text-align: center; color: #64748b; font-weight: 700; }
+.rd-pag { position: absolute; top: 10px; right: 10px; background: rgba(15, 23, 42, .7); color: #fff; border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 700; }
+.rd-ig-txt { padding: 10px; font-size: 12.5px; line-height: 1.5; white-space: pre-line; }
+.rd-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.rd-sem { text-align: center; font-size: 11px; font-weight: 800; color: var(--muted); }
+.rd-dia { min-height: 84px; border: 1px solid var(--line); border-radius: 10px; padding: 5px; background: #fff; display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
+.rd-dia.vacio { border: 0; background: none; }
+.rd-dia.hoy { outline: 2px solid var(--accent); }
+.rd-mini { border: 0; border-radius: 6px; padding: 2px 5px; font-size: 11px; font-weight: 700; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rd-fila { display: flex; gap: 10px; align-items: center; padding: 9px 4px; border-bottom: 1px solid var(--line); }
+.rd-fila small { display: block; }
+.rd-thumb { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; background: #f1f5f9; display: grid; place-items: center; font-size: 22px; flex: none; }
 </style>
 </head>
 <body>
@@ -513,9 +551,10 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
   <aside class="side" aria-label="Partes del panel" id="side"></aside>
   <div class="main">
     <header class="top">
-      <div class="empresa"><span id="empresaNombre">Zentralia Desk</span><span class="tipo" id="tipoNegocio" title="El modelo de negocio lo elige Kaizen en Oficina"></span></div>
-      <div class="buscar"><input id="buscarGlobal" type="search" placeholder="Buscar cliente, venta, código o producto… (Enter)" aria-label="Buscar"></div>
+      <div class="empresa"><div class="logo-emp" id="logoEmpresaTop" title="Logo de la empresa (se cambia en Fiscal y facturación → Datos de la empresa)"></div><span id="empresaNombre">Zentralia Desk</span><span class="tipo" id="tipoNegocio" title="El modelo de negocio lo elige Kaizen en Oficina"></span></div>
       <div class="der">
+        <div class="buscar" id="cajaBuscar" hidden><input id="buscarGlobal" type="search" placeholder="Buscar cliente, venta, código o producto… (Enter)" aria-label="Buscar"></div>
+        <button class="icobtn" id="btnBuscar" title="Buscar">🔍</button>
         <button class="icobtn" id="btnChatInt" title="Chat del equipo">💬<i id="ctChat" hidden>0</i></button>
         <button class="icobtn" id="btnAvisos" title="Notificaciones">🔔<i id="ctAvisos" hidden>0</i></button>
         <button class="yo" id="btnYo" aria-haspopup="true"><div class="av" id="miAv">·</div><div class="nm"><b id="miNombre"></b><br><small class="sub" id="miCargo"></small></div></button>
@@ -611,7 +650,9 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
   const OPCIONALES = ['negocio', 'catalogo', 'ventas', 'inventario', 'compras', 'gastos', 'impuestos'];
   const esGerente = () => YO && (YO.rol === 'gerente' || YO.es_dueno);
   const puede = m => esGerente() || (YO && YO.mods.includes(m));
-  const activo = m => !OPCIONALES.includes(m) || m === 'negocio' || (INFO && INFO.empresa.modelo.mods.includes(m));
+  // Programas que Kaizen enciende por empresa (Oficina): Redes sociales, IA del panel, Entrenamiento, Catálogo con IA…
+  const prog = k => Boolean(INFO && INFO.programas && INFO.programas[k]);
+  const activo = m => m === 'redes' ? prog('redes') : m === 'ia' ? (prog('ia_panel') || Boolean(INFO && INFO.clasico)) : (!OPCIONALES.includes(m) || m === 'negocio' || (INFO && INFO.empresa.modelo.mods.includes(m)));
   const verNomina = () => esGerente() || (puede('gastos') && YO.rol === 'admin');
   const nombreDe = id => (USUARIOS.find(u => u.id === Number(id)) || {}).n || '';
 
@@ -630,13 +671,14 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
     ['negocio', '🏪', 'Negocio', 'Negocio'], ['catalogo', '🛍️', 'Catálogo', 'Negocio'], ['ventas', '🧾', 'Ventas y cotizaciones', 'Negocio'], ['inventario', '📦', 'Inventario', 'Negocio'],
     ['compras', '🚚', 'Compras y proveedores', 'Negocio'], ['gastos', '💵', 'Gastos, nómina y capital', 'Negocio'], ['impuestos', '🏛️', 'Fiscal y facturación', 'Negocio'],
     ['gerente', '📊', 'Panel del gerente', 'Dirigir'], ['reportes', '📈', 'Reportes', 'Dirigir'],
+    ['redes', '📣', 'Redes sociales', 'Marketing'],
     ['equipo', '🔐', 'Equipo y permisos', 'Ajustes'], ['ia', '🧠', 'IA del negocio', 'Ajustes']
   ];
   const NOMBRE = Object.fromEntries(MODULOS.map(m => [m[0], m[2]]));
-  const CORTO = { inicio: 'Inicio', bandeja: 'Bandeja', clientes: 'Clientes', agenda: 'Calendario', negocio: 'Negocio', catalogo: 'Catálogo', ventas: 'Ventas', inventario: 'Inventario', compras: 'Compras', gastos: 'Gastos', impuestos: 'Fiscal', gerente: 'Gerente', reportes: 'Reportes', equipo: 'Equipo', ia: 'IA' };
+  const CORTO = { redes: 'Redes', inicio: 'Inicio', bandeja: 'Bandeja', clientes: 'Clientes', agenda: 'Calendario', negocio: 'Negocio', catalogo: 'Catálogo', ventas: 'Ventas', inventario: 'Inventario', compras: 'Compras', gastos: 'Gastos', impuestos: 'Fiscal', gerente: 'Gerente', reportes: 'Reportes', equipo: 'Equipo', ia: 'IA' };
   const ROLES = { gerente: ['Gerente', 'Ve y hace todo'], redes: ['Redes sociales', 'Bandeja, clientes y citas'], crm: ['CRM', 'Clientes y seguimiento'], citas: ['Citas (secretaria)', 'Calendario y clientes'], admin: ['Administrativo', 'Negocio: ventas, inventario, compras, gastos, impuestos'], vendedor: ['Vendedor', 'Solo ventas y catálogo'], personal: ['Personalizado', 'Lo que marques uno por uno'] };
-  const COLOR = { bandeja: '#0f766e', clientes: '#4338ca', agenda: '#0369a1', negocio: '#a07c3b', catalogo: '#9f1239', ventas: '#c2410c', inventario: '#92400e', compras: '#475569', gastos: '#047857', impuestos: '#6d28d9', gerente: '#1e40af', reportes: '#1d4ed8', equipo: '#0e7490', ia: '#7e22ce' };
-  const VIVO = { bandeja: ['#22c55e', '#047857'], clientes: ['#818cf8', '#4338ca'], agenda: ['#22d3ee', '#0e7490'], negocio: ['#fbbf24', '#c2410c'], catalogo: ['#f472b6', '#be185d'], ventas: ['#fb923c', '#c2410c'], inventario: ['#d97706', '#78350f'], compras: ['#94a3b8', '#334155'], gastos: ['#34d399', '#065f46'], impuestos: ['#a78bfa', '#5b21b6'], gerente: ['#38bdf8', '#1e40af'], reportes: ['#60a5fa', '#1d4ed8'], equipo: ['#2dd4bf', '#0f766e'], ia: ['#e879f9', '#7e22ce'] };
+  const COLOR = { redes: '#be185d', bandeja: '#0f766e', clientes: '#4338ca', agenda: '#0369a1', negocio: '#a07c3b', catalogo: '#9f1239', ventas: '#c2410c', inventario: '#92400e', compras: '#475569', gastos: '#047857', impuestos: '#6d28d9', gerente: '#1e40af', reportes: '#1d4ed8', equipo: '#0e7490', ia: '#7e22ce' };
+  const VIVO = { redes: ['#f472b6', '#be185d'], bandeja: ['#22c55e', '#047857'], clientes: ['#818cf8', '#4338ca'], agenda: ['#22d3ee', '#0e7490'], negocio: ['#fbbf24', '#c2410c'], catalogo: ['#f472b6', '#be185d'], ventas: ['#fb923c', '#c2410c'], inventario: ['#d97706', '#78350f'], compras: ['#94a3b8', '#334155'], gastos: ['#34d399', '#065f46'], impuestos: ['#a78bfa', '#5b21b6'], gerente: ['#38bdf8', '#1e40af'], reportes: ['#60a5fa', '#1d4ed8'], equipo: ['#2dd4bf', '#0f766e'], ia: ['#e879f9', '#7e22ce'] };
   const ICONOS = {
     inicio: '<path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/>',
     bandeja: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/>',
@@ -651,6 +693,7 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
     impuestos: '<path d="M3 22h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7M12 2l10 5H2z"/>',
     gerente: '<path d="M3 3v18h18"/><path d="M7 16v-5M12 16V8M17 16V5"/>',
     reportes: '<path d="M3 3v18h18"/><path d="m7 14 4-4 4 4 5-6"/>',
+    redes: '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
     equipo: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
     ia: '<rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4"/>'
   };
@@ -793,7 +836,7 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
 
   /* ---------- Menú lateral ---------- */
   function pintarMenu() {
-    let g = '', html = `<div class="marca"><div class="logo" aria-hidden="true">${INFO.empresa.logo ? `<img src="${esc(INFO.empresa.logo)}" alt="" style="width:100%;height:100%;object-fit:contain;border-radius:inherit">` : 'Z'}</div><div><b>Zentralia Desk</b><small>${esc(INFO.empresa.nombre)}</small></div></div>`;
+    let g = '', html = `<div class="marca"><div class="logo" aria-hidden="true">Z</div><div><b>Zentralia Desk</b><small>${esc(INFO.empresa.nombre)}</small></div></div>`;
     for (const [k, ico, n, grupo] of MODULOS) {
       if (!puede(k) || !activo(k)) continue;
       if (grupo !== g) { html += `<div class="grupo">${grupo}</div>`; g = grupo; }
@@ -834,6 +877,8 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
   /* ---------- Empresa, recibos e impresión ---------- */
   const empresa = () => ({ nombre: INFO.empresa.nombre, ruc: '', direccion: '', telefono: '', correo: '', pie: 'Gracias por su compra', ...cfg('empresa', {}) });
   const logoEmpresa = () => { const e = empresa(); return e.logoId ? urlArchivo(e.logoId) : (INFO.empresa.logo || ''); };
+  // El logo de la empresa va en la barra de arriba, en su cuadrito blanco (el menú lateral queda con el de Zentralia).
+  function pintarLogoTop() { const l = logoEmpresa(), c = $('#logoEmpresaTop'); if (c) c.innerHTML = l ? `<img src="${esc(l)}" alt="Logo de ${esc(empresa().nombre || '')}">` : ''; }
   function imprimir(titulo, cuerpo, papel = 'A4') {
     const ancho = papel === '58' ? '58mm' : papel === '80' ? '80mm' : '210mm';
     const w = window.open('', '_blank', 'width=820,height=900');
@@ -1171,7 +1216,7 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
   V.catalogo = () => {
     const l = D.productos.filter(p => S.cat === 'Todas' || p.cat === S.cat).sort((a, b) => String(a.cod).localeCompare(b.cod));
     return `<div class="cab"><div><h1>Catálogo</h1><p>Lo que vendes, por categorías y con foto. Lo que agregas aquí sale en ventas y en inventario.</p></div>
-      <div class="acciones">${YO.ia && INFO.ia_conectada ? '<button class="btn sec" id="iaImagen">✨ Crear imagen con IA</button>' : ''}<button class="btn" id="nuevoProd">+ Producto o servicio</button></div></div>
+      <div class="acciones">${YO.ia && INFO.ia_conectada && prog('catalogo_ia') ? '<button class="btn sec" id="catIA">✨ Catálogo con IA</button>' : ''}${YO.ia && INFO.ia_conectada ? '<button class="btn sec" id="iaImagen">✨ Crear imagen con IA</button>' : ''}<button class="btn" id="nuevoProd">+ Producto o servicio</button></div></div>
       <div class="cats" id="cats"><button class="${S.cat === 'Todas' ? 'on' : ''}" data-cat="Todas">Todas <span class="chip">${D.productos.length}</span></button>${D.categorias.map(c => `<button class="${S.cat === c.n ? 'on' : ''}" data-cat="${esc(c.n)}">${esc(c.ico)} ${esc(c.n)} <span class="chip">${D.productos.filter(p => p.cat === c.n).length}</span></button>`).join('')}<button class="nueva" id="nuevaCat">+ Nueva categoría</button></div>
       ${l.length ? `<div class="prods">${l.map(p => { const c = catDe(p.cat); return `<div class="prod" style="--c1:${esc(c.c1)};--c2:${esc(c.c2)}"><div class="img ${String(p.foto || '').startsWith('a:') ? 'foto' : ''}"><span>${fotoHtml(p.foto || c.ico)}</span><span class="cod">${esc(p.cod)}</span><span class="precio num">${num(p.precio) ? dinero(p.precio) : 'Sin precio'}</span></div>
         <div class="info"><b style="font-size:15px">${esc(p.n)}</b><span class="sub">${esc(c.ico)} ${esc(p.cat)}${p.stock !== null && p.stock !== undefined ? ' · ' + num(p.stock) + ' en existencia' : ' · servicio'}</span>
@@ -1649,7 +1694,7 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
 
   /* ---------- Equipo y permisos ---------- */
   V.equipo = () => `<div class="cab"><div><h1>Equipo y permisos</h1><p>Marca lo que puede usar cada trabajador: 1 o todas las partes, sin nada fijo. El gerente y el dueño tienen acceso a todo.</p></div>${puede('equipo') ? '<button class="btn" id="nuevoTrab">+ Trabajador</button>' : ''}</div>
-      <div class="caja scroll-x" style="margin-bottom:12px"><table class="tabla matriz"><thead><tr><th>Trabajador</th>${MODULOS.filter(m => activo(m[0])).map(m => `<th title="${esc(m[2])}"><span class="ic">${m[1]}</span><small>${CORTO[m[0]]}</small></th>`).join('')}<th>Ficha</th></tr></thead><tbody>${USUARIOS.map(u => `<tr class="${u.activo === false ? 'apagado' : ''}"><td><div style="display:flex;gap:8px;align-items:center">${avatar(u)}<div><b>${esc(u.n)}</b>${u.en_linea ? ' <span title="En línea" style="color:var(--ok)">●</span>' : ''}<br><span class="sub">${esc(u.cargo || ROLES[u.rol]?.[0] || '')} · ${esc(u.usuario || '')}${u.activo === false ? ' · desactivado' : ''}</span></div></div></td>${MODULOS.filter(m => activo(m[0])).map(m => `<td><input type="checkbox" data-perm="${u.id}:${m[0]}" aria-label="${esc(u.n)}: ${esc(m[2])}" ${u.rol === 'gerente' || (u.mods || []).includes(m[0]) ? 'checked' : ''} ${u.es_dueno || m[0] === 'inicio' || !puede('equipo') ? 'disabled' : ''}></td>`).join('')}<td><button class="btn sec mini" data-ficha="${u.id}">Abrir</button></td></tr>`).join('')}</tbody></table>
+      <div class="caja scroll-x" style="margin-bottom:12px"><table class="tabla matriz"><thead><tr><th>Trabajador</th>${MODULOS.filter(m => activo(m[0]) || m[0] === 'redes').map(m => `<th title="${esc(m[2])}${activo(m[0]) ? '' : ' · todavía no está activo para tu empresa: pídeselo a Kaizen'}" ${activo(m[0]) ? '' : 'style="opacity:.5"'}><span class="ic">${m[1]}</span><small>${activo(m[0]) ? '' : '🔒 '}${CORTO[m[0]]}</small></th>`).join('')}<th>Ficha</th></tr></thead><tbody>${USUARIOS.map(u => `<tr class="${u.activo === false ? 'apagado' : ''}"><td><div style="display:flex;gap:8px;align-items:center">${avatar(u)}<div><b>${esc(u.n)}</b>${u.en_linea ? ' <span title="En línea" style="color:var(--ok)">●</span>' : ''}<br><span class="sub">${esc(u.cargo || ROLES[u.rol]?.[0] || '')} · ${esc(u.usuario || '')}${u.activo === false ? ' · desactivado' : ''}</span></div></div></td>${MODULOS.filter(m => activo(m[0]) || m[0] === 'redes').map(m => `<td><input type="checkbox" data-perm="${u.id}:${m[0]}" ${activo(m[0]) ? '' : 'disabled title="Redes sociales todavía no está activo para tu empresa: pídeselo a Kaizen"'} aria-label="${esc(u.n)}: ${esc(m[2])}" ${u.rol === 'gerente' || (u.mods || []).includes(m[0]) ? 'checked' : ''} ${u.es_dueno || m[0] === 'inicio' || !puede('equipo') ? 'disabled' : ''}></td>`).join('')}<td><button class="btn sec mini" data-ficha="${u.id}">Abrir</button></td></tr>`).join('')}</tbody></table>
         <p class="sub" style="margin:8px 0 0">Marca cualquier combinación: nada es obligatorio. El usuario de mantenimiento de Kaizen no aparece aquí.</p></div>`;
   function ventanaNuevoTrab() {
     const sug = n => (n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/\s+/)[0] || '') + '.' + INFO.empresa.usuario;
@@ -1717,8 +1762,9 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
   const PARTES_IA = [['bandeja', '💬 Bandeja', 'Sugiere respuestas; la persona revisa y decide.'], ['clientes', '👥 Clientes', 'Te dice a quién hacer seguimiento.'], ['agenda', '📅 Calendario', 'Te ayuda a organizar las citas.'], ['ventas', '🧾 Ventas', 'Arma cotizaciones con el catálogo.'], ['inventario', '📦 Inventario', 'Avisa qué reponer y qué vence.'], ['compras', '🚚 Compras', 'Sugiere pedidos según lo vendido.'], ['gastos', '💵 Gastos', 'Ordena y explica los gastos del mes.'], ['impuestos', '🏛️ Impuestos', 'Responde con la base del país.'], ['reportes', '📈 Reportes', 'Resume el mes en palabras.']];
   V.ia = () => {
     const ia = cfg('ia', { general: true, sugerir: true, mods: {}, notas: {} }), g = esGerente();
+    if (!prog('ia_panel') && INFO.clasico) S.tabIA = 'entreno';
     // Entrenamiento (3 dic): la misma pantalla de siempre (chat de prueba con 👍/👎, documentos y memoria), ahora dentro del Desk.
-    const tabsIA = INFO.clasico ? `<div class="tabs" id="tabsIA"><button data-t="panel" class="${S.tabIA === 'panel' ? 'on' : ''}">⚙️ IA del panel</button><button data-t="entreno" class="${S.tabIA === 'entreno' ? 'on' : ''}">🧠 Entrenamiento (chat de prueba, documentos y memoria)</button></div>` : '';
+    const tabsIA = INFO.clasico ? `<div class="tabs" id="tabsIA">${prog('ia_panel') ? `<button data-t="panel" class="${S.tabIA === 'panel' ? 'on' : ''}">⚙️ IA del panel</button>` : ''}<button data-t="entreno" class="${S.tabIA === 'entreno' ? 'on' : ''}">🧠 Entrenamiento (chat de prueba, documentos y memoria)</button></div>` : '';
     if (INFO.clasico && S.tabIA === 'entreno') return `<div class="cab"><div><h1>IA del negocio</h1><p>Todo lo que ya le enseñaste a tu IA sigue aquí: el chat de prueba, los documentos y la memoria. La IA del Desk también lo usa.</p></div><a class="btn sec" href="/api/desk/ia/respaldo" download>⬇️ Descargar todo</a></div>${tabsIA}
       <div class="caja" style="padding:0;overflow:hidden"><iframe src="/?clasico=1&solo=entreno" title="Entrenamiento de la IA" style="width:100%;height:calc(100vh - 230px);min-height:560px;border:0;display:block"></iframe></div>`;
     return `<div class="cab"><div><h1>IA del negocio</h1><p>Una IA en cada parte del panel, con los datos de este negocio. Solo el gerente decide quién la usa. El consumo lo ve Kaizen en Oficina.</p></div>${INFO.clasico ? '<a class="btn sec" href="/api/desk/ia/respaldo" download>⬇️ Descargar todo</a>' : ''}</div>${tabsIA}
@@ -1733,6 +1779,277 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
         ${g ? '<button class="btn mini" id="guardarNotasIA" style="margin-top:8px">Guardar instrucciones</button>' : ''}</div></div>
       <div style="margin-top:14px">${cajaIA('general', '🧠 Pregúntale a la IA del negocio', 'Usa los números de este panel. Ej.: «¿cómo va el mes?», «¿qué gasto puedo recortar?».')}</div>`;
   };
+
+  /* ---------- Redes sociales con IA (3 dic): crear, revisar, aprobar y programar; Oficina publica en Instagram y Facebook ---------- */
+  const RD = { datos: null, tab: 'crear', mes: null, b: null, cargando: false, video: null };
+  const FORMATO_N = { post: '📷 Post', carrusel: '🖼️ Carrusel', historia: '⏱️ Historia', reel: '🎬 Reel' };
+  const ESTADO_RD = { borrador: ['Borrador', '#64748b', '#f1f5f9'], por_aprobar: ['Por aprobar', '#b45309', '#fef3c7'], programado: ['Programado', '#1d4ed8', '#dbeafe'], publicando: ['Publicando…', '#7c3aed', '#ede9fe'], publicado: ['Publicado', '#15803d', '#dcfce7'], error: ['Con error', '#b91c1c', '#fee2e2'] };
+  const nuevoBorrador = () => ({ id: 0, formato: 'post', redes: ['instagram', 'facebook'], idea: '', objetivo: 'vender', productos: [], estilo: 'marca', n: 5, texto: '', hashtags: [], laminas: [{ titulo: '', texto: '', prompt_imagen: '', fondo: '' }], media: [], guion: '', cuando: '', con_ia: false });
+  async function cargarRedes() {
+    try { RD.datos = await api('GET', '/api/desk/redes'); } catch (e) { RD.datos = { error: e.message }; }
+    if (!RD.b) RD.b = nuevoBorrador();
+    if (S.vista === 'redes') pintar();
+  }
+  const chipEstado = e => { const [n, c, f] = ESTADO_RD[e] || [e, '#334155', '#f1f5f9']; return `<span class="chip" style="color:${c};background:${f};border-color:${f}">${n}</span>`; };
+  const fechaHora = d => d ? new Date(d).toLocaleString('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }) : '';
+  function sugerirHora() {
+    const horas = (RD.datos && RD.datos.config.horas) || ['18:30'], ahora = new Date();
+    for (let d = 0; d < 8; d++) for (const h of horas) { const [hh, mm] = h.split(':').map(Number); const f = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() + d, hh, mm); if (f > new Date(ahora.getTime() + 30 * 60000)) return f; }
+    return new Date(ahora.getTime() + 3600000);
+  }
+  const aLocal = d => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 16); };
+  V.redes = () => {
+    if (!RD.datos) { cargarRedes(); return '<div class="cab"><div><h1>Redes sociales</h1><p>Cargando…</p></div></div>'; }
+    if (RD.datos.error) return `<div class="cab"><div><h1>Redes sociales</h1></div></div><div class="caja alerta">⚠️ <span>${esc(RD.datos.error)}</span></div>`;
+    const d = RD.datos, g = d.gerente;
+    const tabs = [['crear', '✨ Crear'], ['calendario', '📅 Calendario'], ['lista', '📋 Publicaciones'], ...(g ? [['voz', '🎨 Voz de la marca']] : [])];
+    const porAprobar = d.posts.filter(p => p.estado === 'por_aprobar').length;
+    const cuerpo = RD.tab === 'calendario' ? rdCalendario() : RD.tab === 'lista' ? rdLista() : RD.tab === 'voz' && g ? rdVoz() : rdCrear();
+    return `<div class="cab"><div><h1>Redes sociales</h1><p>Publicaciones para Instagram y Facebook hechas con la IA de tu negocio: con tu voz, tu catálogo y tus colores.${d.programas.publicar ? '' : ' <b>Programar y publicar no está activo</b>: puedes crear y descargar.'}</p></div>
+      <div class="acciones">${porAprobar && g ? `<button class="btn sec" data-rdtab="lista">🕐 ${porAprobar} por aprobar</button>` : ''}<button class="btn" data-rdnuevo>+ Nueva publicación</button></div></div>
+      ${(d.meta && d.meta.cuentas && d.meta.cuentas.length) ? '' : (d.programas.publicar ? '<div class="caja alerta">🔌 <span>Todavía no hay Instagram/Facebook conectados para publicar. Kaizen los conecta desde Oficina; mientras tanto puedes crear y programar.</span></div>' : '')}
+      <div class="tabs" id="tabsRedes">${tabs.map(([k, n]) => `<button data-rdtab="${k}" class="${RD.tab === k ? 'on' : ''}">${n}</button>`).join('')}</div>${cuerpo}`;
+  };
+  function rdCrear() {
+    const b = RD.b, d = RD.datos, cfgR = d.config, g = d.gerente;
+    const chips = (k, lista, multi) => lista.map(([v, n]) => `<button class="chip-sel ${(multi ? b[k].includes(v) : b[k] === v) ? 'on' : ''}" data-rdchip="${k}" data-v="${v}" data-multi="${multi ? 1 : 0}">${n}</button>`).join('');
+    const prods = D.productos.slice().sort((x, y) => String(x.n).localeCompare(y.n));
+    const laminas = b.formato === 'carrusel' ? b.laminas : b.laminas.slice(0, 1);
+    const esVideo = b.formato === 'reel';
+    const media = b.media.map((m, i) => `<div class="rd-media">${/^video\//.test(m.tipo) ? `<video src="${urlArchivo(m.id)}" muted playsinline></video>` : `<img src="${urlArchivo(m.id)}" alt="">`}<button class="btn sec mini" data-rdquitarmedia="${i}" title="Quitar">✕</button></div>`).join('');
+    const cuando = b.cuando || aLocal(sugerirHora());
+    return `<div class="rd-rej">
+      <div class="caja"><h3>1 · ¿Qué quieres publicar?</h3>
+        <label class="campo">Idea o tema<textarea id="rdIdea" rows="3" placeholder="Ej.: promo de tubería PEX para casas nuevas, con instalación rápida">${esc(b.idea)}</textarea></label>
+        <div class="campo">Formato<div class="chips-sel">${chips('formato', Object.entries(FORMATO_N), false)}</div></div>
+        ${b.formato === 'carrusel' ? `<label class="campo">Láminas<select id="rdN">${[3, 4, 5, 6, 7, 8, 10].map(n => `<option ${Number(b.n) === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}
+        <div class="campo">Redes<div class="chips-sel">${chips('redes', [['instagram', 'Instagram'], ['facebook', 'Facebook']], true)}</div></div>
+        <div class="campo">Objetivo<div class="chips-sel">${chips('objetivo', [['vender', 'Vender'], ['educar', 'Educar'], ['confianza', 'Confianza'], ['promocion', 'Promoción'], ['evento', 'Evento']], false)}</div></div>
+        <label class="campo">Usa del catálogo (opcional)<select id="rdProds" multiple size="4">${prods.map(p => `<option value="${esc(p.id)}" ${b.productos.includes(p.id) ? 'selected' : ''}>${esc(p.n)}${p.precio ? ' · ' + esc(dinero(p.precio)) : ''}</option>`).join('')}</select></label>
+        <div class="campo">Imágenes<div class="chips-sel">${chips('estilo', [['marca', '🎨 Con mis colores'], ['foto', '📷 Foto con IA'], ['ilustracion', '✏️ Ilustración con IA'], ['propias', '📁 Mis fotos']], false)}</div></div>
+        <div class="acciones" style="margin-top:10px"><button class="btn" id="rdGenerar" ${RD.cargando ? 'disabled' : ''}>${RD.cargando ? '🧠 Creando…' : '✨ Crear con IA'}</button>${b.texto ? '<button class="btn sec" id="rdOtra">🔁 Otra versión</button>' : ''}</div>
+        <p class="sub" style="margin:8px 0 0">🧠 Escribe con la voz de ${esc(INFO.empresa.nombre)}: su prompt, sus documentos${cfgR.voz ? ' y la «Voz de la marca»' : ''}.</p></div>
+      <div class="caja"><h3>2 · Revisa</h3>
+        <label class="campo">Texto (lo puedes cambiar)<textarea id="rdTexto" rows="8" maxlength="2200" placeholder="Toca «Crear con IA» o escribe tú">${esc(b.texto)}</textarea></label>
+        <label class="campo">Hashtags<input id="rdTags" value="${esc(b.hashtags.join(' '))}" placeholder="#marca #producto"></label>
+        ${esVideo ? `<div class="campo">Video del reel<div class="acciones">${d.programas.video ? `<button class="btn sec mini" id="rdVideoIA" ${RD.video ? 'disabled' : ''}>${RD.video ? '🎬 Creando video… (' + esc(RD.video.estado) + ')' : '🎬 Crear video con IA'}</button>` : ''}<button class="btn sec mini" id="rdSubirVideo">📁 Subir mi video</button><button class="btn sec mini" id="rdReelFotos">🖼️ Reel con las láminas</button></div>${b.guion ? `<p class="sub" style="white-space:pre-line;margin:6px 0 0"><b>Guion:</b> ${esc(b.guion)}</p>` : ''}</div>` : ''}
+        <div class="campo">${b.formato === 'carrusel' ? 'Láminas' : 'Imagen'}${laminas.map((l, i) => `<div class="rd-lam" data-rdlam="${i}"><b>${b.formato === 'carrusel' ? i + 1 : ''}</b>
+          <div style="flex:1;display:grid;gap:4px"><input data-rdl="titulo" value="${esc(l.titulo)}" placeholder="Título corto"><input data-rdl="texto" value="${esc(l.texto)}" placeholder="Frase corta">
+          <div class="acciones">${b.estilo !== 'propias' ? `<button class="btn sec mini" data-rdimgia="${i}" title="${esc(l.prompt_imagen || '')}">🪄 Fondo con IA</button>` : ''}<button class="btn sec mini" data-rdfoto="${i}">📷 Mi foto</button>${l.fondo ? `<span class="chip">✔ fondo</span><button class="btn sec mini" data-rdsinfondo="${i}">Quitar fondo</button>` : ''}</div></div></div>`).join('')}
+          <div class="acciones" style="margin-top:6px"><button class="btn sec" id="rdArmar">🎨 Armar ${b.formato === 'carrusel' ? 'láminas' : 'imagen'} con mi marca</button>${b.formato === 'carrusel' && b.laminas.length < 10 ? '<button class="btn sec mini" id="rdMasLam">+ Lámina</button>' : ''}</div></div>
+        ${media ? `<div class="campo">Lo que se publica<div class="rd-medias">${media}</div></div>` : ''}
+        <label class="campo">¿Cuándo?<input type="datetime-local" id="rdCuando" value="${esc(cuando)}"></label>
+        <div class="acciones" style="margin-top:8px;flex-wrap:wrap"><button class="btn sec" data-rdguardar="borrador">💾 Borrador</button>
+          ${d.programas.publicar ? (g || cfgR.aprobacion === 'sola' ? '<button class="btn" data-rdguardar="programado">📅 Programar</button>' : '<button class="btn" data-rdguardar="por_aprobar">📨 Enviar a aprobar</button>') : ''}
+          ${b.media.length ? '<button class="btn sec" id="rdDescargar">⬇️ Descargar</button>' : ''}</div></div>
+      <div class="caja"><h3>Vista previa</h3>${rdVista()}</div></div>`;
+  }
+  function rdVista() {
+    const b = RD.b, m = b.media[0], nombre = (INFO.empresa.usuario || 'tu_marca').toLowerCase();
+    const img = m ? (/^video\//.test(m.tipo) ? `<video src="${urlArchivo(m.id)}" controls playsinline></video>` : `<img src="${urlArchivo(m.id)}" alt="">`) : `<div class="rd-vacio">${b.laminas[0] && b.laminas[0].titulo ? esc(b.laminas[0].titulo) : 'Aquí se verá tu imagen'}</div>`;
+    return `<div class="rd-ig ${b.formato === 'historia' || b.formato === 'reel' ? 'alto' : ''}"><div class="rd-ig-cab"><span class="rd-av">${logoEmpresa() ? `<img src="${esc(logoEmpresa())}" alt="">` : ''}</span><b>${esc(nombre)}</b></div>
+      <div class="rd-ig-img">${img}${b.media.length > 1 ? `<span class="rd-pag">1 / ${b.media.length}</span>` : ''}</div>
+      <div class="rd-ig-txt">♡ 💬 ↗<br><b>${esc(nombre)}</b> ${esc((b.texto || '').slice(0, 220))}${(b.texto || '').length > 220 ? '… <span class="sub">más</span>' : ''}<br><span style="color:#2563eb">${esc(b.hashtags.join(' '))}</span></div></div>
+      <p class="sub" style="margin:8px 0 0">${b.redes.map(r => r === 'instagram' ? 'Instagram' : 'Facebook').join(' y ') || 'Elige una red'} · ${FORMATO_N[b.formato]}</p>`;
+  }
+  function rdCalendario() {
+    const hoy = new Date(); if (!RD.mes) RD.mes = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+    const m = RD.mes, ini = (new Date(m.getFullYear(), m.getMonth(), 1).getDay() + 6) % 7, dias = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+    const fechaDe = p => new Date(p.publicado_en || p.programado_para || p.creado);
+    let celdas = ''; for (let i = 0; i < ini; i++) celdas += '<div class="rd-dia vacio"></div>';
+    for (let dd = 1; dd <= dias; dd++) {
+      const ps = RD.datos.posts.filter(p => { const f = fechaDe(p); return f.getFullYear() === m.getFullYear() && f.getMonth() === m.getMonth() && f.getDate() === dd; });
+      const esHoy = dd === hoy.getDate() && m.getMonth() === hoy.getMonth() && m.getFullYear() === hoy.getFullYear();
+      celdas += `<div class="rd-dia ${esHoy ? 'hoy' : ''}"><b>${dd}</b>${ps.slice(0, 3).map(p => { const [n, c, f] = ESTADO_RD[p.estado] || []; return `<button class="rd-mini" style="color:${c};background:${f}" data-rdeditar="${p.id}" title="${esc(n)} · ${esc((p.texto || '').slice(0, 80))}">${FORMATO_N[p.formato].split(' ')[0]} ${fechaHora(fechaDe(p)).split(', ').pop()}</button>`; }).join('')}${ps.length > 3 ? `<small>+${ps.length - 3}</small>` : ''}</div>`;
+    }
+    const nombreMes = m.toLocaleDateString('es', { month: 'long', year: 'numeric' });
+    return `<div class="caja"><div class="acciones" style="margin-bottom:8px"><button class="btn sec mini" data-rdmes="-1">‹</button><b style="min-width:150px;text-align:center;text-transform:capitalize">${esc(nombreMes)}</b><button class="btn sec mini" data-rdmes="1">›</button>
+      <span class="sub" style="margin-left:auto">${Object.entries(ESTADO_RD).map(([k, [n, c]]) => `<span style="color:${c}">● ${n}</span>`).join(' · ')}</span></div>
+      <div class="rd-cal">${['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map(x => `<div class="rd-sem">${x}</div>`).join('')}${celdas}</div></div>`;
+  }
+  function rdLista() {
+    const ps = RD.datos.posts, g = RD.datos.gerente;
+    return `<div class="caja">${ps.length ? ps.map(p => `<div class="rd-fila">${p.media[0] ? (/^video\//.test(p.media[0].tipo) ? '<span class="rd-thumb">🎬</span>' : `<img class="rd-thumb" src="${urlArchivo(p.media[0].id)}" alt="">`) : '<span class="rd-thumb">📝</span>'}
+        <div style="flex:1;min-width:0"><b>${FORMATO_N[p.formato]} · ${esc((p.texto || p.idea || 'Sin texto').slice(0, 90))}</b><small class="sub">${p.redes.map(r => r === 'instagram' ? 'Instagram' : 'Facebook').join(' y ')} · ${p.estado === 'publicado' ? 'publicado ' + fechaHora(p.publicado_en) : p.programado_para ? 'para ' + fechaHora(p.programado_para) : 'sin fecha'}${p.metricas && p.metricas.actualizado ? ` · ♡ ${p.metricas.me_gusta} · 💬 ${p.metricas.comentarios}` : ''}${p.error ? ' · ⚠️ ' + esc(p.error) : ''}</small></div>
+        ${chipEstado(p.estado)}<div class="acciones">${p.estado === 'por_aprobar' && g && RD.datos.programas.publicar ? `<button class="btn mini" data-rdaprobar="${p.id}">✔ Aprobar</button>` : ''}
+        ${['borrador', 'por_aprobar', 'programado', 'error'].includes(p.estado) ? `<button class="btn sec mini" data-rdeditar="${p.id}">Editar</button>` : ''}
+        ${Object.values(p.resultado || {}).filter(x => x && x.permalink).map(x => `<a class="btn sec mini" href="${esc(x.permalink)}" target="_blank" rel="noopener">Ver ↗</a>`).join('')}
+        <button class="btn sec mini" data-rdborrar="${p.id}" title="Borrar">🗑</button></div></div>`).join('') : '<p class="sub">Todavía no hay publicaciones. Toca «+ Nueva publicación».</p>'}</div>`;
+  }
+  function rdVoz() {
+    const c = RD.datos.config;
+    return `<div class="rej r2"><div class="caja"><h3>Voz de la marca</h3><p class="sub" style="margin-top:0">La IA la usa en cada publicación, junto con lo que ya le enseñaste (prompt y documentos).</p>
+      <label class="campo">Cómo habla tu marca<textarea id="rvVoz" rows="5" placeholder="Ej.: cercana y técnica, tuteamos, frases cortas, emojis con medida, siempre invitamos a escribir por WhatsApp">${esc(c.voz)}</textarea></label>
+      <label class="campo">A quién le hablamos<textarea id="rvPublico" rows="2" placeholder="Ej.: constructores y maestros de obra en Costa Rica">${esc(c.publico)}</textarea></label>
+      <label class="campo">Nunca decir o hacer<textarea id="rvEvitar" rows="2" placeholder="Ej.: no prometer precios, no hablar de la competencia">${esc(c.evitar)}</textarea></label>
+      <label class="campo">Hashtags de la marca<input id="rvTags" value="${esc(c.hashtags)}" placeholder="#PEXSolutions #Plomería"></label>
+      <label class="campo">Llamado a la acción<input id="rvCta" value="${esc(c.cta)}" placeholder="Escríbenos por WhatsApp y te cotizamos hoy"></label></div>
+      <div class="caja"><h3>Diseño y reglas</h3>
+      <div class="rej r3" style="gap:10px"><label class="campo">Fondo<input type="color" id="rvFondo" value="${esc(c.colores.fondo)}"></label><label class="campo">Acento<input type="color" id="rvAcento" value="${esc(c.colores.acento)}"></label><label class="campo">Letra<input type="color" id="rvLetra" value="${esc(c.colores.texto)}"></label></div>
+      <p class="sub">El logo sale de «Negocio → Datos e imagen de la empresa».</p>
+      <label class="campo">Antes de publicar<select id="rvAprob"><option value="gerente" ${c.aprobacion !== 'sola' ? 'selected' : ''}>La aprueba el gerente</option><option value="sola" ${c.aprobacion === 'sola' ? 'selected' : ''}>Sale sola a su hora (sin aprobar)</option></select></label>
+      <label class="campo">Mejores horas para publicar (24 h, separadas por coma)<input id="rvHoras" value="${esc((c.horas || []).join(', '))}" placeholder="12:30, 18:30"></label>
+      <button class="btn" id="rvGuardar" style="margin-top:8px">Guardar</button></div></div>`;
+  }
+  // Dibuja una lámina con la marca (1080×1350; historia y reel 1080×1920) y devuelve la imagen PNG.
+  function cargarImg(src) { return new Promise(ok => { if (!src) return ok(null); const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; }); }
+  function partirLineas(ctx, t, ancho) { const pal = String(t || '').split(/\s+/).filter(Boolean), l = []; let a = ''; for (const p of pal) { const x = a ? a + ' ' + p : p; if (ctx.measureText(x).width > ancho && a) { l.push(a); a = p; } else a = x; } if (a) l.push(a); return l; }
+  async function dibujarLamina(l, i, total, alto) {
+    const c = RD.datos.config.colores, W = 1080, H = alto ? 1920 : 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const x = cv.getContext('2d'), fondo = await cargarImg(l.fondo ? urlArchivo(l.fondo) : ''), logo = await cargarImg(logoEmpresa());
+    const gr = x.createLinearGradient(0, 0, W, H); gr.addColorStop(0, c.fondo); gr.addColorStop(1, c.acento); x.fillStyle = gr; x.fillRect(0, 0, W, H);
+    if (fondo) { const e = Math.max(W / fondo.width, H / fondo.height); x.drawImage(fondo, (W - fondo.width * e) / 2, (H - fondo.height * e) / 2, fondo.width * e, fondo.height * e); const v = x.createLinearGradient(0, H * 0.35, 0, H); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.72)'); x.fillStyle = v; x.fillRect(0, 0, W, H); }
+    if (logo) { const lh = 110, lw = Math.min(320, logo.width * lh / logo.height); x.fillStyle = 'rgba(255,255,255,.92)'; x.beginPath(); x.roundRect(48, 48, lw + 40, lh + 32, 22); x.fill(); x.drawImage(logo, 68, 64, lw, lh); }
+    if (total > 1) { x.fillStyle = 'rgba(255,255,255,.9)'; x.beginPath(); x.roundRect(W - 170, 56, 120, 60, 30); x.fill(); x.fillStyle = c.fondo; x.font = '700 32px system-ui, sans-serif'; x.textAlign = 'center'; x.fillText(`${i + 1} / ${total}`, W - 110, 98); }
+    x.textAlign = 'left'; x.fillStyle = c.texto; x.font = '800 92px system-ui, sans-serif';
+    const tl = partirLineas(x, l.titulo, W - 140).slice(0, 4); x.font = '500 46px system-ui, sans-serif'; const sl = partirLineas(x, l.texto, W - 140).slice(0, 4);
+    let y = H - 120 - sl.length * 60 - tl.length * 104;
+    x.fillStyle = c.acento; x.fillRect(70, y - 40, 120, 12); x.fillStyle = c.texto; x.font = '800 92px system-ui, sans-serif';
+    for (const t of tl) { y += 104; x.fillText(t, 70, y); }
+    x.font = '500 46px system-ui, sans-serif'; y += 24; for (const t of sl) { y += 60; x.fillText(t, 70, y); }
+    x.font = '700 30px system-ui, sans-serif'; x.globalAlpha = .85; x.fillText(INFO.empresa.nombre || '', 70, H - 50); x.globalAlpha = 1;
+    return cv.toDataURL('image/png');
+  }
+  async function subirDataUrl(dataUrl, nombre) { return api('POST', '/api/desk/archivos', { nombre, datos: dataUrl, ambito: 'redes' }); }
+  // Reel con las láminas: cada una 3 segundos; MP4 si el navegador lo graba, si no WebM (Facebook lo acepta; para Instagram mejor MP4).
+  async function reelDeLaminas() {
+    const imgs = []; for (const m of RD.b.media.filter(m => /^image\//.test(m.tipo))) imgs.push(await cargarImg(urlArchivo(m.id)));
+    if (!imgs.length) throw new Error('Primero arma las láminas o sube fotos.');
+    const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1920; const x = cv.getContext('2d');
+    const tipo = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+    if (!tipo) throw new Error('Este navegador no puede armar videos. Usa Chrome.');
+    const rec = new MediaRecorder(cv.captureStream(30), { mimeType: tipo, videoBitsPerSecond: 4000000 }), trozos = [];
+    rec.ondataavailable = e => e.data.size && trozos.push(e.data);
+    const fin = new Promise(ok => { rec.onstop = ok; }); rec.start();
+    const inicio = performance.now(), dur = 3000 * imgs.length;
+    await new Promise(ok => { (function cuadro() { const t = performance.now() - inicio, k = Math.min(imgs.length - 1, Math.floor(t / 3000)), im = imgs[k], z = 1 + (t % 3000) / 3000 * 0.06;
+      x.fillStyle = '#000'; x.fillRect(0, 0, 1080, 1920); const e = Math.max(1080 / im.width, 1920 / im.height) * z; x.drawImage(im, (1080 - im.width * e) / 2, (1920 - im.height * e) / 2, im.width * e, im.height * e);
+      if (t < dur) requestAnimationFrame(cuadro); else ok(); })(); });
+    rec.stop(); await fin;
+    const blob = new Blob(trozos, { type: tipo.split(';')[0] });
+    if (blob.size > 16 * 1024 * 1024) throw new Error('El reel quedó de más de 16 MB: usa menos láminas.');
+    return subirDataUrl(await leerArchivo(blob), 'reel.' + (tipo.includes('mp4') ? 'mp4' : 'webm'));
+  }
+  function leerFormRedes() {
+    const b = RD.b; if (!b || !$('#rdIdea')) return;
+    b.idea = val('rdIdea'); b.texto = ($('#rdTexto') || {}).value || ''; b.hashtags = val('rdTags').split(/\s+/).filter(Boolean); b.cuando = val('rdCuando');
+    if ($('#rdN')) b.n = Number(val('rdN')) || 5;
+    if ($('#rdProds')) b.productos = [...$('#rdProds').selectedOptions].map(o => o.value);
+    $$('[data-rdlam]').forEach(el => { const l = b.laminas[Number(el.dataset.rdlam)]; if (!l) return; l.titulo = el.querySelector('[data-rdl="titulo"]').value; l.texto = el.querySelector('[data-rdl="texto"]').value; });
+  }
+  async function fondoIA(i) {
+    const l = RD.b.laminas[i]; if (!l) return;
+    const prompt = l.prompt_imagen || [l.titulo, l.texto, RD.b.idea].filter(Boolean).join('. ');
+    if (!prompt) return aviso('Escribe la idea o el título primero.', true);
+    aviso('🪄 Creando la imagen con IA… (puede tardar un poco)');
+    const r = await hacer(() => api('POST', '/api/desk/redes/imagen', { prompt, formato: ['historia', 'reel'].includes(RD.b.formato) ? '9:16' : '4:5', estilo: RD.b.estilo === 'ilustracion' ? 'ilustracion' : 'foto' }));
+    if (r) { l.fondo = r.id; RD.b.con_ia = true; aviso('Imagen lista: toca «Armar» para ponerle tu marca.'); pintar(); }
+  }
+  document.addEventListener('click', async e => {
+    if (S.vista !== 'redes' || !RD.datos) return;
+    const t = e.target, b = s => t.closest(s);
+    if (b('[data-rdtab]')) { leerFormRedes(); RD.tab = b('[data-rdtab]').dataset.rdtab; return pintar(); }
+    if (b('[data-rdnuevo]')) { RD.b = nuevoBorrador(); RD.tab = 'crear'; return pintar(); }
+    if (b('[data-rdmes]')) { RD.mes = new Date(RD.mes.getFullYear(), RD.mes.getMonth() + Number(b('[data-rdmes]').dataset.rdmes), 1); return pintar(); }
+    if (b('[data-rdchip]')) {
+      leerFormRedes(); const c = b('[data-rdchip]'), k = c.dataset.rdchip, v = c.dataset.v;
+      if (c.dataset.multi === '1') RD.b[k] = RD.b[k].includes(v) ? RD.b[k].filter(x => x !== v) : [...RD.b[k], v]; else RD.b[k] = v;
+      if (k === 'formato' && v !== 'carrusel') RD.b.laminas = RD.b.laminas.slice(0, 1);
+      return pintar();
+    }
+    if (t.id === 'rdGenerar' || t.id === 'rdOtra') {
+      leerFormRedes(); if (!RD.b.idea) return aviso('Escribe la idea o el tema.', true);
+      RD.cargando = true; pintar();
+      const r = await hacer(() => api('POST', '/api/desk/redes/generar', { idea: RD.b.idea, formato: RD.b.formato, redes: RD.b.redes, objetivo: RD.b.objetivo, productos: RD.b.productos, slides: RD.b.n }));
+      RD.cargando = false;
+      if (r) { Object.assign(RD.b, { texto: r.texto, hashtags: r.hashtags, guion: r.guion || '', con_ia: true, laminas: (r.laminas.length ? r.laminas : [{ titulo: '', texto: '' }]).map((l, i) => ({ ...l, fondo: (RD.b.laminas[i] || {}).fondo || '' })) }); aviso('Listo: revisa el texto y arma las imágenes.'); }
+      return pintar();
+    }
+    if (t.id === 'rdMasLam') { leerFormRedes(); RD.b.laminas.push({ titulo: '', texto: '', fondo: '' }); return pintar(); }
+    if (b('[data-rdimgia]')) { leerFormRedes(); return fondoIA(Number(b('[data-rdimgia]').dataset.rdimgia)); }
+    if (b('[data-rdfoto]')) { leerFormRedes(); const i = Number(b('[data-rdfoto]').dataset.rdfoto), f = await elegirArchivo('image/*'); if (!f) return; const r = await hacer(() => subir(f, 'redes')); if (r) { RD.b.laminas[i].fondo = r.id; pintar(); } return; }
+    if (b('[data-rdsinfondo]')) { leerFormRedes(); RD.b.laminas[Number(b('[data-rdsinfondo]').dataset.rdsinfondo)].fondo = ''; return pintar(); }
+    if (b('[data-rdquitarmedia]')) { leerFormRedes(); RD.b.media.splice(Number(b('[data-rdquitarmedia]').dataset.rdquitarmedia), 1); return pintar(); }
+    if (t.id === 'rdArmar') {
+      leerFormRedes(); const lams = RD.b.formato === 'carrusel' ? RD.b.laminas : RD.b.laminas.slice(0, 1);
+      if (!lams.some(l => l.titulo || l.texto || l.fondo)) return aviso('Escribe un título o pon un fondo.', true);
+      aviso('🎨 Armando con tu marca…'); const alto = ['historia', 'reel'].includes(RD.b.formato), nuevos = [];
+      for (let i = 0; i < lams.length; i++) { const r = await hacer(async () => subirDataUrl(await dibujarLamina(lams[i], i, lams.length, alto), `lamina-${i + 1}.png`)); if (!r) return; nuevos.push({ id: r.id, tipo: 'image/png' }); }
+      RD.b.media = RD.b.formato === 'reel' ? [...RD.b.media.filter(m => /^video\//.test(m.tipo)), ...nuevos] : nuevos; aviso('Listo.'); return pintar();
+    }
+    if (t.id === 'rdSubirVideo') { leerFormRedes(); const f = await elegirArchivo('video/mp4,video/quicktime,video/*'); if (!f) return; const r = await hacer(() => subir(f, 'redes')); if (r) { RD.b.media = [{ id: r.id, tipo: f.type || 'video/mp4' }]; pintar(); } return; }
+    if (t.id === 'rdReelFotos') { leerFormRedes(); aviso('🖼️ Armando el reel (unos segundos)…'); const r = await hacer(reelDeLaminas); if (r) { RD.b.media = [{ id: r.id, tipo: r.url && /webm/.test(r.url) ? 'video/webm' : 'video/mp4' }, ...RD.b.media.filter(m => /^image\//.test(m.tipo))]; RD.b.media = RD.b.media.slice(0, 1); aviso('Reel listo.'); pintar(); } return; }
+    if (t.id === 'rdVideoIA') {
+      leerFormRedes(); const prompt = RD.b.guion || [RD.b.idea, RD.b.texto.slice(0, 300)].filter(Boolean).join('. ');
+      if (!prompt) return aviso('Escribe la idea primero.', true);
+      const r = await hacer(() => api('POST', '/api/desk/redes/video', { prompt, formato: '9:16', duracion: 5 })); if (!r) return;
+      RD.video = { id: r.id, estado: 'en cola' }; pintar();
+      const vuelta = async () => { const s = await api('GET', '/api/desk/redes/video/' + RD.video.id).catch(() => ({ estado: 'error', error: 'Sin conexión' }));
+        if (s.estado === 'listo') { RD.b.media = [{ id: s.archivo_id, tipo: 'video/mp4' }]; RD.b.con_ia = true; RD.video = null; aviso('🎬 Video listo.'); return S.vista === 'redes' && pintar(); }
+        if (s.estado === 'error') { RD.video = null; aviso(s.error || 'No se pudo crear el video.', true); return S.vista === 'redes' && pintar(); }
+        RD.video.estado = s.estado === 'creando' ? 'creando' : 'en cola'; if (S.vista === 'redes' && $('#rdVideoIA')) $('#rdVideoIA').textContent = `🎬 Creando video… (${RD.video.estado})`; setTimeout(vuelta, 8000); };
+      setTimeout(vuelta, 8000); return;
+    }
+    if (b('[data-rdguardar]')) {
+      leerFormRedes(); const estado = b('[data-rdguardar]').dataset.rdguardar, B2 = RD.b;
+      const textoFinal = [B2.texto.trim(), B2.hashtags.join(' ')].filter(Boolean).join('\n\n');
+      const r = await hacer(() => api('POST', '/api/desk/redes/posts', { id: B2.id || undefined, formato: B2.formato, redes: B2.redes, texto: textoFinal, media: B2.media.map(m => m.id), idea: B2.idea, estado, programado_para: B2.cuando ? new Date(B2.cuando).toISOString() : null, con_ia: B2.con_ia }));
+      if (!r) return;
+      aviso(r.estado === 'programado' ? '📅 Programada' : r.estado === 'por_aprobar' ? '📨 Enviada al gerente para aprobar' : '💾 Borrador guardado');
+      RD.b = nuevoBorrador(); RD.tab = 'lista'; RD.datos = null; return cargarRedes();
+    }
+    if (t.id === 'rdDescargar') { for (const m of RD.b.media) { const a = document.createElement('a'); a.href = urlArchivo(m.id); a.download = ''; a.click(); } return; }
+    if (b('[data-rdeditar]')) {
+      const p = RD.datos.posts.find(x => x.id === Number(b('[data-rdeditar]').dataset.rdeditar)); if (!p) return;
+      const partes = String(p.texto || '').split(/\n\n(?=#)/);
+      RD.b = { ...nuevoBorrador(), id: ['publicado', 'publicando'].includes(p.estado) ? 0 : p.id, formato: p.formato, redes: p.redes, idea: p.idea, texto: partes[0] || '', hashtags: (partes[1] || '').split(/\s+/).filter(Boolean), media: p.media, cuando: p.programado_para ? aLocal(p.programado_para) : '', con_ia: p.con_ia };
+      RD.tab = 'crear'; return pintar();
+    }
+    if (b('[data-rdaprobar]')) { const r = await hacer(() => api('POST', `/api/desk/redes/posts/${b('[data-rdaprobar]').dataset.rdaprobar}/aprobar`), 'Aprobada: sale a su hora'); if (r) { RD.datos = null; cargarRedes(); } return; }
+    if (b('[data-rdborrar]')) { const id = b('[data-rdborrar]').dataset.rdborrar; return confirmar('¿Borrar esta publicación del Desk?', async () => { const r = await hacer(() => api('POST', `/api/desk/redes/posts/${id}/borrar`)); if (r) { cerrarVentana(); aviso(r.nota || 'Borrada'); RD.datos = null; cargarRedes(); } }, 'Borrar'); }
+    if (t.id === 'rvGuardar') {
+      const r = await hacer(() => api('PUT', '/api/desk/redes/config', { voz: val('rvVoz'), publico: val('rvPublico'), evitar: val('rvEvitar'), hashtags: val('rvTags'), cta: val('rvCta'),
+        colores: { fondo: val('rvFondo'), acento: val('rvAcento'), texto: val('rvLetra') }, aprobacion: val('rvAprob'), horas: val('rvHoras').split(/[,\s]+/).filter(Boolean) }), 'Voz de la marca guardada');
+      if (r) { RD.datos.config = r.config; pintar(); } return;
+    }
+  });
+
+  /* ---------- Catálogo con IA (programa «Catálogo con IA») ---------- */
+  function catalogoIA() {
+    ventana('✨ Crear catálogo con IA', `<p class="sub" style="margin-top:0">Pega tu lista de precios, o sube tu PDF, Excel, Word o una foto del menú o la vitrina. La IA saca los productos y tú eliges cuáles agregar.</p>
+      <label class="campo">Lista o descripción<textarea id="ciaTexto" rows="6" placeholder="Ej.: Tubería PEX 16 mm - $2.50 el metro&#10;Conector rápido 16 mm - $3.80"></textarea></label>
+      <div class="acciones"><button class="btn sec" id="ciaArchivo">📎 Subir archivo</button><span class="sub" id="ciaNombre"></span></div>`,
+      '<button class="btn sec" data-cerrar>Cancelar</button><button class="btn" id="ciaLeer">✨ Sacar productos</button>', 640);
+    let archivo = null;
+    $('#ciaArchivo').onclick = async () => { const f = await elegirArchivo('.pdf,.xlsx,.docx,.txt,.csv,image/*'); if (!f) return; if (f.size > 16 * 1024 * 1024) return aviso('El archivo pesa más de 16 MB.', true); archivo = { nombre: f.name, datos: await leerArchivo(f) }; $('#ciaNombre').textContent = '📄 ' + f.name; };
+    $('#ciaLeer').onclick = async () => {
+      const bt = $('#ciaLeer'); bt.disabled = true; bt.textContent = '🧠 Leyendo…';
+      const r = await hacer(() => api('POST', '/api/desk/catalogo/ia', { texto: val('ciaTexto'), archivo: archivo && archivo.datos, nombre: archivo && archivo.nombre }));
+      bt.disabled = false; bt.textContent = '✨ Sacar productos';
+      if (!r) return; if (!r.productos.length) return aviso('No encontré productos. Prueba con otra lista.', true);
+      const ex = new Set(D.productos.map(p => String(p.n).toLowerCase()));
+      ventana(`Revisa ${r.productos.length} producto(s)`, `<p class="sub" style="margin-top:0">Marca los que quieres agregar. Puedes corregir nombre, precio y categoría.</p><div class="scroll-x"><table class="tabla"><thead><tr><th></th><th>Nombre</th><th>Categoría</th><th>Precio</th><th>Descripción</th></tr></thead><tbody>
+        ${r.productos.map((p, i) => `<tr data-ciap="${i}"><td><input type="checkbox" ${ex.has(p.n.toLowerCase()) ? '' : 'checked'}></td><td><input data-k="n" value="${esc(p.n)}"></td><td><input data-k="cat" value="${esc(p.cat)}" list="ciaCats"></td><td><input data-k="precio" inputmode="decimal" value="${p.precio || ''}" style="width:90px"></td><td><input data-k="desc" value="${esc(p.desc)}"></td></tr>`).join('')}
+        </tbody></table><datalist id="ciaCats">${D.categorias.map(c => `<option value="${esc(c.n)}">`).join('')}</datalist></div>${r.productos.some(p => ex.has(p.n.toLowerCase())) ? '<p class="sub">Los que ya tienes en el catálogo quedan sin marcar.</p>' : ''}`,
+        '<button class="btn sec" data-cerrar>Cancelar</button><button class="btn" id="ciaAgregar">Agregar al catálogo</button>', 900);
+      $('#ciaAgregar').onclick = async () => {
+        const filas = $$('[data-ciap]').filter(tr => tr.querySelector('input[type=checkbox]').checked);
+        if (!filas.length) return aviso('Marca al menos uno.', true);
+        await hacer(async () => {
+          for (const tr of filas) {
+            const p = r.productos[Number(tr.dataset.ciap)], v = k => tr.querySelector(`[data-k="${k}"]`).value.trim();
+            const cat = v('cat') || 'General';
+            if (!D.categorias.some(c => c.n === cat)) await guardarDoc('categorias', { id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), n: cat, p: cat.slice(0, 3).toUpperCase(), ico: '🛍️', c1: '#f472b6', c2: '#be185d', subs: '' });
+            const servicio = p.servicio;
+            await guardarDoc('productos', { id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), cod: codigoNuevo(cat), n: v('n'), cat, sub: '', tipoVenta: p.tipoVenta, stock: servicio ? null : 0, min: servicio ? null : 5,
+              costo: Number(p.costo) || 0, precio: Number(String(v('precio')).replace(/[^0-9.]/g, '')) || 0, ingreso: HOY(), vence: '', foto: '', desc: v('desc') });
+          }
+        }, `${filas.length} producto(s) agregados`);
+        cerrarVentana(); pintar();
+      };
+    };
+  }
+  document.addEventListener('click', e => { if (e.target.id === 'catIA') catalogoIA(); });
 
   /* ---------- Pintar la vista ---------- */
   function pintar() {
@@ -1838,9 +2155,12 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
     // Fiscal
     if (t.id === 'conectarFiscal') { ventana('Conectar con la entidad fiscal', `<p style="margin:0">Elige el proveedor autorizado y pon el usuario y la clave que te dio. Se guardan cifrados en el servidor; Kaizen activa la conexión y te avisa.</p><label class="campo">Proveedor autorizado<input id="fiProv" value="${esc(INFO.fiscal.proveedor || '')}" placeholder="${pais().ent === 'SUNAT' ? 'Nombre del PSE/OSE' : 'Nombre del proveedor'}"></label><div class="rej r2" style="gap:10px"><label class="campo">Usuario<input id="fiUsu" autocomplete="off" placeholder="${INFO.fiscal.guardado ? '(sin cambios)' : ''}"></label><label class="campo">Clave<input id="fiClave" type="password" autocomplete="new-password" placeholder="${INFO.fiscal.guardado ? '(sin cambios)' : ''}"></label></div><label class="campo">Serie de boletas<input id="fiSerie" value="${esc(INFO.fiscal.serie || 'B001')}"></label>`, '<button class="btn sec" data-cerrar>Cancelar</button><button class="btn" id="okFiscal">Guardar</button>');
       $('#okFiscal').onclick = async () => { if (!val('fiProv')) return aviso('Escribe el proveedor.', true); if (await hacer(() => api('POST', '/api/desk/fiscal', { proveedor: val('fiProv'), usuario: val('fiUsu'), clave: $('#fiClave').value, serie: val('fiSerie') }), 'Datos guardados') === undefined) return; INFO.fiscal = { proveedor: val('fiProv'), serie: val('fiSerie'), guardado: true }; cerrarVentana(); pintar(); }; return; }
-    if (t.id === 'datosEmpresa') { const em = empresa(); ventana('Datos de la empresa en los recibos', `<div style="display:flex;gap:12px;align-items:center"><div class="miniatura" id="emLogo">${logoEmpresa() ? `<img src="${esc(logoEmpresa())}" alt="">` : '🏢'}</div><button class="btn sec mini" id="emSubir">Subir logo</button></div><div class="rej r2" style="gap:10px">${[['emN', 'Nombre o razón social', em.nombre], ['emRuc', 'RUC / RNC / NIT', em.ruc], ['emDir', 'Dirección', em.direccion], ['emTel', 'Teléfono', em.telefono], ['emMail', 'Correo', em.correo], ['emPie', 'Pie de página', em.pie]].map(([id, k, v]) => `<label class="campo">${k}<input id="${id}" value="${esc(v || '')}"></label>`).join('')}<label class="campo">Moneda del negocio<select id="emMoneda">${['US$', 'S/', 'RD$', 'MXN', 'COP', '€'].map(x => `<option ${x === (em.moneda || 'US$') ? 'selected' : ''}>${x}</option>`).join('')}</select></label></div>`, '<button class="btn sec" data-cerrar>Cancelar</button><button class="btn" id="okEmp">Guardar</button>');
+    if (t.id === 'datosEmpresa') { const em = empresa(); ventana('Datos e imagen de la empresa', `<p class="sub" style="margin:0 0 8px">Salen en los recibos, en la barra de arriba del panel, en la pantalla de entrada y cuando compartes el enlace (vista previa de WhatsApp).</p><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div class="miniatura" id="emLogo">${logoEmpresa() ? `<img src="${esc(logoEmpresa())}" alt="">` : '🏢'}</div><button class="btn sec mini" id="emSubir">Subir logo</button><div class="miniatura" id="emFondo" style="width:96px">${em.fondoId ? `<img src="${urlArchivo(em.fondoId)}" alt="" style="object-fit:cover">` : '🖼️'}</div><button class="btn sec mini" id="emSubirFondo">Foto de fondo de la entrada</button>${em.fondoId ? '<button class="btn sec mini" id="emQuitarFondo">Quitar fondo</button>' : ''}</div><div class="rej r2" style="gap:10px">${[['emN', 'Nombre o razón social', em.nombre], ['emDocN', 'Nombre del documento (RUC, RNC, NIT, NIF…)', em.docNombre || 'RUC'], ['emRuc', 'Número de documento', em.ruc], ['emDir', 'Dirección', em.direccion], ['emTel', 'Teléfono', em.telefono], ['emMail', 'Correo', em.correo], ['emPie', 'Pie de página', em.pie]].map(([id, k, v]) => `<label class="campo">${k}<input id="${id}" value="${esc(v || '')}"></label>`).join('')}<label class="campo">Moneda del negocio<select id="emMoneda">${['US$', 'S/', 'RD$', 'MXN', 'COP', '€'].map(x => `<option ${x === (em.moneda || 'US$') ? 'selected' : ''}>${x}</option>`).join('')}</select></label></div><label class="chk" style="margin-top:8px"><input type="checkbox" id="emMostrar" ${em.mostrarDatos === false ? '' : 'checked'}> Mostrar dirección, documento y teléfono en la pantalla de entrada</label>`, '<button class="btn sec" data-cerrar>Cancelar</button><button class="btn" id="okEmp">Guardar</button>');
+      let fondoId = em.fondoId || '';
+      $('#emSubirFondo').onclick = async () => { const f = await elegirArchivo('image/*'); if (!f) return; const r = await hacer(() => subir(f, 'empresa'), 'Foto de fondo subida'); if (r) { fondoId = r.id; $('#emFondo').innerHTML = `<img src="${urlArchivo(r.id)}" alt="" style="object-fit:cover">`; } };
+      if ($('#emQuitarFondo')) $('#emQuitarFondo').onclick = () => { fondoId = ''; $('#emFondo').textContent = '🖼️'; };
       let logoId = em.logoId || ''; $('#emSubir').onclick = async () => { const f = await elegirArchivo('image/*'); if (!f) return; const r = await hacer(() => subir(f, 'empresa'), 'Logo subido'); if (r) { logoId = r.id; $('#emLogo').innerHTML = `<img src="${urlArchivo(r.id)}" alt="">`; } };
-      $('#okEmp').onclick = async () => { await hacer(() => guardarCfg('empresa', { nombre: val('emN'), ruc: val('emRuc'), direccion: val('emDir'), telefono: val('emTel'), correo: val('emMail'), pie: val('emPie'), moneda: val('emMoneda'), logoId }), 'Datos guardados'); MONEDA = val('emMoneda') || 'US$'; cerrarVentana(); pintar(); }; return; }
+      $('#okEmp').onclick = async () => { await hacer(() => guardarCfg('empresa', { nombre: val('emN'), docNombre: val('emDocN'), fondoId, mostrarDatos: marcado('emMostrar'), ruc: val('emRuc'), direccion: val('emDir'), telefono: val('emTel'), correo: val('emMail'), pie: val('emPie'), moneda: val('emMoneda'), logoId }), 'Datos guardados'); MONEDA = val('emMoneda') || 'US$'; cerrarVentana(); pintar(); pintarLogoTop(); }; return; }
     if (t.id === 'masCampoTicket') { ventana('Agregar línea al ticket', '<label class="campo">Texto<input id="tkX" placeholder="Ej.: No se aceptan devoluciones después de 7 días"></label>', '<button class="btn sec" data-cerrar>Cancelar</button><button class="btn" id="okTk">Agregar</button>'); $('#okTk').onclick = async () => { const x = val('tkX'); if (!x) return; const tk = cfg('ticket', { papel: '80', campos: {}, extras: [] }); await hacer(() => guardarCfg('ticket', { ...tk, extras: [...(tk.extras || []), x] })); cerrarVentana(); pintar(); }; return; }
     if (b('[data-quitarextra]')) { const tk = cfg('ticket', { papel: '80', campos: {}, extras: [] }), i = Number(b('[data-quitarextra]').dataset.quitarextra); await hacer(() => guardarCfg('ticket', { ...tk, extras: (tk.extras || []).filter((_, j) => j !== i) })); return pintar(); }
     if (t.id === 'probarTicket') return imprimirRecibo(D.ventas.slice(-1)[0]);
@@ -1935,8 +2255,10 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
     $('#miNombre').textContent = YO.n; $('#miCargo').textContent = YO.cargo || ROLES[YO.rol]?.[0] || '';
     $('#miAv').outerHTML = avatar(YO, 36).replace('class="av"', 'class="av" id="miAv"');
     $('#empresaNombre').textContent = INFO.empresa.nombre; $('#tipoNegocio').textContent = INFO.empresa.modelo.n;
+    pintarLogoTop();
     $('#dropYo').innerHTML = `<div class="item">${avatar(YO, 44)}<div><b>${esc(YO.n)}</b><small>${esc(YO.cargo || '')} · ${esc(YO.usuario)}</small></div></div>
       <div class="item" role="button" tabindex="0" data-yo="ajustes">⚙️ <div>Ajustes<small>Foto, nombre, cargo, contraseña y modo claro u oscuro</small></div></div>
+      ${INFO.programador ? '<div class="item" role="button" tabindex="0" data-yo="empresa">🔁 <div>Cambiar de empresa<small>Tu usuario Programador entra a todas</small></div></div>' : ''}
       ${INFO.clasico ? '<div class="item" role="button" tabindex="0" data-yo="clasico">🧠 <div>Entrenar la IA<small>Chat de prueba, documentos y memoria (IA del negocio → Entrenamiento)</small></div></div>' : ''}
       <div class="item" role="button" tabindex="0" data-yo="cambiar">🔁 <div>Cambiar de usuario</div></div>
       <div class="item" role="button" tabindex="0" data-yo="salir">↩ <div>Cerrar sesión</div></div>`;
@@ -1945,6 +2267,7 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
   $('#dropYo').addEventListener('click', async e => {
     const a = e.target.closest('[data-yo]'); if (!a) return; $('#dropYo').hidden = true;
     if (a.dataset.yo === 'clasico') { S.tabIA = 'entreno'; return ir('ia'); }
+    if (a.dataset.yo === 'empresa') { location.href = '/desk/elegir'; return; }
     if (a.dataset.yo === 'cambiar' || a.dataset.yo === 'salir') { await api('POST', '/api/desk/salir').catch(() => {}); await fetch('/api/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {}); detener(); return mostrarLogin(a.dataset.yo === 'salir' ? 'Cerraste sesión.' : ''); }
     if (a.dataset.yo === 'ajustes') {
       const r = document.documentElement, oscuro = r.dataset.theme === 'dark' || (!r.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
@@ -1970,8 +2293,27 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
   /* ---------- Chat del equipo ---------- */
   const salaDm = id => 'dm:' + [YO.id, id].sort((a, b) => a - b).join(':');
   const otroDe = sala => sala === 'grupo' ? null : USUARIOS.find(u => u.id === Number(sala.split(':').slice(1).find(x => Number(x) !== YO.id)));
+  function sonarChat() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      [[659, 0], [988, 0.16]].forEach(([f, t]) => {
+        const osc = ctx.createOscillator(), g = ctx.createGain();
+        osc.type = 'sine'; osc.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, ctx.currentTime + t);
+        g.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + t + 0.28);
+        osc.connect(g); g.connect(ctx.destination);
+        osc.start(ctx.currentTime + t); osc.stop(ctx.currentTime + t + 0.3);
+      });
+    } catch (e) {}
+  }
   async function resumenChat() {
-    try { const r = await api('GET', '/api/desk/chat'); S.chatSalas = r.salas; const n = r.salas.reduce((t, s) => t + s.sin_leer, 0); $('#ctChat').textContent = n; $('#ctChat').hidden = !n; } catch (e) {}
+    try {
+      const r = await api('GET', '/api/desk/chat'); S.chatSalas = r.salas; const n = r.salas.reduce((t, s) => t + s.sin_leer, 0); $('#ctChat').textContent = n; $('#ctChat').hidden = !n;
+      // Mensaje nuevo del equipo: «tu-rún» (distinto de los avisos).
+      if (S.chatSinLeer !== undefined && n > S.chatSinLeer) sonarChat();
+      S.chatSinLeer = n;
+    } catch (e) {}
   }
   function burbuja(m) {
     const mio = m.de === YO.id, u = USUARIOS.find(x => x.id === m.de), hora = new Date(m.creado).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
@@ -2024,6 +2366,9 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
   $('#btnChatInt').addEventListener('click', abrirChat);
 
   /* Búsqueda global */
+  // Buscador: una lupa junto al chat; al tocarla se abre la caja (deja la barra libre).
+  $('#btnBuscar').addEventListener('click', () => { const c = $('#cajaBuscar'); c.hidden = !c.hidden; if (!c.hidden) $('#buscarGlobal').focus(); });
+  $('#buscarGlobal').addEventListener('keydown', e => { if (e.key === 'Escape') { $('#cajaBuscar').hidden = true; } });
   $('#buscarGlobal').addEventListener('keydown', e => {
     if (e.key !== 'Enter') return; const q = e.target.value.trim().toLowerCase(); if (q.length < 2) return;
     const cli = D.clientes.find(x => [x.n, x.tel, x.mail, x.emp].join(' ').toLowerCase().includes(q));

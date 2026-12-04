@@ -110,3 +110,15 @@ Instagram y otros:
 17. Probar un comentario de Instagram desde otra cuenta.
 Al final: chat de las páginas web (Chatwoot Website) y TikTok.
 
+
+## Publicar desde el Desk (3 dic, noche)
+El Desk de cada empresa (programa «Redes: publicar») crea y programa posts, carruseles, historias y reels. Oficina los publica con la página conectada de esa empresa.
+Para que funcione de verdad hacen falta estos pasos, en orden:
+1. En la app de Meta (Zentralia WB) → **Revisión de la app**: pedir los permisos **`instagram_content_publish`** y **`pages_manage_posts`**.
+   - Para el video de la revisión: Desk → Redes sociales → crear → aprobar → aparece en Instagram/Facebook.
+2. Cuando Meta los apruebe: cada empresa vuelve a conectar su página en Oficina → 📣 Redes sociales, para que el permiso nuevo entre en su token.
+3. Hasta entonces el publicador avisa en el Desk «Con error» con el mensaje de Meta. No se pierde nada: se puede volver a programar.
+4. Límites de Meta:
+   - 50 publicaciones cada 24 h por cuenta de Instagram; el carrusel cuenta como 1.
+   - Los reels se procesan antes de salir (el publicador espera hasta 4 min).
+   - Las historias de Facebook todavía no: por ahora salen solo en Instagram.

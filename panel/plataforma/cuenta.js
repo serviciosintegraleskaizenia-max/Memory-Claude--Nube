@@ -44,7 +44,8 @@ function fechaBonita(iso) {
 function etapaPago(pago, pagado, hoy = hoyLocal()) {
   if (!pago || !pago.activo || !pago.dia) return null;
   const dia = Math.min(28, Math.max(1, Number(pago.dia) || 1));
-  const antes = Math.max(0, Number(pago.diasAntes ?? 3));
+  // Desde el 3 dic: el aviso empieza 5 días antes como mínimo (decisión del dueño).
+  const antes = Math.max(5, Number(pago.diasAntes ?? 5));
   const mesHoy = hoy.slice(0, 7);
   for (const periodo of [sumarMeses(mesHoy, -1), mesHoy, sumarMeses(mesHoy, 1)]) {
     if (pagado && pagado >= periodo) continue;
@@ -156,14 +157,71 @@ module.exports = function crearCuenta({ client, config, avisar, registrar, SISTE
       lista.push({ tipo: 'pausa', texto: 'Cuenta en pausa: solo el programador puede entrar.' });
     }
     const e = etapaPago(c.pago, c.pagado);
+    const ultimo = await ultimoVoucher();
     if (e) {
       const { principal, texto } = await textoPago(c, e);
-      if (principal === u.usuario) lista.push({ tipo: 'pago-' + e.etapa, texto });
+      // «💳 Pagar / subir voucher» (3 dic): el cliente paga, sube el voucher y Kaizen IA lo aprueba en Oficina.
+      if (principal === u.usuario) {
+        const enRevision = ultimo && ultimo.estado === 'enviado' && ultimo.dias <= 15;
+        lista.push({ tipo: 'pago-' + e.etapa, texto: enRevision ? texto + ` · Tu voucher del ${ultimo.fecha} está en revisión.` : texto, pagar: !enRevision });
+      }
+    }
+    if (ultimo && (await puedePagar(u, c))) {
+      if (ultimo.estado === 'rechazado' && ultimo.dias <= 15) lista.push({ tipo: 'pago-vencido', texto: `Tu voucher del ${ultimo.fecha} no se pudo aprobar: ${ultimo.motivo || 'revisa el pago'}. Puedes subirlo de nuevo.`, pagar: true });
+      if (ultimo.estado === 'aprobado' && ultimo.dias <= 3) lista.push({ tipo: 'pago-ok', texto: `✅ Pago recibido. Tu voucher del ${ultimo.fecha} fue aprobado y el recibo queda en Kaizen IA. ¡Gracias!` });
+      if (ultimo.estado === 'enviado' && !e && ultimo.dias <= 15) lista.push({ tipo: 'pago-ok', texto: `💳 Tu voucher del ${ultimo.fecha} fue enviado y está en revisión.` });
     }
     const anuncios = await client.query(
       'SELECT id, titulo, texto FROM anuncios WHERE cerrado IS NULL AND para = $1 ORDER BY id DESC LIMIT 3', [u.usuario]).catch(() => ({ rows: [] }));
     for (const a of anuncios.rows) lista.push({ tipo: 'anuncio', id: a.id, titulo: a.titulo, texto: a.texto });
     return lista;
+  }
+
+  // ---------- Pagar y subir voucher (3 dic) ----------
+  async function tablaVouchers() {
+    await client.query(`CREATE TABLE IF NOT EXISTS zentralia_vouchers (id SERIAL PRIMARY KEY, usuario TEXT NOT NULL DEFAULT '', nombre_usuario TEXT NOT NULL DEFAULT '',
+      comprobante TEXT NOT NULL, comprobante_nombre TEXT NOT NULL DEFAULT '', monto NUMERIC(12,2), referencia TEXT NOT NULL DEFAULT '', metodo TEXT NOT NULL DEFAULT '',
+      nota TEXT NOT NULL DEFAULT '', estado TEXT NOT NULL DEFAULT 'enviado', motivo TEXT NOT NULL DEFAULT '', importado BOOLEAN NOT NULL DEFAULT FALSE, creado TIMESTAMPTZ NOT NULL DEFAULT NOW())`);
+  }
+  async function ultimoVoucher() {
+    try {
+      const r = await client.query(`SELECT id, estado, motivo, TO_CHAR(creado AT TIME ZONE '${ZONA}', 'DD/MM/YYYY') AS fecha, EXTRACT(DAY FROM NOW() - creado)::int AS dias
+        FROM zentralia_vouchers ORDER BY id DESC LIMIT 1`);
+      return r.rows[0] || null;
+    } catch (e) { return null; }
+  }
+  // Paga quien recibe el recordatorio (usuario principal) o quien puede configurar la empresa.
+  async function puedePagar(u, c, permisos) {
+    if (!u || u.grupo === 'Programador') return false;
+    if ((await usuarioPrincipal(c || await leer())) === u.usuario) return true;
+    return Boolean(permisos && permisos.configurar_empresa);
+  }
+  async function datosPago(u, permisos) {
+    const c = await leer();
+    if (!(await puedePagar(u, c, permisos))) return null;
+    let datos = '';
+    try { datos = ((await client.query("SELECT valor FROM zentralia_ajustes WHERE clave = 'datos_pago'")).rows[0] || {}).valor || ''; } catch (e) { datos = ''; }
+    await tablaVouchers();
+    const vouchers = (await client.query(`SELECT id, comprobante_nombre, monto::float AS monto, referencia, estado, motivo, TO_CHAR(creado AT TIME ZONE '${ZONA}', 'DD/MM/YYYY HH24:MI') AS fecha
+      FROM zentralia_vouchers ORDER BY id DESC LIMIT 5`)).rows;
+    const pago = c.pago || {}, e = etapaPago(pago, c.pagado);
+    return { datos_pago: datos, moneda: pago.moneda || 'US$', monto: Number(pago.resta) > 0 ? Number(pago.resta) : Number(pago.monto) || 0, vence: e ? fechaBonita(e.vence) : '', vouchers };
+  }
+  async function subirVoucher(u, permisos, f) {
+    const c = await leer();
+    if (!(await puedePagar(u, c, permisos))) return { error: 'Solo el usuario principal de la empresa puede subir el voucher.', status: 403 };
+    const archivo = String(f.comprobante || '');
+    if (!/^data:(application\/pdf|image\/(png|jpe?g|webp));base64,/.test(archivo)) return { error: 'Sube el voucher en PDF, PNG, JPG o WEBP.', status: 400 };
+    if (archivo.length > 2.8 * 1024 * 1024) return { error: 'El archivo pesa más de 2 MB. Toma una captura más liviana.', status: 400 };
+    const monto = Number(String(f.monto || '').replace(/[^0-9.]/g, '')) || null;
+    await tablaVouchers();
+    const reciente = await client.query("SELECT 1 FROM zentralia_vouchers WHERE usuario = $1 AND creado > NOW() - INTERVAL '1 minute'", [u.usuario]);
+    if (reciente.rowCount) return { error: 'Ya enviaste un voucher hace un momento. Espera un minuto.', status: 429 };
+    const r = await client.query(`INSERT INTO zentralia_vouchers (usuario, nombre_usuario, comprobante, comprobante_nombre, monto, referencia, metodo, nota)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`, [u.usuario, u.nombre || u.usuario, archivo, String(f.comprobante_nombre || 'voucher').slice(0, 120), monto,
+      String(f.referencia || '').slice(0, 80), String(f.metodo || 'Transferencia').slice(0, 40), String(f.nota || '').slice(0, 300)]);
+    await registrar(u, 'voucher_enviado', 'cuenta', u.usuario, '', monto ? String(monto) : '', String(f.referencia || '').slice(0, 80));
+    return { ok: true, id: r.rows[0].id };
   }
 
   // Cada anuncio es de una persona (un anuncio "para todos" se guarda uno por usuario).
@@ -176,7 +234,8 @@ module.exports = function crearCuenta({ client, config, avisar, registrar, SISTE
     const c = await leer(true);
     const e = etapaPago(c.pago, c.pagado);
     if (!e) return;
-    const marca = `${e.periodo}:${e.etapa}`;
+    // Vencido: se vuelve a avisar cada 3 días hasta que pague.
+    const marca = `${e.periodo}:${e.etapa}` + (e.etapa === 'vencido' ? ':' + Math.floor((e.dias - 1) / 3) : '');
     if (c.aviso_pago === marca) return;
     const { principal, texto } = await textoPago(c, e);
     if (!principal) return;
@@ -191,7 +250,7 @@ module.exports = function crearCuenta({ client, config, avisar, registrar, SISTE
     for (const x of r.rows) await registrar(SISTEMA, 'acceso_vencido', 'usuario', x.usuario, '', '', 'El acceso temporal venció');
   }
 
-  return { preparar, leer, modulos, tiene, motivoBloqueo, franjas, cerrarAnuncio, revisarPago, desactivarVencidos };
+  return { preparar, leer, modulos, tiene, motivoBloqueo, franjas, cerrarAnuncio, revisarPago, desactivarVencidos, datosPago, subirVoucher };
 };
 
 module.exports.MODULOS = MODULOS;

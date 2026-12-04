@@ -100,10 +100,19 @@ async function prepararBase() {
 }
 async function sesionDe(req) {
   const token = cookies(req).pc_sesion;
-  if (!token) return null;
+  if (!token) return sesionDeGerenteDesk(req);
   const r = await pool.query(`SELECT c.* FROM sesiones s JOIN cuentas c ON c.id = s.cuenta_id
     WHERE s.token = $1 AND s.expira > now() AND c.activa = TRUE`, [token]);
   return r.rows[0] || null;
+}
+// El gerente que entró al Desk (aunque no sea el dueño de la cuenta) usa la pantalla de Entrenamiento con su misma sesión del Desk,
+// si Kaizen tiene encendido el programa «Entrenamiento» para su empresa (3 dic).
+async function sesionDeGerenteDesk(req) {
+  if (!cookies(req).zd_sesion) return null;
+  const u = await desk.sesion(req).catch(() => null);
+  if (!u || !u.desk || !u.cuenta_activa || !(u.rol === 'gerente' || u.es_dueno || u.oculto)) return null;
+  if (!desk.programasDe(u.desk_config || {}).entrenamiento) return null;
+  return (await pool.query('SELECT * FROM cuentas WHERE id = $1 AND activa = TRUE', [u.cuenta_id])).rows[0] || null;
 }
 async function cuentaDe(req, res) {
   const c = await sesionDe(req);
@@ -126,6 +135,73 @@ async function avisarKaizen(c, tipo, t) {
 const rutas = {};
 function ruta(metodo, patron, fn) { rutas[metodo + ' ' + patron] = { re: new RegExp('^' + patron.replace(/:(\w+)/g, '([^/]+)') + '$'), fn }; }
 
+// ---------- Accesos (3 dic, noche) ----------
+// Dirección con la que entraron (ej. somosviajes-desk.kaizenia.app) → empresa de esa dirección.
+const hostDe = req => String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().split(':')[0].toLowerCase();
+async function cuentaPorDominio(req) { const h = hostDe(req); return h ? (await pool.query("SELECT * FROM cuentas WHERE desk_dominio = $1 AND desk_dominio <> ''", [h])).rows[0] || null : null; }
+function agregarCookie(res, cookie) { const previa = res.getHeader('Set-Cookie'); res.setHeader('Set-Cookie', [...(previa ? [].concat(previa) : []), cookie]); }
+const hashT = t => crypto.createHash('sha256').update(String(t)).digest('hex');
+const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
+// Programador único de Kaizen: un usuario y clave para el Desk de todas las empresas. La cookie zd_prog le deja cambiar de empresa.
+async function programador() { return (await pool.query('SELECT * FROM desk_programador WHERE id = 1')).rows[0] || null; }
+async function esProgramador(req) { const t = cookies(req).zd_prog; return t ? Boolean((await pool.query('SELECT 1 FROM desk_prog_sesiones WHERE token_hash = $1 AND expira > now()', [hashT(t)])).rowCount) : false; }
+async function sesionClasica(res, cuentaId) {
+  const token = crypto.randomBytes(32).toString('hex');
+  await pool.query('INSERT INTO sesiones (token, cuenta_id, expira) VALUES ($1, $2, $3)', [token, cuentaId, new Date(Date.now() + DURACION_SESION_MS)]);
+  agregarCookie(res, `pc_sesion=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${DURACION_SESION_MS / 1000}${SEGURO ? '; Secure' : ''}`);
+}
+async function programadorEntraA(c, res) { const t = await desk.crearEntrada(c, { tipo: 'kaizen' }); return desk.usarEntrada(t, res, sesionClasica); }
+// Usuario del panel de correo de la empresa: el Desk le pregunta a ese panel si el usuario y la clave son correctos y si tiene permiso.
+async function entrarConCorreo(c, usuario, clave, res) {
+  const secreto = descifrar(c.desk_correo_clave || '');
+  if (!c.desk || !c.desk_correo_url || !secreto) return null;
+  const cuerpo = JSON.stringify({ usuario: String(usuario), clave: String(clave), t: String(Date.now()) });
+  const control = new AbortController(); const reloj = setTimeout(() => control.abort(), 8000);
+  let d;
+  try {
+    const r = await fetch(c.desk_correo_url.replace(/\/+$/, '') + '/api/desk-verificar', { method: 'POST', signal: control.signal,
+      headers: { 'Content-Type': 'application/json', 'X-Firma': crypto.createHmac('sha256', secreto).update(cuerpo).digest('hex') }, body: cuerpo });
+    d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.ok) return { error: d.error || 'Usuario o contraseña incorrectos.' };
+  } catch (e) { return { error: 'No pude comprobar tu usuario con el panel de correo. Intenta de nuevo en un momento.' }; }
+  finally { clearTimeout(reloj); }
+  const token = await desk.crearEntrada(c, { tipo: 'correo', usuario, nombre: d.nombre, gerente: d.gerente });
+  return (await desk.usarEntrada(token, res)) ? { ok: true } : { error: 'No se pudo entrar.' };
+}
+
+// ---------- Marca de la empresa por su dirección (3 dic): logo, nombre, fondo y datos en la pantalla de entrada y al compartir el enlace ----------
+async function marcaDe(req) {
+  const c = await cuentaPorDominio(req);
+  if (!c) return null;
+  const cfg = ((await pool.query("SELECT datos FROM desk_datos WHERE cuenta_id = $1 AND coleccion = 'config' AND id = 'empresa'", [c.id])).rows[0] || {}).datos || {};
+  const e = cfg.valor || cfg, a = await ajustesDe(c.id);
+  const datos = [e.direccion, e.ruc ? (e.docNombre || 'RUC/NIT') + ': ' + e.ruc : '', e.telefono ? 'Tel. ' + e.telefono : '', e.correo].filter(Boolean);
+  return { cuenta: c, nombre: e.nombre || c.nombre_empresa || c.usuario, logoId: e.logoId || '', logoClasico: a.logo || '', fondoId: e.fondoId || '', datos: e.mostrarDatos === false ? [] : datos };
+}
+ruta('GET', '/api/marca', async (req, res) => {
+  const m = await marcaDe(req);
+  if (!m) return json(res, 200, { existe: false });
+  json(res, 200, { existe: true, nombre: m.nombre, logo: m.logoId || m.logoClasico ? '/api/marca/logo' : '', fondo: m.fondoId ? '/api/marca/fondo' : '', datos: m.datos });
+});
+ruta('GET', '/api/marca/:que', async (req, res, [que]) => {
+  const m = await marcaDe(req);
+  const id = m && (que === 'logo' ? m.logoId : que === 'fondo' ? m.fondoId : '');
+  const a = id && (await pool.query("SELECT tipo, datos FROM desk_archivos WHERE id = $1 AND cuenta_id = $2 AND ambito = 'empresa'", [id, m.cuenta.id])).rows[0];
+  if (a && /^image\//.test(a.tipo)) { res.writeHead(200, { 'Content-Type': a.tipo, 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' }); return res.end(a.datos); }
+  const d = que === 'logo' && m && String(m.logoClasico).match(/^data:(image\/[a-z+.-]+);base64,(.+)$/);
+  if (d) { res.writeHead(200, { 'Content-Type': d[1], 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' }); return res.end(Buffer.from(d[2], 'base64')); }
+  json(res, 404, { error: 'No encontrado.' });
+});
+// Página con el nombre y el logo de la empresa (vista previa de WhatsApp y de las redes al compartir el enlace, y pestaña del navegador).
+async function conMarca(req, html) {
+  const m = await marcaDe(req).catch(() => null);
+  if (!m) return html;
+  const host = hostDe(req), titulo = esc(m.nombre);
+  const metas = `<meta property="og:title" content="${titulo}"><meta property="og:site_name" content="${titulo}"><meta property="og:description" content="${esc(m.datos[0] || 'Zentralia Desk')}">` +
+    (m.logoId || m.logoClasico ? `<meta property="og:image" content="https://${esc(host)}/api/marca/logo"><link rel="icon" href="/api/marca/logo">` : '');
+  return html.replace(/<title>[^<]*<\/title>/, `<title>${titulo}</title>`).replace('</head>', metas + '</head>');
+}
+
 // Sesión
 ruta('POST', '/api/login', async (req, res) => {
   const f = await leerCuerpo(req);
@@ -133,11 +209,29 @@ ruta('POST', '/api/login', async (req, res) => {
   const cuenta_intentos = intentos.get(usuario) || { n: 0, desde: Date.now() };
   if (Date.now() - cuenta_intentos.desde > 15 * 60 * 1000) { cuenta_intentos.n = 0; cuenta_intentos.desde = Date.now(); }
   if (cuenta_intentos.n >= 10) return json(res, 429, { error: 'Demasiados intentos. Espera 15 minutos.' });
+  // ¿Es el Programador de Kaizen? Entra a la empresa de esta dirección, o elige la empresa.
+  const prog = await programador();
+  if (prog && usuario === prog.usuario) {
+    if (!claveCorrecta(clave, prog.clave_hash)) { cuenta_intentos.n++; intentos.set(usuario, cuenta_intentos); return json(res, 401, { error: 'Usuario o contraseña incorrectos.' }); }
+    intentos.delete(usuario);
+    const t = crypto.randomBytes(32).toString('hex');
+    await pool.query("DELETE FROM desk_prog_sesiones WHERE expira < now()");
+    await pool.query("INSERT INTO desk_prog_sesiones (token_hash, expira) VALUES ($1, now() + interval '12 hours')", [hashT(t)]);
+    agregarCookie(res, `zd_prog=${t}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${12 * 3600}${SEGURO ? '; Secure' : ''}`);
+    const cd = await cuentaPorDominio(req);
+    if (cd && cd.desk && await programadorEntraA(cd, res)) return json(res, 200, { ok: true, desk: true });
+    return json(res, 200, { ok: true, desk: true, ir: '/desk/elegir' });
+  }
   const c = await cuentaPorUsuario(usuario);
   if (!c) {   // ¿Es un trabajador de Zentralia Desk?
     const t = await desk.entrarTrabajador(usuario, clave, res);
     if (t.ok) { intentos.delete(usuario); return json(res, 200, { ok: true, desk: true }); }
     if (t.error) return json(res, 403, { error: t.error, suspendida: !!t.suspendida });
+    // ¿Es alguien del panel de correo de la empresa de esta dirección (ej. Somos Viajes)? Entra con su misma clave del correo.
+    const cd = await cuentaPorDominio(req);
+    const rc = cd && await entrarConCorreo(cd, usuario, clave, res);
+    if (rc && rc.ok) { intentos.delete(usuario); return json(res, 200, { ok: true, desk: true }); }
+    if (rc && rc.error) { cuenta_intentos.n++; intentos.set(usuario, cuenta_intentos); return json(res, 401, { error: rc.error }); }
   }
   if (!c || !claveCorrecta(clave, c.clave_hash)) { cuenta_intentos.n++; intentos.set(usuario, cuenta_intentos); return json(res, 401, { error: 'Usuario o contraseña incorrectos.' }); }
   if (!c.activa) return json(res, 403, { error: 'Esta cuenta está desactivada. Comunícate con Kaizen.' });
@@ -867,6 +961,7 @@ async function resumenCuenta(c) {
     recibos_por_pagar: await n("SELECT count(*)::int AS n FROM recibos WHERE cuenta_id = $1 AND estado <> 'Pagado'"),
     desk: await desk.estadoInterno(c),
     prompt_maestro: (await ajustesDe(c.id)).prompt_maestro || '',
+    desk_dominio: c.desk_dominio || '', desk_correo: !!(c.desk_correo_url && c.desk_correo_clave),
     woo: await woo.estado(c)
   };
 }
@@ -937,11 +1032,131 @@ ruta('POST', '/api/interno/configurar', async (req, res) => {
       await pool.query('UPDATE ajustes SET ia_clave = $2 WHERE cuenta_id = $1', [c.id, clave ? cifrar(clave) : '']);
     }
   }
-  if (f.desk && typeof f.desk === 'object') await desk.configurar(c, f.desk);
+  if (typeof f.desk_dominio === 'string') {
+    const dom = f.desk_dominio.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+    if (dom && !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(dom)) return json(res, 400, { error: 'Dirección no válida (ej. somosviajes-desk.kaizenia.app).' });
+    if (dom && (await pool.query('SELECT 1 FROM cuentas WHERE desk_dominio = $1 AND id <> $2', [dom, c.id])).rowCount) return json(res, 400, { error: 'Esa dirección ya la usa otra empresa.' });
+    await pool.query('UPDATE cuentas SET desk_dominio = $2 WHERE id = $1', [c.id, dom]);
+  }
+  if (typeof f.desk_correo_url === 'string') await pool.query('UPDATE cuentas SET desk_correo_url = $2 WHERE id = $1', [c.id, texto(f.desk_correo_url, 200)]);
+  if (f.desk && typeof f.desk === 'object') {
+    await desk.configurar(c, f.desk);
+    // Clave del video con IA: se guarda cifrada; nunca vuelve a Oficina.
+    if (f.desk.video_ia && typeof f.desk.video_ia === 'object') {
+      const c2 = await cuentaPorUsuario(c.usuario);
+      await pool.query('UPDATE cuentas SET desk_config = $2 WHERE id = $1', [c.id, redes.configurarVideo({ ...(c2.desk_config || {}) }, f.desk.video_ia)]);
+    }
+  }
   // Tienda WooCommerce → Desk: la clave secreta nueva se devuelve una sola vez (para pegarla en el webhook).
   const wooSecreto = f.woocommerce && typeof f.woocommerce === 'object' ? await woo.configurar(c, f.woocommerce) : '';
   const actual = await cuentaPorUsuario(c.usuario);
   json(res, 200, { ok: true, estado: await resumenCuenta(actual), ...(wooSecreto ? { woo_secreto: wooSecreto } : {}) });
+});
+// Oficina → Desk (4 dic): el entrenamiento que la empresa tiene en Oficina (🧠 Conocimiento: documentos publicados,
+// instrucciones del asistente y respuestas aprobadas) pasa a «Entrenamiento» del Desk. Lo traído lleva «[Oficina]» y se reemplaza al volver a traerlo.
+ruta('POST', '/api/interno/ia-importar', async (req, res) => {
+  const f = await leerCuerpo(req);
+  const c = await cuentaInterna(req, res, f.usuario); if (!c) return;
+  const a = await ajustesDe(c.id);
+  let archivos = 0, memoria = 0, instrucciones = '';
+  const lista = (Array.isArray(f.archivos) ? f.archivos : []).slice(0, 400).filter(x => x && texto(x.nombre, 200) && String(x.texto || '').trim());
+  if (lista.length) await pool.query("DELETE FROM archivos_entrenamiento WHERE cuenta_id = $1 AND nombre LIKE '[Oficina] %'", [c.id]);
+  for (const x of lista) {
+    const t = String(x.texto).slice(0, 2000000), nombre = '[Oficina] ' + texto(x.nombre, 180).replace(/\.(txt)?$/i, '') + '.txt';
+    const r = await pool.query('INSERT INTO archivos_entrenamiento (cuenta_id, nombre, tipo, tamano, datos) VALUES ($1, $2, $3, $4, $5) RETURNING id',
+      [c.id, nombre, 'text/plain', Buffer.byteLength(t), Buffer.from(t, 'utf8').toString('base64')]);
+    await procesarArchivo(r.rows[0].id).catch(e => console.error('Importar entrenamiento:', e.message));
+    archivos++;
+  }
+  for (const m of (Array.isArray(f.memoria) ? f.memoria : []).slice(0, 500)) {
+    const pregunta = texto(m.pregunta, 2000), respuesta = texto(m.respuesta, 6000);
+    if (!pregunta || !respuesta) continue;
+    const ya = await pool.query('SELECT 1 FROM ia_memoria WHERE cuenta_id = $1 AND pregunta = $2', [c.id, pregunta]);
+    if (ya.rowCount) continue;
+    await pool.query("INSERT INTO ia_memoria (cuenta_id, tipo, pregunta, respuesta) VALUES ($1, 'bien', $2, $3)", [c.id, pregunta, respuesta]);
+    memoria++;
+  }
+  // Las instrucciones del asistente van a la «Base que puso Kaizen» solo si está vacía: nunca se pisa lo que ya hay.
+  const ins = texto(f.instrucciones, 60000);
+  if (ins) {
+    if (!String(a.prompt_base || '').trim()) { await pool.query('UPDATE ajustes SET prompt_base = $2 WHERE cuenta_id = $1', [c.id, ins]); instrucciones = 'puestas'; }
+    else if (String(a.prompt_base).includes(ins.slice(0, 200))) instrucciones = 'ya estaban';
+    else instrucciones = 'no se cambiaron (ya hay una base)';
+  }
+  json(res, 200, { ok: true, archivos, memoria, instrucciones });
+});
+// Oficina: el usuario Programador único (usuario y clave) para el Desk de todas las empresas.
+ruta('GET', '/api/interno/desk-programador', async (req, res) => {
+  if (!internoOk(req, res)) return;
+  const p = await programador();
+  json(res, 200, { usuario: p ? p.usuario : '', configurado: !!p });
+});
+ruta('POST', '/api/interno/desk-programador', async (req, res) => {
+  if (!internoOk(req, res)) return;
+  const f = await leerCuerpo(req);
+  const usuario = texto(f.usuario, 40).toLowerCase(), clave = String(f.clave || '');
+  if (!/^[a-z0-9._-]{4,40}$/.test(usuario)) return json(res, 400, { error: 'Usuario: de 4 a 40 letras, números, punto o guion, sin espacios.' });
+  const p = await programador();
+  if (!p && clave.length < 10) return json(res, 400, { error: 'La contraseña debe tener al menos 10 caracteres.' });
+  if (clave && clave.length < 10) return json(res, 400, { error: 'La contraseña debe tener al menos 10 caracteres.' });
+  const choca = (await pool.query('SELECT 1 FROM cuentas WHERE usuario = $1 UNION ALL SELECT 1 FROM desk_usuarios WHERE usuario = $1', [usuario])).rowCount;
+  if (choca) return json(res, 400, { error: 'Ese usuario ya lo usa una empresa o un trabajador. Elige otro (ej. kaizen.programador).' });
+  await pool.query(`INSERT INTO desk_programador (id, usuario, clave_hash) VALUES (1, $1, $2)
+    ON CONFLICT (id) DO UPDATE SET usuario = EXCLUDED.usuario, clave_hash = CASE WHEN $3 THEN EXCLUDED.clave_hash ELSE desk_programador.clave_hash END, actualizado = now()`,
+    [usuario, clave ? hashClave(clave) : (p ? p.clave_hash : ''), Boolean(clave)]);
+  if (clave) await pool.query('DELETE FROM desk_prog_sesiones');
+  json(res, 200, { ok: true, usuario });
+});
+// Oficina: los usuarios del Desk de una empresa (para «Usuarios y accesos»).
+ruta('GET', '/api/interno/desk-usuarios', async (req, res, _p, url) => {
+  const c = await cuentaInterna(req, res, url.searchParams.get('usuario')); if (!c) return;
+  const r = await pool.query(`SELECT id, usuario, nombre, cargo, rol, activo, es_dueno, oculto, origen, visto, (clave_hash IS NOT NULL AND clave_hash <> '') AS tiene_clave
+    FROM desk_usuarios WHERE cuenta_id = $1 ORDER BY es_dueno DESC, oculto, lower(nombre)`, [c.id]);
+  json(res, 200, { usuarios: r.rows, roles: Object.keys(desk.ROLES), dominio: c.desk_dominio, correo: !!(c.desk_correo_url && c.desk_correo_clave) });
+});
+ruta('POST', '/api/interno/desk-usuarios', async (req, res) => {
+  const f = await leerCuerpo(req);
+  const c = await cuentaInterna(req, res, f.usuario); if (!c) return;
+  // Crear un usuario del Desk desde Oficina (ej. alguien que revisa, sin cuenta en el panel de correo): entra con su usuario y clave.
+  if (f.accion === 'crear') {
+    if (!c.desk) return json(res, 400, { error: 'Primero enciende Zentralia Desk para esta empresa.' });
+    const nuevo = texto(f.nuevo_usuario, 60).toLowerCase(), clave = String(f.clave || ''), rol = desk.ROLES[f.rol] ? f.rol : 'crm';
+    if (!/^[a-z0-9._-]{3,60}$/.test(nuevo)) return json(res, 400, { error: 'Usuario: de 3 a 60 letras, números, punto o guion, sin espacios.' });
+    if (clave.length < 8) return json(res, 400, { error: 'La contraseña debe tener al menos 8 caracteres.' });
+    const p = await programador();
+    if ((p && p.usuario === nuevo) || (await pool.query('SELECT 1 FROM cuentas WHERE usuario = $1 UNION ALL SELECT 1 FROM desk_usuarios WHERE usuario = $1', [nuevo])).rowCount) return json(res, 400, { error: 'Ese usuario ya existe. Prueba con otro, por ejemplo nombre.' + c.usuario + '.' });
+    const r = await pool.query(`INSERT INTO desk_usuarios (cuenta_id, usuario, nombre, cargo, rol, mods, clave_hash, color, origen) VALUES ($1, $2, $3, $4, $5, $6, $7, '#7c3aed', 'oficina') RETURNING id`,
+      [c.id, nuevo, texto(f.nombre, 80) || nuevo, texto(f.cargo, 60), rol, JSON.stringify(desk.ROLES[rol]), hashClave(clave)]);
+    return json(res, 200, { ok: true, id: r.rows[0].id });
+  }
+  const u = (await pool.query('SELECT * FROM desk_usuarios WHERE id = $1 AND cuenta_id = $2', [Number(f.id) || 0, c.id])).rows[0];
+  if (!u) return json(res, 404, { error: 'Ese usuario no existe en esta empresa.' });
+  if (f.accion === 'clave') {
+    const clave = String(f.clave || '');
+    if (clave.length < 8) return json(res, 400, { error: 'La contraseña debe tener al menos 8 caracteres.' });
+    // El usuario principal entra con la clave de la cuenta.
+    if (u.es_dueno) { await pool.query('UPDATE cuentas SET clave_hash = $2 WHERE id = $1', [c.id, hashClave(clave)]); await pool.query('DELETE FROM sesiones WHERE cuenta_id = $1', [c.id]); }
+    else await pool.query('UPDATE desk_usuarios SET clave_hash = $2 WHERE id = $1', [u.id, hashClave(clave)]);
+    await pool.query('DELETE FROM desk_sesiones WHERE usuario_id = $1', [u.id]);
+    return json(res, 200, { ok: true });
+  }
+  if (f.accion === 'activo') {
+    if (u.es_dueno) return json(res, 400, { error: 'El usuario principal no se desactiva (para eso, pausa el servicio).' });
+    await pool.query('UPDATE desk_usuarios SET activo = $2 WHERE id = $1', [u.id, f.activo === true]);
+    if (f.activo !== true) await pool.query('DELETE FROM desk_sesiones WHERE usuario_id = $1', [u.id]);
+    return json(res, 200, { ok: true });
+  }
+  const nombre = texto(f.nombre, 80) || u.nombre, cargo = texto(f.cargo, 60);
+  const rol = u.es_dueno ? 'gerente' : (desk.ROLES[f.rol] ? f.rol : u.rol);
+  const nuevoUsuario = texto(f.nuevo_usuario || u.usuario, 60).toLowerCase();
+  if (nuevoUsuario !== u.usuario) {
+    if (u.es_dueno || u.origen === 'correo' || u.oculto) return json(res, 400, { error: 'Este usuario no se puede renombrar (es el principal, viene del panel de correo o es de Kaizen).' });
+    if (!/^[a-z0-9._-]{3,60}$/.test(nuevoUsuario)) return json(res, 400, { error: 'Usuario no válido (letras, números, punto o guion).' });
+    if ((await pool.query('SELECT 1 FROM cuentas WHERE usuario = $1 UNION ALL SELECT 1 FROM desk_usuarios WHERE usuario = $1', [nuevoUsuario])).rowCount) return json(res, 400, { error: 'Ese usuario ya existe.' });
+  }
+  await pool.query('UPDATE desk_usuarios SET nombre = $2, cargo = $3, rol = $4, mods = CASE WHEN rol = $4 THEN mods ELSE $5 END, usuario = $6 WHERE id = $1',
+    [u.id, nombre, cargo, rol, JSON.stringify(desk.ROLES[rol]), nuevoUsuario]);
+  json(res, 200, { ok: true });
 });
 // Oficina pide la clave para el botón del Desk del panel de correo de la empresa (se genera una nueva cada vez).
 ruta('POST', '/api/interno/desk-correo-clave', async (req, res) => {
@@ -1093,6 +1308,8 @@ ruta('POST', '/api/interno/avisos/leidos', async (req, res) => {
 // ---------- Zentralia Desk ----------
 const woo = require('./woocommerce')({ ruta, pool, json, texto, cifrar, descifrar });
 const desk = require('./desk')({ ruta, pool, json, leerCuerpo, texto, cookies, hashClave, claveCorrecta, cifrar, descifrar, SEGURO, llamarIA, ajustesDe, OPENROUTER, leerArchivo, contextoAprendido, bloqueMaestro, respaldoIA });
+// Redes sociales con IA (3 dic): crear, aprobar y programar publicaciones; Oficina las publica en Meta.
+const redes = require('./redes')({ ruta, pool, json, leerCuerpo, texto, cifrar, descifrar, desk, llamarIA, ajustesDe, OPENROUTER, contextoAprendido, bloqueMaestro, internoOk, cuentaInterna, leerArchivo });
 ruta('GET', '/api/interno/desk-modelos', async (req, res) => {
   if (!internoOk(req, res)) return;
   json(res, 200, { modelos: await desk.modelos() });
@@ -1125,6 +1342,20 @@ function moduloDeRuta(ruta) { const m = RUTA_MODULO.find(([pre]) => ruta === pre
 const servidor = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
+    // Programador de Kaizen: elegir la empresa (lista) y entrar a una.
+    if (req.method === 'GET' && (url.pathname === '/desk/elegir' || url.pathname === '/desk/programador')) {
+      const pagina = (cuerpo, codigo = 200) => { res.writeHead(codigo, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end(`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Elegir empresa · Zentralia Desk</title><style>body{font-family:system-ui,sans-serif;background:#f1f5f9;margin:0;padding:24px;color:#0f172a}main{max-width:620px;margin:0 auto}h1{font-size:22px}a.e{display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px 16px;margin:8px 0;color:inherit;text-decoration:none;font-weight:600}a.e:hover{border-color:#f08a1c}small{color:#64748b;font-weight:400}</style></head><body><main>${cuerpo}</main></body></html>`); };
+      if (!await esProgramador(req)) return pagina('<h1>Zentralia Desk</h1><p>Entra primero con tu usuario Programador.</p><p><a href="/">Ir a entrar</a></p>', 401);
+      if (url.pathname === '/desk/programador') {
+        const c = await cuentaPorUsuario(url.searchParams.get('c') || '');
+        if (!c || !c.desk) return pagina('<p>Esa empresa no tiene Zentralia Desk encendido. <a href="/desk/elegir">Volver</a></p>', 404);
+        await desk.salir(req).catch(() => {});
+        if (!await programadorEntraA(c, res)) return pagina('<p>No se pudo entrar. <a href="/desk/elegir">Volver</a></p>', 500);
+        res.writeHead(302, { Location: '/desk' }); return res.end();
+      }
+      const lista = (await pool.query("SELECT usuario, nombre_empresa, desk_dominio FROM cuentas WHERE desk AND activa ORDER BY lower(nombre_empresa)")).rows;
+      return pagina(`<h1>¿A qué empresa entras?</h1><p><small>Entras como Kaizen IA (Programador). Puedes cambiar de empresa cuando quieras desde tu menú del Desk.</small></p>${lista.map(x => `<a class="e" href="/desk/programador?c=${encodeURIComponent(x.usuario)}">${esc(x.nombre_empresa || x.usuario)}<small>${esc(x.desk_dominio || x.usuario)}</small></a>`).join('') || '<p>Todavía no hay empresas con Zentralia Desk encendido.</p>'}`);
+    }
     // Entrada sin contraseña (enlace de un solo uso que da Oficina o el panel de correo).
     if (req.method === 'GET' && url.pathname === '/desk/entrar') {
       const u = await desk.usarEntrada(url.searchParams.get('t'), res, async (r, cuentaId) => {
@@ -1139,6 +1370,11 @@ const servidor = http.createServer(async (req, res) => {
     // Botón «🖥️ Zentralia Desk» del panel de correo: enlace firmado (HMAC) por ese panel, vale 2 minutos y una sola vez.
     if (req.method === 'GET' && url.pathname === '/desk/correo') {
       const q = url.searchParams, c = await cuentaPorUsuario(texto(q.get('c'), 60).toLowerCase());
+      // Si la empresa tiene su propia dirección (ej. somosviajes-desk.kaizenia.app), se entra por esa: el enlace sigue valiendo (2 minutos, una vez).
+      const hostActual = hostDe(req);
+      if (c && c.desk_dominio && hostActual && hostActual !== c.desk_dominio && !/^(127\.|localhost$)/.test(hostActual)) {
+        res.writeHead(302, { Location: 'https://' + c.desk_dominio + url.pathname + url.search }); return res.end();
+      }
       const clave = c && descifrar(c.desk_correo_clave || '');
       const datos = ['c', 'u', 'n', 'g', 't'].map(k => q.get(k) || '').join('|');
       const esperada = clave ? crypto.createHmac('sha256', clave).update(datos).digest('hex') : '';
@@ -1157,7 +1393,7 @@ const servidor = http.createServer(async (req, res) => {
     }
     if (req.method === 'GET' && (url.pathname === '/desk' || url.pathname === '/desk.html')) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN' });
-      return res.end(fs.readFileSync(DESK));
+      return res.end(await conMarca(req, fs.readFileSync(DESK, 'utf8')));
     }
     if (req.method === 'GET' && /^\/encuesta\/[a-z0-9._-]{3,60}$/.test(url.pathname)) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
@@ -1169,7 +1405,7 @@ const servidor = http.createServer(async (req, res) => {
     }
     if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
-      return res.end(fs.readFileSync(INDEX));
+      return res.end(await conMarca(req, fs.readFileSync(INDEX, 'utf8')));
     }
     if (!url.pathname.startsWith('/api/')) return json(res, 404, { error: 'No encontrado.' });
     // Lo que Oficina apaga deja de funcionar también aquí, no solo en la pantalla.

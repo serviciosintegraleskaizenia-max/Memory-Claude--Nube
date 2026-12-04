@@ -116,6 +116,8 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
   const redes = crearRedes({ client, registrar, central, conocimiento });
   // Facebook e Instagram de cada empresa: comentarios automáticos con la IA y reporte de me gusta.
   const metaSocial = crearMetaSocial({ client, config, registrar, A: activo ? A : null, conocimiento });
+  // Publicaciones programadas en el Desk de cada empresa → Instagram y Facebook (cada minuto).
+  const publicador = require('./redes-publicar')({ client, puente: activo && A ? A.puente : null, A: activo ? A : null, registrar });
   // Anuncios de Meta de cada empresa: conexión con la cuenta publicitaria y reporte (lee cada hora).
   const metaAnuncios = crearMetaAnuncios({ client, registrar, A: activo ? A : null, social: metaSocial.interno, correo });
   const metaCatalogo = crearMetaCatalogo({ client, registrar, A: activo ? A : null, social: metaSocial.interno });
@@ -129,6 +131,8 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
   // Apps instalables (PWA) para probar y publicar desde la Oficina.
   const apps = crearApps({ client, registrar });
   const apiExterna = require('./api-externa');
+  // Ingresos (3 dic): base de clientes, catálogo de servicios, ingresos de una vez o mensuales y vouchers que suben los clientes.
+  const ingresos = require('./ingresos')({ client, registrar, A: activo ? A : null });
 
   async function preparar() {
     if (!activo) return;
@@ -140,6 +144,8 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
     await whatsAuto.preparar();
     await proyectos.preparar();
     await apps.preparar();
+    await ingresos.preparar();
+    publicador.iniciar();
     await client.query(`CREATE TABLE IF NOT EXISTS oficina_apis (
       id SERIAL PRIMARY KEY, empresa_id INTEGER NOT NULL DEFAULT 0, nombre TEXT NOT NULL, tipo TEXT NOT NULL DEFAULT 'Otro',
       proveedor TEXT NOT NULL DEFAULT '', plan TEXT NOT NULL DEFAULT 'Gratis', costo_mensual NUMERIC NOT NULL DEFAULT 0,
@@ -915,7 +921,7 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
       lista.forEach((e, i) => { const x = ia.get(e.id); if (x) { x.compartida = lista.filter(o => o.id !== e.id).map(o => o.nombre); x.repetida = i > 0; } });
     }
 
-    const pagos = (await client.query(`SELECT p.id, p.empresa_id, p.proyecto_id, p.plan_id, p.concepto, p.monto, p.moneda, p.forma, p.referencia, p.nota, p.auto_mes, p.recibo_id, p.comprobante_nombre, p.recibido, p.descuentos, p.creado, TO_CHAR(p.vence, 'YYYY-MM-DD') AS vence, TO_CHAR(p.pagado_el, 'YYYY-MM-DD') AS pagado_el, e.nombre AS empresa
+    const pagos = (await client.query(`SELECT p.id, p.empresa_id, p.proyecto_id, p.plan_id, p.concepto, p.monto, p.moneda, p.forma, p.referencia, p.nota, p.auto_mes, p.recibo_id, p.recurrente_id, p.comprobante_nombre, p.recibido, p.descuentos, p.creado, TO_CHAR(p.vence, 'YYYY-MM-DD') AS vence, TO_CHAR(p.pagado_el, 'YYYY-MM-DD') AS pagado_el, e.nombre AS empresa
       FROM oficina_pagos p LEFT JOIN empresas e ON e.id = p.empresa_id
       WHERE p.vence >= $1 OR p.pagado_el IS NULL ORDER BY p.vence DESC, p.id DESC`, [mesMas(mes, -12) + '-01'])).rows
       .map(p => ({ ...p, monto: Number(p.monto), estado: p.pagado_el ? 'pagado' : p.vence < hoy ? 'vencido' : p.vence === hoy ? 'hoy' : 'pendiente' }));
@@ -963,7 +969,8 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
           ia: ia.get(d.id) || { tiene: false }
         };
       }),
-      pagos, gastos, eventos, enlaces, automatizaciones, administraciones, recibos, resumen: await resumenDe(mes)
+      pagos, gastos, eventos, enlaces, automatizaciones, administraciones, recibos, resumen: await resumenDe(mes),
+      vouchers_por_revisar: await ingresos.porRevisar().catch(() => 0)
     };
   }
 
@@ -1212,6 +1219,7 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
     if (url === '/api/oficina/documentos' || url.startsWith('/api/oficina/documentos/')) return ['clientes', 'gastos'];
     if (url.startsWith('/api/oficina/recibo/') || url.startsWith('/api/oficina/cobro/') || url.startsWith('/api/oficina/cliente/datos')) return ['clientes', 'gastos'];
     if (url === '/api/oficina/pagado' || url === '/api/oficina/editar-cliente') return ['clientes'];
+    if (url === '/api/oficina/ingresos' || url.startsWith('/api/oficina/ingresos/')) return ['clientes', 'gastos'];
     if (url.startsWith('/api/oficina/diseno')) return ['clientes'];
     if (url === '/api/oficina/evento-hecho') return ['calendario', 'inicio'];
     if (url.startsWith('/api/oficina/chat')) return ['chat'];
@@ -1420,9 +1428,23 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
       if (req.method === 'GET' && url === '/api/oficina/usuarios') {
         const e = await A.empresa(p.get('empresa'));
         if (!e) return json(res, 404, { error: 'No encontrado.' });
-        const filas = await A.conEmpresa(e, async db => q(db,
-          'SELECT id, usuario, nombre, grupo, activo, debe_cambiar, email FROM usuarios ORDER BY id'));
+        // «desk» = puede entrar a Zentralia Desk (por su usuario o por su grupo). Si el panel es viejo y no tiene grupos, sale sin ese dato.
+        const filas = await A.conEmpresa(e, async db => {
+          try { return (await db.query("SELECT u.id, u.usuario, u.nombre, u.grupo, u.activo, u.debe_cambiar, u.email, (u.grupo = 'Programador' OR COALESCE((u.permisos->>'usar_desk')::boolean, (g.permisos->>'usar_desk')::boolean, FALSE)) AS desk FROM usuarios u LEFT JOIN grupos g ON g.nombre = u.grupo ORDER BY u.id")).rows; }
+          catch (err) { return q(db, 'SELECT id, usuario, nombre, grupo, activo, debe_cambiar, email FROM usuarios ORDER BY id'); }
+        });
         return json(res, 200, { usuarios: filas });
+      }
+      // «Entrar a Zentralia Desk» (con su mismo usuario y clave del correo): permiso por usuario, en el panel de correo de la empresa.
+      if (req.method === 'POST' && url === '/api/oficina/usuarios/desk') {
+        if (u.grupo !== 'Programador') return json(res, 403, { error: 'Solo el Programador cambia este permiso desde Oficina.' });
+        const f = await leerCuerpo(req);
+        const e = await A.empresa(Number(f.empresa_id));
+        if (!e) return json(res, 404, { error: 'No encontrado.' });
+        const r = await A.conEmpresa(e, db => db.query("UPDATE usuarios SET permisos = jsonb_set(COALESCE(permisos, '{}'::jsonb), '{usar_desk}', to_jsonb($2::boolean)) WHERE id = $1 RETURNING usuario", [Number(f.usuario_id) || 0, f.permitir === true]));
+        if (!r.rowCount) return json(res, 404, { error: 'Ese usuario no existe.' });
+        await registrar(u, 'oficina_usuario_desk', 'empresa', e.slug, '', r.rows[0].usuario, f.permitir ? 'puede entrar a Zentralia Desk' : 'ya no entra a Zentralia Desk');
+        return json(res, 200, { ok: true });
       }
       if (req.method === 'POST' && url === '/api/oficina/usuarios/activo') {
         const f = await leerCuerpo(req);
@@ -2386,6 +2408,7 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
         return json(res, 200, { ok: true, aviso });
       }
 
+      if (url === '/api/oficina/ingresos' || url.startsWith('/api/oficina/ingresos/')) return await ingresos.manejar(req, res, url, u, { json, leerCuerpo, puedeAdmin, permisos });
       // ---------- Catálogo de programas ----------
       if (req.method === 'GET' && url === '/api/oficina/programas') {
         const programas = (await client.query('SELECT * FROM oficina_programas ORDER BY orden, lower(nombre)')).rows.map(x => ({ ...x, precio_creacion: Number(x.precio_creacion), precio_mensual: Number(x.precio_mensual) }));

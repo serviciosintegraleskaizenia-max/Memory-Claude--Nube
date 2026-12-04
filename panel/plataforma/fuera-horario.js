@@ -34,8 +34,8 @@ function proximaApertura(cfg, fecha) {
 }
 const horaTexto = (h, idioma) => {
   const hh = Math.floor(h), mm = String(Math.round((h - hh) * 60)).padStart(2, '0');
-  const h12 = hh % 12 || 12;
-  return idioma === 'en' ? `${h12}:${mm} ${hh < 12 ? 'a.m.' : 'p.m.'}` : `${h12}:${mm} ${hh < 12 ? 'a. m.' : 'p. m.'}`;
+  // Hora militar (24 h), como se trabaja con vuelos (pedido del dueño, 3 dic): «20:30».
+  return `${String(hh).padStart(2, '0')}:${mm}`;
 };
 // «de lunes a sábado» / «Monday to Saturday» (o la lista si no son seguidos).
 function diasTexto(dias, idioma) {
@@ -183,7 +183,7 @@ function crearFueraHorario({ client, enviar, buzonesEnvio, emailDeRemitente, reg
   // Vista previa para la pantalla de ajustes.
   async function muestra(idioma = 'es', ahora = new Date()) {
     const cfg = await ajustes();
-    // Ejemplo: una reserva que llega a las 8:30 p. m. del próximo día de atención.
+    // Ejemplo: una reserva que llega a las 20:30 del próximo día de atención.
     let recibido = new Date(ahora);
     for (let i = 0; i < 24 * 8; i++) {
       const t = new Date(Math.floor(ahora.getTime() / 3600000) * 3600000 + i * 3600000 + 30 * 60000), l = local(t);

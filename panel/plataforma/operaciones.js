@@ -11,7 +11,7 @@
 const crypto = require('crypto');
 const viator = require('../viator');
 const bcrypt = require('bcryptjs');
-const { leerExcel } = require('./lector-xlsx');
+const { leerExcel, escribirExcel } = require('./lector-xlsx');
 const crearImportador = require('./op-importar');
 const fs = require('fs');
 const path = require('path');
@@ -55,7 +55,9 @@ const PLANTILLAS_INICIALES = {
   voucher: { titulo: 'Voucher de servicio', texto: 'Presente este voucher (impreso o en el celular) a su chofer o guía. Ante cualquier cambio comuníquese con nosotros.', cartel: 'Le esperamos con un cartel a nombre de {nombre}.', pie: '' },
   proforma: { titulo: 'Proforma de liquidación', texto: 'Liquidación de los servicios de la reserva. Los precios incluyen las cortesías con costo indicadas.', pie: 'Documento de pre-facturación. No es una factura fiscal.' },
   cotizacion: { titulo: 'Cotización', texto: 'Precios en dólares estadounidenses, sujetos a disponibilidad y confirmación al momento de reservar.', validez_dias: 7, pie: '' },
-  reporte: { titulo: 'Reporte de servicios', pie: 'Documento interno para facturación. No es una factura fiscal.' }
+  reporte: { titulo: 'Reporte de servicios', pie: 'Documento interno para facturación. No es una factura fiscal.' },
+  // Opciones de todos los documentos (3 dic): color, papel, letra, logo y datos de la empresa, marca de agua y firma.
+  general: { color: '#0b4f8a', papel: 'carta', letra: 'normal', logo: true, datos: true, marca_agua: '', firma: '', contacto: '' }
 };
 const WHATSAPP_INICIAL = { chatwoot_url: '', cuenta: '', inbox_id: '', plantilla: '', idioma: 'es', auto_al_asignar: false,
   mensaje: 'Hola {cliente}, le saluda {empresa}. Su traslado del {fecha} a las {recogida}: chofer {chofer}, vehículo {vehiculo} {placa}. Punto de encuentro: {punto}. Cualquier duda, responda a este mensaje.' };
@@ -327,6 +329,12 @@ module.exports = function crearOperaciones({ client, config, registrar, fechaSer
       cantidad INTEGER NOT NULL DEFAULT 1, precio NUMERIC NOT NULL DEFAULT 0, cobra BOOLEAN NOT NULL DEFAULT FALSE, creado TIMESTAMPTZ NOT NULL DEFAULT NOW())`);
     await q('CREATE INDEX IF NOT EXISTS op_servicio_cortesias_op ON op_servicio_cortesias (op_id)');
     await q('ALTER TABLE op_servicios ADD COLUMN IF NOT EXISTS extras NUMERIC NOT NULL DEFAULT 0');
+    // Reserva de cortesía (3 dic): solo voucher, sin proforma; cobro 0 y el costo sí cuenta. «cortesia_antes» guarda el precio para poder quitarla.
+    await q('ALTER TABLE op_servicios ADD COLUMN IF NOT EXISTS cortesia BOOLEAN NOT NULL DEFAULT FALSE');
+    await q('ALTER TABLE op_servicios ADD COLUMN IF NOT EXISTS cortesia_antes JSONB');
+    // Base de clientes (3 dic): sale sola de las reservas (nombre + agencia); aquí se guarda lo que se corrige a mano (país, correo, notas).
+    await q(`CREATE TABLE IF NOT EXISTS op_clientes (clave TEXT PRIMARY KEY, nombre TEXT NOT NULL DEFAULT '', agencia TEXT NOT NULL DEFAULT '', pais TEXT NOT NULL DEFAULT '',
+      telefono TEXT NOT NULL DEFAULT '', email TEXT NOT NULL DEFAULT '', notas TEXT NOT NULL DEFAULT '', actualizado TIMESTAMPTZ NOT NULL DEFAULT NOW())`);
     // Cobros a agencias: plazo de pago por agencia y movimientos (abonos y descuentos) por reserva.
     await q('ALTER TABLE op_agencias ADD COLUMN IF NOT EXISTS plazo_dias INTEGER NOT NULL DEFAULT 15');
     await q(`CREATE TABLE IF NOT EXISTS op_abonos_agencia (id SERIAL PRIMARY KEY, agencia TEXT NOT NULL, reserva TEXT NOT NULL,
@@ -830,7 +838,7 @@ module.exports = function crearOperaciones({ client, config, registrar, fechaSer
         chofer_id: s.chofer_id, chofer: s.chofer || '', chofer_tel: s.chofer_tel || '', vehiculo_id: s.vehiculo_id, vehiculo: s.vehiculo || '', placa: s.placa || '', capacidad: s.capacidad,
         proveedor_id: s.proveedor_id, proveedor: s.proveedor || '', notas: s.notas, alerta: s.alerta, vuelo_vivo: s.vuelo_vivo, wa: s.wa,
         precio: s.precio === null ? null : Number(s.precio), costo: s.costo === null ? null : Number(s.costo), precio_manual: s.precio_manual, tarifa_venta: s.tarifa_venta, tarifa_costo: s.tarifa_costo,
-        entrada_codigos: s.entrada_codigos, extras: Number(s.extras) || 0, grupo: s.message_id || 'id:' + s.sid, cortesias: [], viator: viator.detalles(s)
+        entrada_codigos: s.entrada_codigos, extras: Number(s.extras) || 0, es_cortesia: Boolean(s.cortesia), grupo: s.message_id || 'id:' + s.sid, cortesias: [], viator: viator.detalles(s)
       };
     });
     if (servicios.length) {
@@ -939,7 +947,7 @@ module.exports = function crearOperaciones({ client, config, registrar, fechaSer
 
   // ---------- cortesías de un servicio ----------
   async function totalExtras(opId) {
-    await client.query('UPDATE op_servicios SET extras = COALESCE((SELECT SUM(precio * cantidad) FROM op_servicio_cortesias WHERE op_id = $1 AND cobra), 0) WHERE id = $1', [opId]);
+    await client.query('UPDATE op_servicios SET extras = CASE WHEN cortesia THEN 0 ELSE COALESCE((SELECT SUM(precio * cantidad) FROM op_servicio_cortesias WHERE op_id = $1 AND cobra), 0) END WHERE id = $1', [opId]);
   }
   async function agregarCortesia(u, f) {
     const opId = Number(f.id);
@@ -1259,7 +1267,7 @@ module.exports = function crearOperaciones({ client, config, registrar, fechaSer
     choferes: { tabla: 'op_choferes', campos: { nombre: 'txt', telefono: 'txt', licencia: 'txt', licencia_vence: 'fecha', vehiculo_id: 'id', sede: 'txt', pago_servicio: 'num', codigo: 'txt', activo: 'bool', en_chat: 'bool', libre_desde: 'fecha', libre_hasta: 'fecha', notas: 'txt' } },
     vehiculos: { tabla: 'op_vehiculos', campos: { nombre: 'txt', placa: 'txt', capacidad: 'int', tipo: 'txt', sede: 'txt', seguro_vence: 'fecha', marbete_vence: 'fecha', activo: 'bool', notas: 'txt' } },
     proveedores: { tabla: 'op_proveedores', campos: { nombre: 'txt', tipo: 'txt', contacto: 'txt', telefono: 'txt', email: 'txt', sede: 'txt', activo: 'bool', notas: 'txt' } },
-    agencias: { tabla: 'op_agencias', campos: { nombre: 'txt', alias: 'txt', tarifario_id: 'id', mercado: 'txt', tipo_agencia: 'txt', modalidad: 'txt', contacto: 'txt', telefono: 'txt', email: 'txt', activo: 'bool', notas: 'txt' } },
+    agencias: { tabla: 'op_agencias', campos: { nombre: 'txt', alias: 'txt', tarifario_id: 'id', mercado: 'txt', tipo_agencia: 'txt', modalidad: 'txt', contacto: 'txt', telefono: 'txt', email: 'txt', plazo_dias: 'int', activo: 'bool', notas: 'txt' } },
     hoteles: { tabla: 'op_hoteles', campos: { hotel: 'txt', zona: 'txt', sede: 'txt' } },
     tarifarios: { tabla: 'op_tarifarios', campos: { nombre: 'txt', tipo: 'txt', agencia_id: 'id', proveedor_id: 'id', mercado: 'txt', tipo_agencia: 'txt', moneda: 'txt', activo: 'bool', notas: 'txt' } },
     tarifas: { tabla: 'op_tarifas', campos: { tarifario_id: 'id', servicio: 'txt', nombre: 'txt', aeropuerto: 'txt', origen: 'txt', zona: 'txt', modalidad: 'txt', cobro: 'txt', pax_desde: 'int', pax_hasta: 'int',
@@ -1414,8 +1422,8 @@ module.exports = function crearOperaciones({ client, config, registrar, fechaSer
     const sede = txt(p.get('sede'), 60); if (sede) cond.push(`o.sede = ${par(sede)}`);
     const vuelo = txt(p.get('vuelo'), 20).replace(/\s+/g, ''); if (vuelo) cond.push(`replace(upper(c.vuelo), ' ', '') LIKE ${par(vuelo.toUpperCase() + '%')}`);
     const q = txt(p.get('q'), 120);
-    if (q) { const k = par('%' + q.toLowerCase() + '%'); cond.push(`(lower(c.nombre_cliente) LIKE ${k} OR lower(c.agencia) LIKE ${k} OR lower(c.vuelo) LIKE ${k} OR lower(c.hotel) LIKE ${k} OR lower(c.asunto) LIKE ${k} OR c.id::text = ${par(q.replace(/^#/, ''))})`); }
-    const filas = (await client.query(`SELECT o.id, o.servicio_id, o.estado, o.fecha, o.precio, o.costo, o.extras, o.chofer_id, o.proveedor_id, o.sede, o.costo_manual,
+    if (q) { const k = par('%' + q.toLowerCase() + '%'); cond.push(`(lower(c.nombre_cliente) LIKE ${k} OR lower(c.agencia) LIKE ${k} OR lower(c.vuelo) LIKE ${k} OR lower(c.hotel) LIKE ${k} OR lower(c.asunto) LIKE ${k} OR c.id::text = ${par(q.replace(/^#/, ''))} OR lower(COALESCE(c.telefono, '')) LIKE ${k})`); }
+    const filas = (await client.query(`SELECT o.id, o.servicio_id, o.estado, o.fecha, o.precio, o.costo, o.extras, o.chofer_id, o.proveedor_id, o.sede, o.costo_manual, o.cortesia,
         c.message_id, c.creado, c.agencia, c.nombre_cliente, c.tipo_servicio, c.vuelo, c.hotel, c.hora_servicio, c.adultos, c.ninos, c.infantes, c.asunto, c.remitente,
         c.punto_partida, c.punto_llegada, c.actividad, c.numero_servicio, COALESCE(a.usuario, '') AS asesor
       FROM op_servicios o JOIN clasificacion c ON c.id = o.servicio_id
@@ -1440,7 +1448,7 @@ module.exports = function crearOperaciones({ client, config, registrar, fechaSer
         clave, numero: Math.min(...l.map(x => x.servicio_id)), op_id: l[0].id, creado: l.reduce((m, x) => (x.creado < m ? x.creado : m), l[0].creado),
         agencia: l[0].agencia || '', clientes: [...new Set(l.map(x => (x.nombre_cliente || '').trim()).filter(Boolean))],
         asesor: l[0].asesor || (manual ? String(l[0].remitente || '').replace(/\s*\(manual\)$/, '') : ''),
-        pax: Math.max(...l.map(x => paxTotal(x))), estado, estado_nombre: ESTADO_RESERVA[estado], origen: manual ? 'manual' : 'correo',
+        pax: Math.max(...l.map(x => paxTotal(x))), estado, estado_nombre: ESTADO_RESERVA[estado], origen: manual ? 'manual' : 'correo', cortesia: l.some(x => x.cortesia),
         canal: manual ? ((String(l[0].asunto || '').match(/^Reserva manual \(([^)]+)\)/) || [])[1] || 'Oficina').trim() : 'Correo',
         desde: fechas[0] || '', hasta: fechas[fechas.length - 1] || '',
         servicios: l.map(x => ({ id: x.id, tipo: tipoDe(x), fecha: x.fecha, hora: x.hora_servicio || '', vuelo: x.vuelo || '', estado: x.estado, pax: paxTotal(x),
@@ -1482,18 +1490,87 @@ module.exports = function crearOperaciones({ client, config, registrar, fechaSer
       eventos
     };
   }
+  // Marca o quita «Cortesía» en toda la reserva (todos los servicios del mismo correo).
+  async function marcarCortesia(u, { id, cortesia }) {
+    const servicios = await listar({ grupoDe: Number(id) });
+    if (!servicios.length) throw error('No existe esa reserva.', 404);
+    for (const x of servicios) {
+      const o = (await client.query('SELECT id, precio, precio_manual, precio_motivo, extras, cortesia, cortesia_antes FROM op_servicios WHERE id = $1', [x.id])).rows[0];
+      if (cortesia && !o.cortesia) {
+        await client.query(`UPDATE op_servicios SET cortesia = TRUE, cortesia_antes = $2, precio = 0, extras = 0, precio_manual = TRUE, precio_motivo = 'Cortesía', actualizado = NOW() WHERE id = $1`,
+          [o.id, JSON.stringify({ precio: o.precio === null ? null : Number(o.precio), precio_manual: o.precio_manual, precio_motivo: o.precio_motivo, extras: Number(o.extras) || 0 })]);
+        await evento(o.id, 'precio', 'Reserva marcada como cortesía (cobro 0; el costo sigue contando)', u.usuario || u);
+      } else if (!cortesia && o.cortesia) {
+        const a = o.cortesia_antes || {};
+        await client.query('UPDATE op_servicios SET cortesia = FALSE, cortesia_antes = NULL, precio = $2, extras = $3, precio_manual = $4, precio_motivo = $5, actualizado = NOW() WHERE id = $1',
+          [o.id, a.precio === undefined ? null : a.precio, Number(a.extras) || 0, Boolean(a.precio_manual), a.precio_motivo || '']);
+        await evento(o.id, 'precio', 'Se quitó la cortesía: vuelve el precio de antes', u.usuario || u);
+      }
+    }
+    await registrar(u, cortesia ? 'op_cortesia' : 'op_cortesia_quitar', 'reserva', servicios[0].servicio_id, '', cortesia ? 'cortesía' : 'normal', '');
+    return { ok: true, servicios: servicios.length };
+  }
+  // ---------- Base de clientes: cada cliente es nombre + agencia (el mismo nombre en otra agencia es otro cliente) ----------
+  const normal = x => String(x || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const claveCliente = (n, a) => normal(n) + '|' + normal(a);
+  async function listaClientes(p) {
+    const q = txt(p.get('q'), 80).toLowerCase(), agencia = txt(p.get('agencia'), 120).toLowerCase();
+    const v = [], cond = ["trim(COALESCE(c.nombre_cliente, '')) <> ''"];
+    if (q) { v.push('%' + q + '%'); const k = '$' + v.length; cond.push(`(lower(c.nombre_cliente) LIKE ${k} OR lower(COALESCE(c.telefono, '')) LIKE ${k} OR lower(COALESCE(c.agencia, '')) LIKE ${k} OR lower(COALESCE(c.asunto, '')) LIKE ${k} OR c.id::text = ${'$' + (v.push(q.replace(/^#/, '')), v.length)})`); }
+    if (agencia) { v.push(agencia); cond.push(`lower(regexp_replace(trim(COALESCE(c.agencia, '')), '\\s+', ' ', 'g')) = $${v.length}`); }
+    const filas = (await client.query(`SELECT lower(regexp_replace(trim(c.nombre_cliente), '\\s+', ' ', 'g')) AS kn, lower(regexp_replace(trim(COALESCE(c.agencia, '')), '\\s+', ' ', 'g')) AS ka,
+        MAX(c.nombre_cliente) AS nombre, MAX(COALESCE(c.agencia, '')) AS agencia, MAX(NULLIF(c.telefono, '')) AS telefono,
+        COUNT(DISTINCT COALESCE(NULLIF(c.message_id, ''), 'id:' || c.id))::int AS reservas, COUNT(*)::int AS servicios,
+        MIN(NULLIF(o.fecha, '')) AS primera, MAX(NULLIF(o.fecha, '')) AS ultima, MAX(c.creado) AS creado
+      FROM clasificacion c JOIN op_servicios o ON o.servicio_id = c.id WHERE ${cond.join(' AND ')}
+      GROUP BY 1, 2 ORDER BY MAX(c.creado) DESC LIMIT 500`, v)).rows;
+    const extra = new Map((await client.query('SELECT * FROM op_clientes')).rows.map(x => [x.clave, x]));
+    const ags = (await client.query('SELECT nombre, alias, mercado, tipo_agencia FROM op_agencias')).rows;
+    const agDe = k => ags.find(a => normal(a.nombre) === k || (a.alias && String(a.alias).split(',').some(x => normal(x) === k)));
+    return filas.map(f => {
+      const clave = f.kn + '|' + f.ka, e = extra.get(clave) || {}, a = agDe(f.ka) || {};
+      return { clave, nombre: e.nombre || f.nombre, agencia: f.agencia || 'Directo', pais: e.pais || a.mercado || '', tipo_agencia: a.tipo_agencia || '',
+        telefono: e.telefono || f.telefono || '', email: e.email || '', notas: e.notas || '', reservas: f.reservas, servicios: f.servicios, primera: f.primera || '', ultima: f.ultima || '' };
+    });
+  }
+  async function historialCliente(nombre, agencia, conPrecios) {
+    const filas = (await client.query(`SELECT o.id, o.servicio_id, o.fecha, o.estado, o.precio, o.extras, o.cortesia, c.message_id, c.tipo_servicio, c.actividad, c.hotel, c.punto_llegada, c.vuelo,
+        c.agencia, c.numero_servicio, c.adultos, c.ninos, c.infantes, c.creado
+      FROM clasificacion c JOIN op_servicios o ON o.servicio_id = c.id
+      WHERE lower(regexp_replace(trim(c.nombre_cliente), '\\s+', ' ', 'g')) = $1 AND ($2 = '*' OR lower(regexp_replace(trim(COALESCE(c.agencia, '')), '\\s+', ' ', 'g')) = $2)
+      ORDER BY o.fecha DESC, o.id LIMIT 400`, [normal(nombre), agencia === '*' ? '*' : normal(agencia === 'Directo' ? '' : agencia)])).rows;
+    const m = new Map();
+    for (const f of filas) { const k = f.message_id || 'id:' + f.servicio_id; if (!m.has(k)) m.set(k, []); m.get(k).push(f); }
+    return [...m.values()].map(l => {
+      const vivos = l.filter(x => x.estado !== 'cancelado'), fechas = l.map(x => x.fecha).filter(Boolean).sort();
+      return { numero: Math.min(...l.map(x => x.servicio_id)), op_id: l[0].id, agencia: l[0].agencia || 'Directo', 
+        desde: fechas[0] || '', hasta: fechas[fechas.length - 1] || '', cancelada: !vivos.length, cortesia: l.some(x => x.cortesia), pax: Math.max(...l.map(x => paxTotal(x))),
+        servicios: l.map(x => ({ tipo: tipoDe(x), fecha: x.fecha, lugar: x.hotel || x.actividad || x.punto_llegada || '', vuelo: x.vuelo || '', estado: x.estado })),
+        ...(conPrecios ? { venta: dinero(vivos.reduce((a, x) => a + (Number(x.precio) || 0) + (Number(x.extras) || 0), 0)) } : {}) };
+    });
+  }
+  async function guardarCliente(u, f) {
+    const nombre = txt(f.nombre, 120); if (!nombre) throw error('Falta el nombre del cliente.');
+    const clave = f.clave && String(f.clave).includes('|') ? String(f.clave).slice(0, 300) : claveCliente(nombre, f.agencia === 'Directo' ? '' : f.agencia);
+    await client.query(`INSERT INTO op_clientes (clave, nombre, agencia, pais, telefono, email, notas) VALUES ($1, $2, $3, $4, $5, $6, $7)
+      ON CONFLICT (clave) DO UPDATE SET nombre = EXCLUDED.nombre, agencia = EXCLUDED.agencia, pais = EXCLUDED.pais, telefono = EXCLUDED.telefono, email = EXCLUDED.email, notas = EXCLUDED.notas, actualizado = NOW()`,
+      [clave, nombre, txt(f.agencia, 120), txt(f.pais, 60), txt(f.telefono, 40), txt(f.email, 120), txt(f.notas, 1000)]);
+    await registrar(u, 'op_cliente', 'cliente', nombre, '', txt(f.pais, 60), '');
+    return { ok: true, clave };
+  }
   // ---------- Administración: ganancias por día / mes / agencia / tipo ----------
   async function ganancias(p) {
     const fechaOk = x => /^\d{4}-\d{2}-\d{2}$/.test(x || '') ? x : '';
     const hoy = hoyLocal();
     const desde = fechaOk(p.get('desde')) || hoy.slice(0, 8) + '01', hasta = fechaOk(p.get('hasta')) || hoy;
     const sede = txt(p.get('sede'), 60);
-    const filas = (await client.query(`SELECT o.id, o.fecha, o.precio, o.costo, o.extras, o.sede, o.chofer_id, o.proveedor_id, c.agencia, c.tipo_servicio, c.actividad, c.adultos, c.ninos, c.infantes, c.message_id, c.id AS sid
+    const filas = (await client.query(`SELECT o.id, o.fecha, o.precio, o.costo, o.extras, o.sede, o.chofer_id, o.proveedor_id, o.cortesia, c.agencia, c.tipo_servicio, c.actividad, c.adultos, c.ninos, c.infantes, c.message_id, c.id AS sid
       FROM op_servicios o JOIN clasificacion c ON c.id = o.servicio_id
       WHERE o.estado <> 'cancelado' AND o.fecha BETWEEN $1 AND $2 AND ($3 = '' OR o.sede = $3)`, [desde, hasta, sede])).rows;
     const suma = (l) => { const venta = l.reduce((a, x) => a + (x.precio === null ? 0 : Number(x.precio) + Number(x.extras || 0)), 0), costo = l.reduce((a, x) => a + (x.costo === null ? 0 : Number(x.costo)), 0);
       return { servicios: l.length, reservas: new Set(l.map(x => x.message_id || 'id:' + x.sid)).size, pax: l.reduce((a, x) => a + paxTotal(x), 0), venta: dinero(venta), costo: dinero(costo), ganancia: dinero(venta - costo),
-        margen: venta ? Math.round((venta - costo) / venta * 1000) / 10 : 0, sin_precio: l.filter(x => x.precio === null).length, sin_costo: l.filter(x => x.costo === null).length }; };
+        margen: venta ? Math.round((venta - costo) / venta * 1000) / 10 : 0, sin_precio: l.filter(x => x.precio === null).length, sin_costo: l.filter(x => x.costo === null).length,
+        cortesias: l.filter(x => x.cortesia).length, costo_cortesias: dinero(l.filter(x => x.cortesia).reduce((a, x) => a + (Number(x.costo) || 0), 0)) }; };
     const agrupar = (fn) => { const m = new Map(); for (const x of filas) { const k = fn(x); if (!m.has(k)) m.set(k, []); m.get(k).push(x); } return [...m.entries()].map(([k, l]) => ({ k, ...suma(l) })); };
     const dias = agrupar(x => x.fecha).sort((a, b) => a.k.localeCompare(b.k));
     const meses = agrupar(x => String(x.fecha).slice(0, 7)).sort((a, b) => a.k.localeCompare(b.k));
@@ -1522,7 +1599,27 @@ module.exports = function crearOperaciones({ client, config, registrar, fechaSer
       const cs = correos.filter(x => claves.includes(x.k)).flatMap(x => x.l || []);
       return { ...a, reservas: st.reduce((s, x) => s + x.reservas, 0), venta: dinero(st.reduce((s, x) => s + Number(x.venta), 0)), ultima: st.map(x => x.ultima).filter(Boolean).sort().pop() || null,
         correos: [...new Set([a.email, ...cs].filter(Boolean))].slice(0, 6) };
-    }) };
+    }), sin_ficha: stats.filter(x => x.k && !ags.some(a => [a.nombre, ...String(a.alias || '').split(',')].map(y => y.trim().toLowerCase()).includes(x.k)))
+      .sort((a, b) => b.reservas - a.reservas).slice(0, 40).map(x => ({ nombre: x.k, reservas: x.reservas })) };
+  }
+  // ---------- Precios de venta por tipo de agencia y país (pantalla Agencias, 3 dic) ----------
+  const COLS_EXCEL_TARIFAS = [['servicio', 'Servicio'], ['nombre', 'Nombre'], ['aeropuerto', 'Aeropuerto'], ['zona', 'Zona'], ['modalidad', 'Modalidad'], ['cobro', 'Cobro'],
+    ['pax_desde', 'Pax desde'], ['pax_hasta', 'Pax hasta'], ['precio_vehiculo', 'Precio vehiculo'], ['precio_adulto', 'Adulto'], ['precio_nino', 'Nino'], ['precio_infante', 'Infante'],
+    ['desde', 'Temporada desde'], ['hasta', 'Temporada hasta'], ['notas', 'Notas']];
+  async function preciosAgencias() {
+    const tarifarios = (await client.query("SELECT * FROM op_tarifarios WHERE tipo = 'venta' ORDER BY activo DESC, lower(mercado), lower(tipo_agencia), lower(nombre)")).rows;
+    const tarifas = (await client.query("SELECT f.* FROM op_tarifas f JOIN op_tarifarios t ON t.id = f.tarifario_id WHERE t.tipo = 'venta' ORDER BY f.tarifario_id, f.servicio, f.nombre, f.zona, f.pax_desde")).rows
+      .map(f => ({ ...f, precio_vehiculo: Number(f.precio_vehiculo), precio_adulto: Number(f.precio_adulto), precio_nino: Number(f.precio_nino), precio_infante: Number(f.precio_infante) }));
+    const agencias = (await client.query('SELECT id, nombre, mercado, tipo_agencia, tarifario_id FROM op_agencias WHERE activo ORDER BY lower(nombre)')).rows;
+    return { tarifarios, tarifas, agencias, tipos_tarifa: TIPOS_TARIFA };
+  }
+  async function excelTarifario(id, cualquiera) {
+    const t = (await client.query(`SELECT * FROM op_tarifarios WHERE id = $1 ${cualquiera ? '' : "AND tipo = 'venta'"}`, [Number(id)])).rows[0];
+    if (!t) throw error('Ese tarifario no existe.', 404);
+    const filas = (await client.query('SELECT * FROM op_tarifas WHERE tarifario_id = $1 ORDER BY servicio, nombre, zona, pax_desde', [t.id])).rows;
+    const cab = Object.fromEntries(COLS_EXCEL_TARIFAS.map(([, et], i) => [i + 1, { v: et }]));
+    const cuerpo = filas.map(f => Object.fromEntries(COLS_EXCEL_TARIFAS.map(([k], i) => { const v = f[k]; return [i + 1, { v: v === null || v === undefined ? '' : (typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v) && /precio|pax/.test(k) ? Number(v) : v) }]; })));
+    return { nombre: t.nombre, buf: escribirExcel([{ nombre: 'Tarifas', filas: [cab, ...cuerpo] }]) };
   }
 
   // ---------- rutas del panel ----------
@@ -1630,6 +1727,7 @@ module.exports = function crearOperaciones({ client, config, registrar, fechaSer
         res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="reporte-${r.tipo}-${r.desde}-a-${r.hasta}.csv"` });
         return res.end('﻿' + lineas.join('\r\n'));
       }
+      if (req.method === 'POST' && url === '/api/op/reserva/cortesia') { pide('asignar_servicios'); const f = await leerCuerpo(req); return json(res, 200, await marcarCortesia(u, { id: f.id, cortesia: f.cortesia === true })); }
       if (req.method === 'POST' && url === '/api/op/cortesia') { pide('asignar_servicios'); return json(res, 200, await agregarCortesia(u, await leerCuerpo(req))); }
       if (req.method === 'POST' && url === '/api/op/cortesia/quitar') { pide('asignar_servicios'); return json(res, 200, await quitarCortesia(u, await leerCuerpo(req))); }
       // Proforma (una por reserva) y vouchers (uno por pasajero): todos los servicios de la misma reserva.
@@ -1642,6 +1740,9 @@ module.exports = function crearOperaciones({ client, config, registrar, fechaSer
       }
       if (req.method === 'GET' && url === '/api/op/aviones') { pide('ver_vuelos', 'No tienes permiso para ver los vuelos.'); return json(res, 200, await buscarAviones(p.get('ahora') === '1')); }
       // ---------- Reservas (lo registrado en el panel de correo + las manuales) ----------
+      if (req.method === 'GET' && url === '/api/op/clientes') { pide('ver_reservas_op', 'No tienes permiso para ver las reservas.'); return json(res, 200, await listaClientes(p)); }
+      if (req.method === 'GET' && url === '/api/op/clientes/historial') { pide('ver_reservas_op', 'No tienes permiso para ver las reservas.'); return json(res, 200, await historialCliente(p.get('nombre') || '', p.get('agencia') ?? '*', prog || puede('ver_precios'))); }
+      if (req.method === 'POST' && url === '/api/op/clientes') { pide('ver_reservas_op', 'No tienes permiso para ver las reservas.'); return json(res, 200, await guardarCliente(u, await leerCuerpo(req))); }
       if (req.method === 'GET' && url === '/api/op/reservas') { pide('ver_reservas_op', 'No tienes permiso para ver las reservas.'); return json(res, 200, await listaReservas(p, prog || puede('ver_precios'))); }
       // Reloj de Operaciones: mientras la ficha de la reserva está abierta aquí, el tiempo se suma a la del correo.
       if (req.method === 'POST' && url === '/api/op/tiempo/latido') {
@@ -2075,9 +2176,35 @@ ${rec.nota ? `<div style="grid-column:1/-1"><b>Nota</b>${esc2(rec.nota)}</div>` 
         const busca = String(p.get('q') || '').trim().toLowerCase().slice(0, 80).replace(/[%_\\]/g, '\\$&');
         const anio = Number(p.get('anio')) || 0;
         const pagina = Math.max(1, Number(p.get('pagina')) || 1);
-        const total = Number((await client.query(`SELECT COUNT(*)::int AS n FROM archivo_reservas WHERE ($1 = '' OR buscable LIKE '%' || $1 || '%') AND ($2 = 0 OR anio = $2)`, [busca, anio])).rows[0].n);
-        const filas = (await client.query(`SELECT reserva_id, anio, cliente, agencia, fecha_servicio, total, version, actualizado FROM archivo_reservas WHERE ($1 = '' OR buscable LIKE '%' || $1 || '%') AND ($2 = 0 OR anio = $2) ORDER BY reserva_id DESC LIMIT 50 OFFSET $3`, [busca, anio, (pagina - 1) * 50])).rows;
-        return json(res, 200, { total, pagina, reservas: filas.map(r => ({ ...r, total: Number(r.total) })) });
+        // Ver por cliente, agencia o fecha (3 dic): se traen hasta 600 para agrupar en pantalla; por reserva va de 50 en 50.
+        const por = ['cliente', 'agencia', 'fecha'].includes(p.get('por')) ? p.get('por') : 'reserva';
+        const mes = /^\d{4}-\d{2}$/.test(p.get('mes') || '') ? p.get('mes') : '', dia = /^\d{4}-\d{2}-\d{2}$/.test(p.get('dia') || '') ? p.get('dia') : '';
+        const filtro = `($1 = '' OR a.buscable LIKE '%' || $1 || '%') AND ($2 = 0 OR a.anio = $2) AND ($3 = '' OR a.fecha_servicio LIKE $3 || '%')`;
+        const fecha = dia || mes;
+        const total = Number((await client.query(`SELECT COUNT(*)::int AS n FROM archivo_reservas a WHERE ${filtro}`, [busca, anio, fecha])).rows[0].n);
+        const limite = por === 'reserva' ? 50 : 600, desde = por === 'reserva' ? (pagina - 1) * 50 : 0;
+        const orden = por === 'fecha' ? "a.fecha_servicio DESC, a.reserva_id DESC" : por === 'cliente' ? 'lower(a.cliente), a.reserva_id DESC' : por === 'agencia' ? 'lower(a.agencia), a.reserva_id DESC' : 'a.reserva_id DESC';
+        const filas = (await client.query(`SELECT a.reserva_id, a.anio, a.cliente, a.agencia, a.fecha_servicio, a.total, a.version, a.actualizado, o.id AS op_id, COALESCE(o.cortesia, FALSE) AS cortesia, o.estado,
+            a.snapshot->>'hotel' AS hotel, a.snapshot->>'vuelo' AS vuelo, a.snapshot->>'hora' AS hora
+          FROM archivo_reservas a LEFT JOIN op_servicios o ON o.servicio_id = a.reserva_id WHERE ${filtro} ORDER BY ${orden} LIMIT ${limite} OFFSET $4`, [busca, anio, fecha, desde])).rows;
+        const conPrecio = prog || puede('ver_precios');
+        return json(res, 200, { total, pagina, por, reservas: filas.map(r => ({ ...r, total: conPrecio ? Number(r.total) : undefined })) });
+      }
+      // Calendario del archivo: cuántos servicios hay cada día del mes.
+      if (req.method === 'GET' && url === '/api/op/archivo/calendario') {
+        pide('ver_reservas_op', 'No tienes permiso para ver las reservas.');
+        const mes = /^\d{4}-\d{2}$/.test(p.get('mes') || '') ? p.get('mes') : hoyLocal().slice(0, 7);
+        const dias = (await client.query("SELECT fecha_servicio AS dia, COUNT(*)::int AS n FROM archivo_reservas WHERE fecha_servicio LIKE $1 || '%' GROUP BY 1", [mes])).rows;
+        return json(res, 200, { mes, dias });
+      }
+      // Datos de una reserva tal como están guardados (para editarla desde el Archivo).
+      if (req.method === 'GET' && url === '/api/op/reserva/datos') {
+        pide('ver_reservas_op', 'No tienes permiso para ver las reservas.');
+        const fila = (await client.query('SELECT id, message_id FROM clasificacion WHERE id = $1', [Number(p.get('id')) || 0])).rows[0];
+        if (!fila) return json(res, 404, { error: 'Esa reserva no existe.' });
+        const servicios = (await client.query(`SELECT id, nombre_cliente, telefono, agencia, tipo_servicio, actividad, fecha_servicio, hora_servicio, vuelo, aeropuerto, hotel, punto_partida, punto_llegada,
+            adultos, ninos, infantes, motivo, numero_servicio FROM clasificacion WHERE id = $1 OR (COALESCE(message_id, '') <> '' AND message_id = $2) ORDER BY id`, [fila.id, fila.message_id || ''])).rows;
+        return json(res, 200, { id: fila.id, servicios, puede_editar: prog || puede('editar_ia'), puede_agencia: prog || puede('editar_reservas') });
       }
       if (req.method === 'GET' && url === '/api/op/archivo/detalle') {
         pide('ver_reservas_op', 'No tienes permiso para ver las reservas.');
@@ -2188,13 +2315,57 @@ ${rec.nota ? `<div style="grid-column:1/-1"><b>Nota</b>${esc2(rec.nota)}</div>` 
         return json(res, 200, await ajustarPrecio(u, f.id, { costo: f.costo, motivo: f.motivo || 'Costo corregido en Administración' }));
       }
       if (req.method === 'GET' && url === '/api/op/admin/agencias') { pide('ver_agencias', 'No tienes permiso para ver las agencias.'); return json(res, 200, await directorioAgencias()); }
+      if (url.startsWith('/api/op/admin/precios')) {
+        pide('ver_agencias', 'No tienes permiso para ver las agencias.');
+        if (req.method === 'GET' && url === '/api/op/admin/precios') return json(res, 200, await preciosAgencias());
+        if (req.method === 'GET' && url === '/api/op/admin/precios/excel') {
+          const x = await excelTarifario(p.get('tarifario'));
+          res.writeHead(200, { 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Content-Disposition': `attachment; filename="tarifario.xlsx"; filename*=UTF-8''${encodeURIComponent(x.nombre.replace(/[\\/:*?"<>|]/g, ' ') + '.xlsx')}`, 'Cache-Control': 'no-store' });
+          return res.end(x.buf);
+        }
+        pide('editar_agencias', 'No tienes permiso para editar precios.');
+        const f = req.method === 'POST' ? await leerCuerpo(req) : {};
+        const deVenta = async id => { if (!(await client.query("SELECT 1 FROM op_tarifarios WHERE id = $1 AND tipo = 'venta'", [Number(id)])).rowCount) throw error('Ese tarifario no existe.'); };
+        if (url === '/api/op/admin/precios/tarifario') {
+          if (!txt(f.nombre)) throw error('Ponle nombre al tarifario (ej.: Mayorista Perú).');
+          if (f.tipo_agencia && !['mayorista', 'minorista'].includes(f.tipo_agencia)) throw error('El tipo es mayorista o minorista.');
+          if (f.id) await deVenta(f.id);
+          return json(res, 200, await guardarCatalogo(u, 'tarifarios', { ...f, tipo: 'venta' }));
+        }
+        if (url === '/api/op/admin/precios/tarifario/borrar') { await deVenta(f.id); return json(res, 200, await borrarCatalogo(u, 'tarifarios', f.id)); }
+        if (url === '/api/op/admin/precios/tarifa') {
+          if (f.id) { const t = (await client.query('SELECT tarifario_id FROM op_tarifas WHERE id = $1', [Number(f.id)])).rows[0]; if (!t) throw error('Esa tarifa no existe.'); await deVenta(t.tarifario_id); }
+          else await deVenta(f.tarifario_id);
+          return json(res, 200, await guardarCatalogo(u, 'tarifas', f));
+        }
+        if (url === '/api/op/admin/precios/tarifa/borrar') { const t = (await client.query('SELECT tarifario_id FROM op_tarifas WHERE id = $1', [Number(f.id)])).rows[0]; if (!t) throw error('Esa tarifa no existe.'); await deVenta(t.tarifario_id); return json(res, 200, await borrarCatalogo(u, 'tarifas', f.id)); }
+        if (url === '/api/op/admin/precios/importar') {
+          await deVenta(f.tarifario_id);
+          const r = await importarExcel(u, { base64: f.base64, tarifario_id: f.tarifario_id, reemplazar: Boolean(f.reemplazar) });
+          const ids = (await client.query("SELECT id FROM op_servicios WHERE fecha >= $1 AND estado <> 'cancelado' AND NOT precio_manual", [hoyLocal()])).rows.map(x => x.id);
+          if (ids.length) await recalcular(u, ids);
+          return json(res, 200, { ...r, recalculados: ids.length });
+        }
+        if (url === '/api/op/admin/precios/recalcular') {
+          const ids = (await client.query("SELECT id FROM op_servicios WHERE fecha >= $1 AND estado <> 'cancelado' AND NOT precio_manual", [hoyLocal()])).rows.map(x => x.id);
+          if (ids.length) await recalcular(u, ids);
+          return json(res, 200, { ok: true, recalculados: ids.length });
+        }
+        return json(res, 404, { error: 'Ruta no encontrada' });
+      }
       if (req.method === 'POST' && url === '/api/op/admin/agencia') { pide('editar_agencias', 'No tienes permiso para editar agencias.'); const f = await leerCuerpo(req); cacheAgencias.t = 0; return json(res, 200, await guardarCatalogo(u, 'agencias', f)); }
       if (req.method === 'POST' && url === '/api/op/whatsapp') { pide('asignar_servicios'); const f = await leerCuerpo(req); return json(res, 200, await enviarWhatsApp(u, f.id)); }
       if (req.method === 'POST' && url === '/api/op/vuelos/ahora') { pide('asignar_servicios'); mod('vuelos', 'Vuelos en vivo'); return json(res, 200, await vigilarVuelos(true)); }
 
       // ----- Configuración (solo con "configurar_operaciones") -----
       if (url.startsWith('/api/op/config')) {
-        pide('configurar_operaciones', 'Solo el Programador (o quien tenga "Configurar operaciones") cambia esto.');
+        // Desde el 3 dic solo entra el Programador (pedido del dueño), aunque alguien tenga el permiso «Configurar operaciones».
+        if (!prog) throw error('Solo el Programador entra a Configuración.', 403);
+        if (req.method === 'GET' && url === '/api/op/config/excel') {
+          const x = await excelTarifario(p.get('tarifario'), true);
+          res.writeHead(200, { 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Content-Disposition': `attachment; filename="tarifario.xlsx"; filename*=UTF-8''${encodeURIComponent(x.nombre.replace(/[\\/:*?"<>|]/g, ' ') + '.xlsx')}`, 'Cache-Control': 'no-store' });
+          return res.end(x.buf);
+        }
         if (req.method === 'GET' && url === '/api/op/config') {
           const [tarifarios, tarifas, agencias2, hoteles2, choferes, vehiculos, proveedores, paquetes, cortesias] = await Promise.all([
             client.query('SELECT * FROM op_tarifarios ORDER BY tipo, nombre'), client.query('SELECT * FROM op_tarifas ORDER BY tarifario_id, servicio, nombre, zona, pax_desde'),

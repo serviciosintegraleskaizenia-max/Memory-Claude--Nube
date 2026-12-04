@@ -249,6 +249,31 @@
 </aside>
 
 <script>
+// Hora militar (24 h) en todo el panel (pedido del dueño, 3 dic): los vuelos y los servicios se trabajan así.
+// Toda hora que se muestra sale en 24 h, y las cajas de hora se escriben HH:MM (si escriben «1430» queda «14:30»).
+(() => {
+  const h23 = o => (o && (o.hour12 !== undefined || o.hourCycle)) ? o : Object.assign({}, o || {}, { hourCycle: 'h23' });
+  const t = Date.prototype.toLocaleTimeString, s = Date.prototype.toLocaleString;
+  Date.prototype.toLocaleTimeString = function (l, o) { return t.call(this, l, h23(o)); };
+  Date.prototype.toLocaleString = function (l, o) { return s.call(this, l, h23(o)); };
+  const arreglar = el => {
+    if (el.type !== 'time' || el.dataset.h24) return;
+    const v = el.value; el.type = 'text'; el.dataset.h24 = '1'; el.inputMode = 'numeric'; el.maxLength = 5;
+    el.placeholder = el.placeholder || 'HH:MM'; el.title = el.title || 'Hora en 24 h (ej. 14:30)'; el.value = v;
+  };
+  const normal = el => {
+    const d = el.value.replace(/\D/g, '');
+    if (!d) { el.value = ''; return; }
+    const [h, m] = d.length <= 2 ? [d, '0'] : d.length === 3 ? [d.slice(0, 1), d.slice(1)] : [d.slice(0, 2), d.slice(2, 4)];
+    el.value = String(Math.min(23, Number(h))).padStart(2, '0') + ':' + String(Math.min(59, Number(m))).padStart(2, '0');
+  };
+  document.addEventListener('input', e => { const el = e.target; if (el.dataset && el.dataset.h24) el.value = el.value.replace(/[^\d:]/g, '').slice(0, 5); }, true);
+  for (const ev of ['change', 'blur']) document.addEventListener(ev, e => { const el = e.target; if (el.dataset && el.dataset.h24) normal(el); }, true);
+  const revisar = n => { if (n.nodeType !== 1) return; if (n.matches && n.matches('input[type=time]')) arreglar(n); if (n.querySelectorAll) n.querySelectorAll('input[type=time]').forEach(arreglar); };
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(revisar))).observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener('DOMContentLoaded', () => revisar(document.documentElement));
+})();
+
 const ZONA = 'America/Santo_Domingo';
 let datos = null;
 let periodoSerie = 7;

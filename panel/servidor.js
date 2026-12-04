@@ -65,7 +65,7 @@ async function contactosOutlookDiario() {
   const r = await correoExtras.traerDeOutlook(o);
   console.log('Contactos de Outlook:', r.ok ? `${r.nuevos} nuevos de ${r.revisados}` : r.buzones.map(b => b.buzon + ': ' + (b.error || 'ok')).join(' · '));
 }
-const PERMISOS = ['ver_reservas', 'cambiar_estado', 'responder_correo', 'enviar_correo', 'editar_reservas', 'ver_todas_empresas', 'administrar_usuarios', 'ver_auditoria', 'usar_chat', 'exportar_datos', 'ver_correo_completo', 'mostrar_imagenes', 'descargar_adjuntos', 'guardar_copia', 'recibir_reservas', 'supervisar', 'ver_control', 'configurar_empresa', 'probar_asistente', 'editar_ia', 'ver_crm', 'entrenar_ia', 'aprobar_ia', 'ver_entrenamiento', 'oficina_demo', 'oficina_gastos_editar', 'oficina_admin_kaizen', 'oficina_admin_centralia',
+const PERMISOS = ['usar_desk', 'ver_reservas', 'cambiar_estado', 'responder_correo', 'enviar_correo', 'editar_reservas', 'ver_todas_empresas', 'administrar_usuarios', 'ver_auditoria', 'usar_chat', 'exportar_datos', 'ver_correo_completo', 'mostrar_imagenes', 'descargar_adjuntos', 'guardar_copia', 'recibir_reservas', 'supervisar', 'ver_control', 'configurar_empresa', 'probar_asistente', 'editar_ia', 'ver_crm', 'entrenar_ia', 'aprobar_ia', 'ver_entrenamiento', 'oficina_demo', 'oficina_gastos_editar', 'oficina_admin_kaizen', 'oficina_admin_centralia',
   // Operaciones (reservas → choferes), en construcción: mientras no se publica solo lo ve el Programador.
   'ver_operaciones', 'asignar_servicios', 'imprimir_operativo', 'ver_choferes_vivo', 'crear_reservas', 'crear_paquetes', 'ver_precios', 'ver_reportes_op', 'configurar_operaciones',
   'ver_reservas_op', 'ver_vuelos', 'ver_administracion', 'ver_boletas', 'editar_costos', 'ver_agencias', 'editar_agencias', 'ver_pagos',
@@ -1943,6 +1943,30 @@ http.createServer(async (req, res) => {
       return json(res, 200, r.rows[0] || { nombre: 'Somos Viajes Punta Cana', rnc: '', direccion: '', banner_enlace: '' });
     }
 
+    // Zentralia Desk pregunta si un usuario de este panel puede entrar con su misma clave (petición firmada con la clave que puso Oficina).
+    if (req.method === 'POST' && url === '/api/desk-verificar') {
+      const v = await vinculoDesk();
+      if (!v) return json(res, 404, { error: 'Zentralia Desk no está conectado a este panel.' });
+      const f = await leerCuerpo(req);
+      const cuerpo = JSON.stringify({ usuario: String(f.usuario || ''), clave: String(f.clave || ''), t: String(f.t || '') });
+      const esperada = crypto.createHmac('sha256', v.clave).update(cuerpo).digest('hex'), firma = String(req.headers['x-firma'] || '');
+      if (firma.length !== esperada.length || !crypto.timingSafeEqual(Buffer.from(firma), Buffer.from(esperada)) || Math.abs(Date.now() - Number(f.t)) > 60000) return json(res, 403, { error: 'Petición no válida.' });
+      const nombreIntento = String(f.usuario || 'desconocido').slice(0, 50);
+      if (await bloqueoActivo('usuario', nombreIntento)) return json(res, 429, { error: 'Demasiados intentos fallidos. Espera 15 minutos.' });
+      const ud = (await client.query('SELECT * FROM usuarios WHERE usuario = $1 AND activo = TRUE', [f.usuario || ''])).rows[0];
+      if (!ud || !(await bcrypt.compare(String(f.clave || ''), ud.password_hash))) {
+        await registrar({ usuario: nombreIntento, nombre: '' }, 'login_fallido', 'sesion', '', '', '', 'Zentralia Desk: usuario o contraseña incorrectos');
+        if (contarFallo('usuario', nombreIntento) >= MAX_FALLOS_USUARIO) await bloquear('usuario', nombreIntento, 'Demasiados intentos fallidos (Zentralia Desk)');
+        return json(res, 401, { error: 'Usuario o contraseña incorrectos.' });
+      }
+      const bloqueoCuenta = await cuenta.motivoBloqueo(ud);
+      if (bloqueoCuenta) return json(res, 403, { error: bloqueoCuenta });
+      const pd = permisosDe(ud, await mapaGrupos());
+      if (ud.grupo !== 'Programador' && !pd.usar_desk) return json(res, 403, { error: 'Tu usuario no tiene permiso para entrar a Zentralia Desk. Pídeselo a tu gerente.' });
+      fallosLogin.delete('usuario:' + nombreIntento);
+      await registrar(ud, 'desk_login', 'sesion', ud.usuario, '', '', 'Entró a Zentralia Desk con su usuario del correo');
+      return json(res, 200, { ok: true, nombre: ud.nombre || ud.usuario, gerente: ['Gerente', 'Programador'].includes(ud.grupo) });
+    }
     if (req.method === 'POST' && url === '/api/login') {
       const { usuario, password } = await leerCuerpo(req);
       const nombreIntento = String(usuario || 'desconocido').slice(0, 50);
@@ -2080,7 +2104,7 @@ http.createServer(async (req, res) => {
         operaciones: await operaciones.estadoPublico(u).catch(() => null),
         crm: await crm.estadoPublico(u).catch(() => null),
         // Botón «🖥️ Zentralia Desk» (reemplaza al CRM cuando la empresa tiene el Desk encendido).
-        desk: (['Gerente', 'Programador'].includes(u.grupo) || ((await crm.estadoPublico(u).catch(() => null)) || {}).puedeVer) ? Boolean(await vinculoDesk()) : false,
+        desk: (u.grupo === 'Programador' || permisos.usar_desk) ? Boolean(await vinculoDesk()) : false,
         dos_pasos: necesitaDosPasos(u) ? (u.email ? 'activa' : 'sin_correo') : 'no'
       });
     }
@@ -2093,8 +2117,7 @@ http.createServer(async (req, res) => {
 
     if (req.method === 'POST' && url === '/api/desk-entrar') {
       if (u.debe_cambiar) return json(res, 403, { error: 'Debes cambiar tu contraseña antes de continuar.', debe_cambiar: true });
-      const puedeCrm = ((await crm.estadoPublico(u).catch(() => null)) || {}).puedeVer;
-      if (!['Gerente', 'Programador'].includes(u.grupo) && !puedeCrm) return json(res, 403, { error: 'No tienes acceso a Zentralia Desk. Pídeselo a tu gerente.' });
+      if (u.grupo !== 'Programador' && !permisosDe(u, await mapaGrupos()).usar_desk) return json(res, 403, { error: 'No tienes permiso para entrar a Zentralia Desk. Pídeselo a tu gerente.' });
       const v = await vinculoDesk();
       if (!v) return json(res, 404, { error: 'Zentralia Desk no está conectado a este panel. Kaizen lo conecta desde Oficina.' });
       // Enlace firmado con la clave que puso Oficina: vale 2 minutos y una sola vez (el Desk lo comprueba).
@@ -2171,6 +2194,16 @@ http.createServer(async (req, res) => {
 
     const permisos = u.permisosFijos || permisosDe(u, await mapaGrupos());
     const puede = p => Boolean(permisos[p]);
+
+    // Pagar la mensualidad y subir el voucher (3 dic): llega a Oficina → Administración → Ingresos para aprobarlo.
+    if (req.method === 'GET' && url === '/api/cuenta/pago') {
+      const d = await cuenta.datosPago(u, permisos);
+      return d ? json(res, 200, d) : json(res, 403, { error: 'Solo el usuario principal de la empresa puede pagar desde aquí.' });
+    }
+    if (req.method === 'POST' && url === '/api/cuenta/voucher') {
+      const r = await cuenta.subirVoucher(u, permisos, await leerCuerpo(req));
+      return r.ok ? json(res, 200, r) : json(res, r.status || 400, { error: r.error });
+    }
 
     if (url.startsWith('/api/crm/')) return crm.manejar(req, res, url, u, { json, leerCuerpo });
     if (url.startsWith('/api/facturas')) return facturas.manejarFacturas(req, res, url, u, { json, leerCuerpo, puede, client, operaciones, motor: motorCorreo });
@@ -2473,8 +2506,15 @@ http.createServer(async (req, res) => {
       const delCorreo = (await client.query(
         "SELECT * FROM clasificacion WHERE id = $1 OR (COALESCE(message_id, '') <> '' AND message_id = $2) ORDER BY id", [fila.id, fila.message_id || '']
       )).rows;
-      const limpiar = (campo, v) => {
+      // tipo = tipo del servicio (el nuevo si lo cambian). Solo llegadas (IN) y salidas (OUT) llevan aeropuerto y vuelo:
+      // en interhotel y actividad no se exige el código de 3 letras (pedido de Somos Viajes, 3 dic). «N/A» siempre se acepta.
+      const limpiar = (campo, v, tipo) => {
         const def = CAMPOS_IA[campo];
+        if (campo === 'aeropuerto') {
+          const t0 = String(v ?? '').replace(/\s+/g, ' ').trim().toUpperCase();
+          if (/^(N\/?A|NO APLICA)$/.test(t0)) return 'N/A';
+          if (tipo !== 'IN' && tipo !== 'OUT') return t0.slice(0, 80);
+        }
         if (def.numero) {
           const n = Number(v);
           if (!Number.isInteger(n) || n < 0 || n > 999) throw new Error(`La cantidad de ${campo} debe ser un número entero.`);
@@ -2500,7 +2540,7 @@ http.createServer(async (req, res) => {
           if (!s) throw new Error('Ese servicio no es de esta reserva.');
           for (const campo of Object.keys(CAMPOS_IA)) {
             if (campo === 'nombre_cliente' || campo === 'telefono' || x[campo] === undefined) continue;
-            const nuevo = limpiar(campo, x[campo]);
+            const nuevo = limpiar(campo, x[campo], String(x.tipo_servicio ?? s.tipo_servicio ?? '').trim().toUpperCase());
             if (String(s[campo] ?? '') !== String(nuevo)) cambios.push({ id: s.id, campo, antes: s[campo] ?? '', nuevo });
           }
         }

@@ -483,3 +483,239 @@ Cuando termine todo lo de Meta y WhatsApp, recordarle al dueño: **chat de las p
 - Prueba `panel/plataforma/desk-entrar.prueba.js` 19/19 (enlace alterado y repetido se rechazan).
 - Cómo se separan las empresas en el Desk: cada empresa es una **cuenta** del panel del cliente; todo (clientes, ventas, inventario,
   usuarios, IA) se guarda con su cuenta; cada usuario pertenece a una sola cuenta; la dirección es la misma para todas.
+
+## 3 dic (noche, 5) · Usuarios y accesos, Programador único, direcciones propias y hora militar
+- Pedido: el dueño encontraba confuso que los usuarios se crearan solos, que hubiera un usuario distinto por empresa, el botón «Entrar» (no le servía)
+  y cómo entran los de Somos Viajes, que ya trabajan con usuario y clave.
+- Respuestas del dueño:
+  - **Usuario Programador único.**
+  - **Cada empresa con su subdominio** (Somos Viajes: `somosviajes-desk.kaizenia.app`, ruta creada → localhost:3110).
+  - **Somos Viajes entra con la misma clave del correo**, solo quien tenga el permiso nuevo **«Entrar a Zentralia Desk» (`usar_desk`)**.
+  - Sección nueva **Oficina → 👥 Usuarios y accesos**.
+- Hecho:
+  - **Programador único** (`desk_programador`): mismo usuario y clave en todas las empresas.
+    - Por la dirección de una empresa entra directo; por una dirección general va a `/desk/elegir`.
+    - En el Desk: menú → «🔁 Cambiar de empresa». Se crea o cambia en Usuarios y accesos.
+  - **Dirección propia del Desk** de cada empresa (`cuentas.desk_dominio`): el Desk reconoce la empresa por la dirección.
+  - **Entrar con la clave del correo:** el Desk le pregunta al panel de correo (`/api/desk-verificar`, petición firmada, vale 60 s) por el usuario, la clave y el permiso `usar_desk`.
+    - Respeta los bloqueos por intentos fallidos.
+    - El usuario queda en el Desk como «Panel de correo» (gerente si es Gerente o Programador).
+    - El botón «🖥️ Zentralia Desk» del panel de correo también depende de `usar_desk`.
+  - **Usuarios y accesos:** se elige la empresa y se ven:
+    - Usuarios del correo: activar, cambiar clave y «Entra al Desk».
+    - Usuarios del Desk: nombre, usuario, cargo, qué ve, clave (la del principal cambia la de la cuenta) y activar.
+  - **Hora militar (24 h)** en el panel de correo, Operaciones, Control, CRM y la app del chofer:
+    - Todas las horas que se muestran.
+    - Las cajas de hora se escriben HH:MM («1430» → «14:30»).
+    - También el mensaje automático de fuera de horario.
+- Pruebas:
+  - `panel/plataforma/accesos.prueba.js` 28/28.
+  - desk-entrar 19/19 · separación 5/5 · oficina-v2 24/24 · woocommerce 18/18 · prompt-largo 4/4.
+  - Navegador: 24 h en las pantallas, cajas de hora, Usuarios y accesos.
+- Pendiente: el guardado en git (commit) lo bloqueó el sistema de permisos; el paquete se armó con los archivos de la carpeta.
+
+## 3 dic (noche, 6) · Arreglos urgentes (paquete armado desde la carpeta; el guardado en git lo bloqueó el sistema de permisos)
+- **Editar reserva (pedido de la clienta de Somos Viajes):** al guardar, el campo «aeropuerto» exigía siempre un código de 3 letras, también en interhotel
+  y actividad, y no aceptaba «N/A». Ahora: interhotel y actividad no se revisan; llegada y salida piden el código o «N/A». Prueba `panel/plataforma/editar-vuelo.prueba.js` 4/4.
+- **Chat:** sonido propio «tu-rún» (dos notas), distinto del «pip» de las reservas, en el panel de correo, la Oficina y el Desk.
+  El numerito rojo del botón «💬 Chat» del panel de correo ahora sube solo aunque el chat esté cerrado (antes solo al entrar).
+- **Botón del Desk en el panel de correo:** si la empresa tiene su dirección propia (Somos Viajes: `somosviajes-desk.kaizenia.app`), el Desk pasa
+  a esa dirección aunque el botón apunte a `desk.kaizenia.app`. Prueba `panel/plataforma/desk-direccion.prueba.js` 3/3.
+- **En curso: ingresos.** Respuestas del dueño:
+  - Pestaña «💵 Ingresos» en Administración.
+  - Base de clientes (también no registrados), catálogo de servicios y pago único o mensual.
+  - El cliente paga desde su panel subiendo el voucher; el dueño aprueba y sale el recibo.
+  - Avisos 5 días antes, el mismo día y cada 3 días si se atrasa.
+  - Mientras tanto, la mensualidad de noviembre de Somos Viajes (US$ 750) se registra en Calendario → noviembre → día 21 → Registrar pago.
+- **«+ Nuevo usuario del Desk»** en Oficina → 👥 Usuarios y accesos (pedido del dueño para que un amigo revise el Desk de Somos Viajes): usuario y clave propios,
+  qué ve, solo esa empresa; se desactiva cuando termine. Prueba `panel/plataforma/desk-nuevo-usuario.prueba.js` 7/7.
+
+## 3 dic (noche, 7) · Ingresos y marca del Desk (paquete armado desde la carpeta)
+- **Oficina → Administración → «💵 Ingresos»** (`panel/plataforma/ingresos.js` + pestaña en `panel/oficina.html`):
+  - Arriba: cobrado del mes, por cobrar, vencido y cuántos ingresos mensuales hay activos.
+  - **Vouchers que subieron los clientes:** ver el voucher, elegir el cobro que paga y «Aprobar y registrar» (registra el pago con ese voucher, saca el recibo y el cliente lo ve aprobado) o «Rechazar» con motivo (el cliente lo ve y puede subirlo de nuevo).
+  - **Cobros e ingresos:** por cobrar / pagados / todos, con «Registrar pago» (pide el voucher y saca el recibo).
+  - **+ Ingreso:** cliente (o «+ Cliente nuevo» sin sistema), servicio del catálogo, monto; de una vez (con fecha y «ya me pagó») o mensual (día de pago y desde qué mes).
+  - **Ingresos mensuales:** cada mes se crea solo el cobro 5 días antes del día de pago, con su aviso; se pueden pausar.
+  - **Catálogo de servicios** (Logo, Campaña Meta mensual…) y **Base de clientes** (empresas con sistema y «clientes de servicios»: `empresas.solo_cliente`, `sin_panel`).
+  - Tablas nuevas: `oficina_servicios`, `oficina_recurrentes`, `oficina_vouchers`; `oficina_pagos.recurrente_id` / `rec_mes`.
+- **Avisos de cobro:** 5 días antes (mínimo), otra vez el día que vence y cada 3 días si se atrasa (avisos de Oficina y campanita del panel).
+- **Inicio de Oficina:** «💳 N voucher(s) de clientes por revisar» → Revisar.
+- **Panel de correo del cliente:** en la franja del pago sale «💳 Pagar / subir voucher»:
+  - Muestra el monto, los datos para pagar y un campo para subir el voucher (PDF o foto, hasta 2 MB), con número de operación.
+  - Los datos para pagar salen de Oficina (datos bancarios y condiciones de cada administración). Nunca van al repositorio.
+  - Lo ve el usuario principal (el que recibe el recordatorio) o quien puede configurar la empresa.
+  - El voucher queda en `zentralia_vouchers` de la empresa. Oficina lo trae cada 2 minutos y también al abrir la pestaña Ingresos.
+  - El resultado vuelve al cliente como franja: «en revisión», «✅ Pago recibido» o «no se pudo aprobar: motivo».
+- **Marca del Desk:**
+  - Logo de la empresa en la barra de arriba; la Z de Zentralia queda en el menú.
+  - Búsqueda como lupa 🔍.
+  - Pantalla de entrada con logo, nombre, fondo y datos (RUC/RNC, dirección, teléfono).
+  - Vista previa al compartir el enlace (WhatsApp) con logo y nombre de la empresa.
+- **Pruebas:**
+  - `panel/plataforma/ingresos.prueba.js`: 29/29.
+  - Navegador: pestaña Ingresos, aprobar voucher con recibo, franja y ventana «Pagar» del cliente.
+  - Marca del Desk: probada en el navegador.
+  - `oficina-abonos.prueba.js` da 18/19 solo por un cobro de US$ 200 que otra prueba dejó en la base de prueba; no es por este cambio.
+- **Pendiente:**
+  - El pago desde el Desk (panel-cliente) todavía no existe: por ahora el cliente paga desde el panel de correo.
+  - El guardado en git sigue bloqueado por el sistema de permisos.
+
+## 3 dic (noche, 8) · Operaciones ordenada + vista previa de adjuntos (paquete armado desde la carpeta)
+Respuestas del dueño:
+- Todo junto en un paquete.
+- Cortesía: cobro 0 y el costo sí cuenta.
+- Precios: tabla tipo Excel más subir y bajar Excel.
+- Adjuntos: ventana emergente.
+
+**Panel de correo**
+- **Vista previa de adjuntos** en una ventana encima, también mientras se responde. Botones «↗ Otra pestaña», «Descargar» y «Cerrar» (o Esc).
+  - Adjuntos del correo recibido: botón «👁 Ver».
+  - Adjuntos que uno pone para responder: se toca el nombre.
+  - PDF y fotos se ven ahí mismo; Word, Excel y otros se descargan.
+
+**Operaciones**
+- **Hoy:** botón «🔒 Fijo / 🔓 Moviendo».
+  - Con el candado abierto, los bloques se arrastran con ⠿.
+  - El orden se guarda por usuario en esa computadora; con el candado cerrado no se mueve nada.
+- **Reserva de cortesía:** en la ficha de la reserva, «🎁 Marcar cortesía».
+  - Toda la reserva queda con cobro 0 (no entra en cuentas por cobrar) y el costo del chofer o proveedor sigue contando.
+  - Se quita el botón Proforma (si igual se abre, pregunta). Al voucher no se le pone la palabra «cortesía».
+  - En Reservas y en el historial del cliente sale la etiqueta; en Ganancias sale cuántas hubo y su costo.
+  - «Quitar cortesía» devuelve el precio de antes, guardado en `cortesia_antes`.
+- **Buscar por número:** en Reservas, al pegar nuestro número (o un código de la agencia que da una sola reserva) se abre la ficha sola. También busca por teléfono.
+- **Clientes (menú nuevo):** base que se llena sola con las reservas.
+  - Cada cliente es nombre + agencia: el mismo nombre con otra agencia es otro cliente.
+  - El país sale de la agencia y se puede corregir, junto con teléfono, correo y notas (tabla `op_clientes`).
+  - Al abrir un cliente se ve su historial (dónde fue, fechas, agencia, pax).
+  - Se ve por cliente, por agencia o por país.
+  - En «Nueva reserva», al escribir el nombre sale «Ya vino: N reservas» y se puede usar.
+- **Archivo de reservas:**
+  - Se ve por reserva, cliente, agencia o fecha (calendario del mes con cuántas hay cada día).
+  - Listas con flechita que se despliegan.
+  - Botón **Editar**: cliente, teléfono, agencia y cada servicio (fecha, hora, vuelo, aeropuerto, hotel, pax, nota). Queda como versión nueva y usa `/api/reserva/editar-ia` y `/api/reserva/agencia`.
+- **Agencias como hoja de Excel:** cada celda se edita y se guarda sola.
+  - Columnas: activa, nombre, país, tipo mayorista/minorista, contacto, teléfono, correo, plazo de pago, tarifario.
+  - Lista de «agencias que mandan reservas y no están» con botón «Agregar».
+  - Pestaña **«💲 Precios por tipo y país»:**
+    - Tarifarios de venta con tipo y país.
+    - Tabla de precios editable y «Agregar fila».
+    - Bajar y subir Excel en el mismo formato.
+    - «Aplicar a lo que viene».
+    - Dice qué agencias lo usan.
+  - Regla: manda el tarifario propio de la agencia; si no tiene, el de su tipo y país.
+- **Configuración: solo el Programador entra**, aunque alguien tenga el permiso «Configurar operaciones».
+  - Choferes, vehículos, transportistas, agencias, hoteles y cortesías en filas cortas que se abren al tocarlas, con buscador.
+  - Tarifarios: «Nuevo tarifario» y «Excel de Somos Viaje» plegables, y «Bajar Excel».
+  - **Paquetes (Disney) explicados** y armados con piezas en filas (sin JSON).
+  - **Plantillas:** nuevas opciones para todos los documentos, con «Vista previa»:
+    - color, papel Carta o A4 y tamaño de letra;
+    - mostrar logo y RNC/dirección;
+    - marca de agua, firma y contacto al pie.
+- Pruebas:
+  - `panel/plataforma/operaciones-orden.prueba.js`: 34/34.
+  - Navegador:
+    - Hoy: mover y fijar.
+    - Reservas: ficha con cortesía.
+    - Clientes con historial.
+    - Archivo: por cliente, calendario y editar.
+    - Agencias: Excel y precios.
+    - Configuración: choferes, paquetes y plantillas.
+    - Correo: vista previa del adjunto.
+- Ojo:
+  - El tarifario de Somos Viajes en el servidor está vacío según el dueño. Hay que volver a cargar los precios: Agencias → Precios (Excel), o Configuración → Tarifarios → Excel de Somos Viaje.
+  - El guardado en git sigue bloqueado por el sistema de permisos.
+
+## 3 dic (noche, 9) · Decisiones: Desk igual para todos + programas por empresa + Redes sociales con IA
+Pedido del dueño:
+- Todos los Desk iguales (Somos Viajes, PEX, Kaizen y los que vengan).
+- El dueño de PEX no ve la pestaña «Entrenamiento»: hoy solo la ve una sesión «clásica» o el Programador (`INFO.clasico` en `desk.html`). Tiene que verla el gerente de cada empresa.
+- Catálogo con IA.
+- Redes sociales con IA: posts, carruseles, historias, reels, programar y publicar en Instagram y Facebook, con un prompt según cómo trabaja cada empresa.
+
+Respuestas del dueño:
+- **Permisos:** interruptores en Oficina → «Empresas y programas». Al encender un programa, sus permisos aparecen en «Equipo y permisos» del cliente y su gerente decide quién los usa.
+- **Imágenes:** plantillas con la marca + imágenes con IA (OpenRouter), y **también video con IA**. El video necesita un proveedor y una clave aparte; la clave la pone el dueño, nunca en el chat.
+- **Publicar:** nuestro propio publicador con la app de Meta que ya existe. Postiz (AGPL) y n8n quedaron descartados.
+- **Entrega:** todo junto en un paquete.
+
+Ideas de afuera revisadas (solo como referencia, sin copiar código):
+- Postiz (AGPL-3.0), Mixpost y TryPost (programadores de redes).
+- Skills de Claude para carruseles y redes: instagram-carousel-skill (MIT), coreyhaines31/marketingskills y charlie947/social-media-skills.
+- Meta Content Publishing: 50 publicaciones cada 24 h por cuenta; el carrusel cuenta como 1; los reels se suben con subida reanudable; existe `is_ai_generated` para marcar contenido hecho con IA.
+
+Maquetas: `maqueta-1-redes-desk.png` y `maqueta-2-programas-oficina.png` (en el scratchpad de la sesión).
+
+## 3 dic (noche, 10) · Desk igual para todos + programas por empresa + Redes sociales con IA + Catálogo con IA (paquete desde la carpeta)
+- **Entrenamiento para el gerente** (lo pidió el dueño de PEX):
+  - La pestaña «🧠 Entrenamiento (chat de prueba, documentos y memoria)» ahora la ve **el gerente** de cada empresa, no solo el dueño o el Programador.
+  - `panel-cliente/servidor.js` → `sesionDeGerenteDesk`: la pantalla clásica acepta la sesión del Desk del gerente si el programa «Entrenamiento» está encendido.
+- **Programas por empresa** (`desk.js` → `PROGRAMAS`, `desk_config.programas`):
+  - Lista: IA del panel, Entrenamiento, Catálogo con IA, Redes: crear con IA, Redes: publicar y programar, Reels y video con IA.
+  - IA del panel y Entrenamiento vienen encendidos; los demás apagados.
+  - Se encienden en **Oficina → Herramientas → 📦 Catálogo de programas → «🖥️ Programas del Desk por empresa»** (casillas; rutas `/api/central/panel-cliente/desk-programas` y `desk-video`).
+  - El módulo nuevo `redes` aparece en el menú (sección Marketing) y en «Equipo y permisos». El rol «Redes sociales» ya lo trae.
+- **Redes sociales** (`panel-cliente/redes.js` + vista `V.redes` en `desk.html`):
+  - **Crear**: idea → formato (post, carrusel, historia, reel) → redes → objetivo → productos del catálogo → «✨ Crear con IA».
+    - La IA usa el prompt maestro, el prompt de la empresa, lo aprendido (`contextoAprendido`) y la «Voz de la marca».
+    - Devuelve texto, hashtags, láminas y guion.
+  - **Imágenes**:
+    - «🪄 Fondo con IA» (OpenRouter, `google/gemini-2.5-flash-image`, con `modalities: ['image','text']`) o «📷 Mi foto».
+    - «🎨 Armar con mi marca» dibuja en el navegador cada lámina de 1080×1350 (historia/reel 1080×1920) con colores, logo, título, frase y «1/5».
+  - **Reel**:
+    - «🎬 Video con IA»: fal.ai en cola, con la clave que pone Kaizen en Oficina, cifrada; modelo por defecto `fal-ai/kling-video/v2.5-turbo/pro/text-to-video`.
+    - También «Subir mi video» y «Reel con las láminas» (el navegador graba MP4 si puede; si no, WebM).
+  - **Aprobación**: lo que programa un trabajador queda «Por aprobar» y lo aprueba el gerente. La «Voz de la marca» puede poner «sale sola».
+  - **Calendario** del mes, **Publicaciones** (estado, enlace, ♡ y 💬) y **Voz de la marca** (voz, público, qué evitar, hashtags, llamado a la acción, colores, aprobación y mejores horas).
+  - Tablas: `desk_redes_cfg`, `desk_redes_posts`, `desk_redes_media` (enlace público con token, 7 días, para que Meta baje el archivo) y `desk_redes_videos`.
+- **Publicador** (`panel/plataforma/redes-publicar.js`, arranca con Oficina):
+  - Cada minuto pide a cada Desk lo que ya toca (`/api/interno/redes/pendientes`, que lo marca «publicando» para no repetir).
+  - Publica con `meta_cuentas` de esa empresa:
+    - IG: imagen, CAROUSEL, STORIES y REELS (esperando que el video esté listo).
+    - FB: foto, varias fotos y video.
+  - Devuelve el resultado y el enlace. Cada 15 min trae ♡ y 💬.
+  - `meta-social.js` ahora pide también `instagram_content_publish` y `pages_manage_posts` (ver CHECKLIST-META).
+- **Catálogo con IA**: Catálogo → «✨ Catálogo con IA».
+  - Se pega la lista de precios o se sube PDF, Excel, Word o foto; la IA saca los productos.
+  - Se revisan en una tabla (los repetidos quedan sin marcar) y se agregan con su categoría.
+- **Ideas revisadas, sin copiar código**:
+  - Postiz (AGPL), Mixpost y TryPost.
+  - Skills de carruseles: instagram-carousel-skill (MIT) y marketingskills.
+  - Documentación de Meta Content Publishing.
+- **Pruebas**:
+  - `panel-cliente/redes.prueba.js`: 38/38, con OpenRouter, fal.ai y Meta falsos.
+  - Navegador: Redes (crear, publicaciones, calendario, voz), Catálogo con IA, gerente con Entrenamiento y Oficina con la tabla de programas.
+  - accesos 28/28 · desk-nuevo-usuario 7/7 · desk-separacion 5/5 · desk3 4/4 · prompt-largo 4/4.
+- **Falta, del lado de Meta y de las claves**:
+  - Que Meta apruebe los dos permisos de publicar.
+  - Poner la clave de fal.ai en Oficina para el video con IA (no se probó contra el servicio real, solo con uno falso).
+  - El guardado en git sigue bloqueado.
+
+## 4 dic · Arreglos: casillas de programas, permiso de Marketing y vista previa con zoom (paquete desde la carpeta)
+- **Las casillas de «Programas del Desk» no se podían marcar** y por eso el dueño no veía Redes ni Catálogo con IA.
+  - Causa: usaban `data-k`, que también lo atrapa el manejador de clics de «Conocimiento» (`[data-k]` con `preventDefault`).
+  - Ahora son `data-prog-k`.
+  - Además, las casillas están también en **Oficina → 👥 Usuarios y accesos → la empresa → «🧩 Programas de este Desk»**, junto a la clave del video con IA.
+- **Permiso de Marketing en el Desk:** en «Equipo y permisos» la columna **📣 Redes** sale siempre.
+  - Si Kaizen no encendió el programa: con 🔒 y sin poder marcarla («pídeselo a Kaizen»).
+  - Encendido: el gerente la marca a quien quiera.
+- **Vista previa de adjuntos al responder o redactar:** al elegir el archivo se abre sola la ventana («✔ Adjuntado. Revisa que sea el archivo correcto»).
+  - Zoom con − y + (teclas + − 0), rueda del ratón y doble clic; arrastrar para mover; «Ajustar», «1:1» y «↻ Girar».
+  - ‹ › para pasar entre archivos (también entre los adjuntos de un correo recibido); «🗑 Quitar este adjunto».
+  - Miniatura de la foto en el adjunto. El PDF se ve con el zoom de su propio visor.
+- Pruebas en el navegador: casillas en Usuarios y accesos (luego el Desk muestra «Marketing → Redes sociales»), columna de Redes con candado y sin candado, y adjuntar dos fotos con zoom, girar, pasar y quitar.
+
+## 4 dic (2) · Vista previa de Word/Excel/CSV, ventana del correo más grande y entrenamiento de Somos Viajes al Desk
+- **Por qué el dueño no veía la vista previa:** en su captura seguía la versión vieja (el nombre del adjunto no era enlace). Hay que instalar el paquete nuevo.
+- **Word (.docx), Excel (.xlsx), CSV y texto** ahora se ven en la ventana de vista previa.
+  - Se leen en el navegador, sin librerías: el .docx y el .xlsx son un zip con XML; se usa `DecompressionStream`.
+  - Word: párrafos, negritas y tablas. Excel: cada hoja como tabla (hasta 300 filas). CSV con `,` o `;`.
+  - Zoom de letra con − y +. También en los adjuntos de un correo recibido sale «👁 Ver» para esos tipos.
+- **Ventana del correo más grande** (1680 px y 96 % del alto). El correo original ocupa todo el alto que queda, también al responder: antes `.correo-marco` quedaba en `height:auto` y se veían unas pocas líneas.
+- **Somos Viajes: su entrenamiento estaba en Oficina, no en el Desk.**
+  - PEX se entrenó en el panel del cliente, por eso su Desk lo vio.
+  - Somos Viajes tiene su IA en Oficina → 🧠 Conocimiento: documentos publicados, instrucciones del asistente y respuestas aprobadas.
+  - Botón nuevo **Oficina → 👥 Usuarios y accesos → la empresa → «🧠 Pasar el entrenamiento de Oficina a este Desk»**: rutas `/api/central/panel-cliente/desk-ia-importar` e interno `/api/interno/ia-importar`.
+  - Los documentos llegan como «[Oficina] …» (se reemplazan al volver a pasarlos) y las respuestas aprobadas entran a la memoria sin repetirse.
+  - Las instrucciones van a la «Base que puso Kaizen» solo si está vacía.
+  - Prueba: `panel/plataforma/desk-ia-importar.prueba.js` 6/6.

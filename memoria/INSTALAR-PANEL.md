@@ -50,3 +50,46 @@ Se enciende en **su misma cuenta**: no se migra ni se borra nada. Pasos, uno por
 4. Somos Viajes (y cualquier empresa con panel de correo): Oficina → la empresa → Panel del cliente → **«🔗 Botón del Desk en su panel de correo»**
    (o «Guardar cambios del Desk»). En su panel el botón «👥 CRM» pasa a ser **«🖥️ Zentralia Desk»** (recargar la página).
 5. PEX: Desk → IA del negocio → **🧠 Entrenamiento** (la pantalla de siempre) y **⬇️ Descargar todo**.
+
+## Usuarios y accesos (paquete del 3 dic, noche 5)
+1. Oficina → **👥 Usuarios y accesos** → «Tu usuario Programador»: escribe tu usuario (ej. `kaizen.programador`) y una clave de 10 caracteres o más → Guardar.
+   Con ese usuario entras al Desk de cualquier empresa. Si entras por `desk.kaizenia.app`, eliges la empresa.
+2. Elige **Somos Viajes** → en «Zentralia Desk», Dirección: `somosviajes-desk.kaizenia.app` → Guardar dirección.
+3. En la ficha de Somos Viajes → Panel del cliente → «🔗 Botón del Desk en su panel de correo» (una sola vez).
+4. En «Panel de correo» marca **«Entra al Desk»** a quien deba entrar.
+   Esas personas entran en `somosviajes-desk.kaizenia.app` con su **mismo usuario y clave del correo**, o con el botón «🖥️ Zentralia Desk» de su panel.
+
+## Ingresos y pagos de clientes (paquete del 3 dic, noche 7)
+1. Instalar el paquete con el comando de siempre.
+2. Oficina → 🏛️ Administración → **💵 Ingresos**.
+3. **Primero:** en Ingresos, botón «⚙️ Datos para pagar» (es el mismo de 🧾 Recibos) → poner banco, cuenta y titular de cada administración.
+   - Eso es lo que el cliente ve al tocar «💳 Pagar».
+   - Lo escribe el dueño en Oficina; no va al repositorio.
+4. **Mensualidad de Somos Viajes (noviembre, US$ 750, pagada el 3 dic):** en «Cobros e ingresos» → «Registrar pago» en ese cobro → fecha 3 dic → subir el voucher → sale el recibo.
+   - Si el cobro no aparece: «+ Ingreso» → Somos Viajes → «Mensualidad noviembre» → US$ 750 → de una vez → marcar «Ya me pagó».
+5. **Servicios pequeños:**
+   - «+ Servicio» en el catálogo, por ejemplo Logo US$ 20 o Campaña Meta mensual US$ 250.
+   - Luego «+ Ingreso» → cliente (o «+ Cliente nuevo») → elegir el servicio.
+6. **El cliente paga solo:**
+   - 5 días antes le sale la franja con «💳 Pagar / subir voucher» en su panel de correo.
+   - Sube el voucher → en Oficina → Inicio sale «💳 voucher por revisar».
+   - En Ingresos: elegir el cobro → «Aprobar y registrar» → recibo.
+
+## Operaciones ordenada (paquete del 3 dic, noche 8)
+1. Instalar con el comando de siempre.
+2. Operaciones → **Hoy**: tocar «🔒 Fijo» para abrir el candado, arrastrar los bloques con ⠿ y volver a tocar para dejarlos fijos.
+3. **Agencias** → completar país y tipo (mayorista o minorista) en la tabla.
+4. **Agencias** → pestaña «💲 Precios por tipo y país»:
+   - «+ Tarifario» (ej. «Mayorista Perú»), con tipo y país.
+   - Cargar los precios con «Subir Excel» o fila por fila.
+   - Para tener el formato: «Bajar Excel».
+5. **Cortesía**: abrir la reserva → «🎁 Marcar cortesía». Solo se manda voucher.
+6. **Configuración** ahora solo la ve el Programador.
+
+## Programas del Desk y Redes sociales (paquete del 3 dic, noche 10)
+1. Instalar con el comando de siempre (actualiza Oficina y el panel del cliente).
+2. Oficina → Herramientas → 📦 Catálogo de programas → abajo, «🖥️ Programas del Desk por empresa».
+   - Marca lo que tiene cada empresa: IA del panel, Entrenamiento, Catálogo con IA, Redes (crear y publicar) y Video IA.
+3. Para el video con IA: en esa fila, botón «🔑 Clave de video IA» → pega la clave de fal.ai. La pega el dueño; nunca va al chat.
+4. En el Desk de la empresa: menú «📣 Redes sociales» → pestaña «🎨 Voz de la marca» → llenar y guardar.
+5. Para publicar de verdad hace falta lo de CHECKLIST-META → «Publicar desde el Desk».

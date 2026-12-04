@@ -9,6 +9,31 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="/iconos-op.js"></script>
 <script>
+// Hora militar (24 h) en todo el panel (pedido del dueño, 3 dic): los vuelos y los servicios se trabajan así.
+// Toda hora que se muestra sale en 24 h, y las cajas de hora se escriben HH:MM (si escriben «1430» queda «14:30»).
+(() => {
+  const h23 = o => (o && (o.hour12 !== undefined || o.hourCycle)) ? o : Object.assign({}, o || {}, { hourCycle: 'h23' });
+  const t = Date.prototype.toLocaleTimeString, s = Date.prototype.toLocaleString;
+  Date.prototype.toLocaleTimeString = function (l, o) { return t.call(this, l, h23(o)); };
+  Date.prototype.toLocaleString = function (l, o) { return s.call(this, l, h23(o)); };
+  const arreglar = el => {
+    if (el.type !== 'time' || el.dataset.h24) return;
+    const v = el.value; el.type = 'text'; el.dataset.h24 = '1'; el.inputMode = 'numeric'; el.maxLength = 5;
+    el.placeholder = el.placeholder || 'HH:MM'; el.title = el.title || 'Hora en 24 h (ej. 14:30)'; el.value = v;
+  };
+  const normal = el => {
+    const d = el.value.replace(/\D/g, '');
+    if (!d) { el.value = ''; return; }
+    const [h, m] = d.length <= 2 ? [d, '0'] : d.length === 3 ? [d.slice(0, 1), d.slice(1)] : [d.slice(0, 2), d.slice(2, 4)];
+    el.value = String(Math.min(23, Number(h))).padStart(2, '0') + ':' + String(Math.min(59, Number(m))).padStart(2, '0');
+  };
+  document.addEventListener('input', e => { const el = e.target; if (el.dataset && el.dataset.h24) el.value = el.value.replace(/[^\d:]/g, '').slice(0, 5); }, true);
+  for (const ev of ['change', 'blur']) document.addEventListener(ev, e => { const el = e.target; if (el.dataset && el.dataset.h24) normal(el); }, true);
+  const revisar = n => { if (n.nodeType !== 1) return; if (n.matches && n.matches('input[type=time]')) arreglar(n); if (n.querySelectorAll) n.querySelectorAll('input[type=time]').forEach(arreglar); };
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(revisar))).observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener('DOMContentLoaded', () => revisar(document.documentElement));
+})();
+
 /* ---------- Vistas guardadas de Reservas (por usuario) ---------- */
 const CAMPOS_VISTA = ['q', 'desde', 'hasta', 'alta_desde', 'alta_hasta', 'agencia', 'asesor', 'aerolinea', 'vuelo', 'grupo', 'origen', 'tipo', 'estado'];
 let VISTAS_RV_GUARDADAS = [];
@@ -212,6 +237,50 @@ tbody tr.fila{cursor:pointer}tbody tr.fila:hover td{background:rgba(31,95,174,.0
 .linea{display:flex;justify-content:space-between;padding:7px 0;color:var(--suave)}.linea b{color:var(--txt)}.linea.tot{border-top:1px solid var(--borde);margin-top:6px;padding-top:12px;font-size:16px}.linea.tot b{font-size:20px}
 #mapa{height:460px;border-radius:14px}
 /* Hoy */
+.ar-barra{padding:12px 16px}.ar-busca{display:flex;gap:8px;align-items:center}.ar-busca .buscar{flex:1}.ar-busca input[type=number]{max-width:110px}
+.ar-por{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.ar-lista{display:flex;flex-direction:column;gap:8px}
+.ar-fila,.ar-grupo{background:var(--card);border:1px solid var(--borde);border-radius:14px;box-shadow:var(--sombra);overflow:hidden}
+.ar-grupo>summary{background:linear-gradient(90deg,rgba(201,162,74,.12),transparent)}
+.ar-fila>summary,.ar-grupo>summary{list-style:none;display:flex;gap:12px;align-items:center;padding:11px 14px;cursor:pointer}
+.ar-fila>summary::-webkit-details-marker,.ar-grupo>summary::-webkit-details-marker{display:none}
+.ar-fila>summary:hover,.ar-grupo>summary:hover{background:rgba(31,95,174,.05)}
+.ar-flecha{display:inline-block;transition:transform .15s;color:var(--suave);font-size:12px}details[open]>summary .ar-flecha{transform:rotate(90deg)}
+.ar-num{min-width:64px;color:var(--azul)}.ar-cli{flex:1;min-width:0}.ar-cli b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ar-cli small{color:var(--suave);font-size:12px}
+.ar-fecha{white-space:nowrap;font-size:12.5px;font-weight:600}.ar-fecha small{display:block;color:var(--suave);font-weight:500}
+.ar-total{margin-left:auto;font-weight:800;white-space:nowrap}.ar-ver{font-size:11px;color:var(--suave);border:1px solid var(--borde);border-radius:999px;padding:1px 7px}
+.ar-grupo-l{padding:8px 10px 10px;display:flex;flex-direction:column;gap:6px;background:var(--fondo,transparent)}.ar-grupo-l .ar-fila{box-shadow:none}
+.ar-det{padding:4px 16px 14px;border-top:1px solid var(--borde)}
+.ar-ficha{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:10px}.ar-ficha small{display:block;color:var(--suave);font-size:11px;text-transform:uppercase;letter-spacing:.04em}.ar-ficha .sub2{display:block}
+.ar-sub{margin-top:10px}.ar-sub>b,.ar-sub summary{display:block;margin-bottom:4px;cursor:pointer}
+.ar-acc{display:flex;gap:8px;margin-top:12px;justify-content:flex-end}
+.ar-cal-cab{display:flex;gap:10px;align-items:center;margin-bottom:8px}.ar-sem,.ar-dias{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.ar-sem span{text-align:center;font-size:11px;color:var(--suave);font-weight:700}
+.ar-dia{border:1px solid var(--borde);background:var(--card);border-radius:10px;padding:6px 0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:46px}
+.ar-dia.con{background:rgba(31,95,174,.08);border-color:rgba(31,95,174,.35)}.ar-dia.con small{background:var(--azul);color:#fff;border-radius:999px;padding:0 7px;font-size:11px;font-weight:700}
+.ar-dia.a{outline:2px solid var(--oro)}.ar-dia.hoy b{color:var(--rojo)}
+.cl-pais{font-size:12.5px;white-space:nowrap}.cl-hist{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:7px 9px;border:1px solid var(--borde);border-radius:10px;margin-top:6px;cursor:pointer;font-size:13px}.cl-hist:hover{background:rgba(31,95,174,.05)}
+.cli-sug{position:absolute;left:0;right:0;top:100%;z-index:30;background:var(--card);border:1px solid var(--borde);border-radius:12px;box-shadow:var(--sombra);max-height:260px;overflow:auto}
+.cli-sug button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 11px;cursor:pointer;border-bottom:1px solid var(--borde)}.cli-sug button:hover{background:rgba(31,95,174,.06)}.cli-sug small{display:block;color:var(--suave)}
+.xl-tabla{overflow-x:auto}.xl-tabla table{min-width:900px}.xl-tabla td{padding:3px 4px}.xl-tabla td.c,.xl-tabla th.c{text-align:center}.xl-tabla td.n,.xl-tabla th.n{text-align:right}
+.xl-tabla tr.inactiva{opacity:.55}.xl-tabla td.n{white-space:nowrap}
+.pr-tabla td:nth-child(2) .xl{min-width:220px}.pr-tabla td:nth-child(4) .xl{min-width:130px}.pr-tabla td:nth-child(5) .xl{min-width:120px}
+.ag-tabla table{min-width:1350px}.ag-tabla td:nth-child(2) .xl{min-width:210px}.ag-tabla td:nth-child(3) .xl{min-width:140px}.ag-tabla td:nth-child(4) .xl{min-width:115px}
+.ag-tabla td:nth-child(5) .xl,.ag-tabla td:nth-child(6) .xl{min-width:140px}.ag-tabla td:nth-child(7) .xl{min-width:210px}.ag-tabla td:nth-child(9) .xl{min-width:190px}
+input.xl,select.xl{border:1px solid transparent;background:transparent;border-radius:6px;padding:5px 6px;font:inherit;width:100%;min-width:70px}
+input.xl:hover,select.xl:hover{border-color:var(--borde)}input.xl:focus,select.xl:focus{border-color:var(--azul);background:var(--card);outline:none}
+.xl-ok{background:rgba(15,157,107,.14)!important}.xl-mal{border-color:var(--rojo)!important}
+.pr-tfs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.pr-tfs .pill small{font-weight:500;opacity:.8}
+.pr-cab{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.pr-cab input.xl,.pr-cab select.xl{width:auto;border-color:var(--borde)}
+.cf-barra{display:flex;gap:10px;align-items:center;margin-bottom:10px}.cf-barra .buscar{flex:1;max-width:360px}
+.cf-lista{display:flex;flex-direction:column;gap:6px;margin-top:8px}.cf-nuevo{border-style:dashed}.cf-nuevo>summary{color:var(--azul)}
+.cf-plegable{margin:10px 0}.cf-plegable>summary{cursor:pointer;list-style:none;padding:4px 0}.cf-plegable>summary::-webkit-details-marker{display:none}
+.cf-ayuda{background:rgba(31,95,174,.06);border:1px solid rgba(31,95,174,.25);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.6;margin-bottom:10px}
+.pz{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px solid var(--borde);border-radius:10px;padding:6px 8px;margin-top:6px}
+.tag-cortesia{display:inline-block;background:#fdf2f8;color:#9d174d;border:1px solid #f9a8d4;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:700;vertical-align:middle}
+.rv-cortesia{display:flex;gap:10px;align-items:center;border:1px dashed var(--borde);border-radius:12px;padding:9px 12px;margin-top:12px}.rv-cortesia small{display:block;color:var(--suave);font-size:12px;margin-top:2px}.rv-cortesia.on{background:#fdf2f8;border-color:#f9a8d4}.rv-cortesia button{margin-left:auto;white-space:nowrap}
+.hoy-bloque.movible{border:2px dashed var(--borde);border-radius:18px;padding:6px 8px 2px;margin-bottom:10px;background:var(--card)}
+.hoy-bloque.movible.arrastrando{opacity:.45}
+.hoy-asa{cursor:grab;font-size:12px;font-weight:700;color:var(--suave);padding:2px 4px 6px;user-select:none}
 .hoy-urge{background:linear-gradient(135deg,rgba(217,45,75,.07),rgba(217,45,75,.02));border:1px solid rgba(217,45,75,.25);border-radius:16px;padding:12px 16px;margin-bottom:16px}
 .hoy-urge .t{display:flex;align-items:center;gap:9px;color:var(--rojo)}.hoy-urge .t b{color:var(--txt)}.hoy-urge .t span{margin-left:auto;color:var(--suave);font-weight:600}
 .hoy-urge .l{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}.hoy-urge .l button{border:1px solid var(--borde);background:var(--card);border-radius:999px;padding:5px 11px;font-size:12px;font-weight:600;cursor:pointer}
@@ -569,6 +638,7 @@ const VISTAS = [
   ['reservas', 'book-open', 'Reservas', 'ver_reservas_op', null],
   ['nueva', 'plus', 'Nueva reserva', 'crear_reservas', 'reserva_manual'],
   ['archivo', 'search', 'Archivo de reservas', 'ver_reservas_op', null],
+  ['clientes', 'users', 'Clientes', 'ver_reservas_op', null],
   ['proformas', 'ticket', 'Proformas de asesores', 'asignar_servicios', null],
   ['operaciones', 'route', 'Asignar servicios', 'ver_operaciones', 'operaciones'],
   ['tablero', 'layout-dashboard', 'Tablero', 'ver_operaciones', 'operaciones'],
@@ -584,7 +654,8 @@ const VISTAS = [
   ['reportes', 'chart-column', 'Reportes', 'ver_reportes_op', 'reportes', 'Administración'],
   ['config', 'settings', 'Configuración', 'configurar_operaciones', null, 'Ajustes']
 ];
-const puedeVista = v => { const x = VISTAS.find(y => y[0] === v); return x && [].concat(x[3]).some(k => I.permisos[k]) && (!x[4] || I.modulos[x[4]]); };
+const esProgramador = () => Boolean(I && I.usuario && I.usuario.grupo === 'Programador');
+const puedeVista = v => { const x = VISTAS.find(y => y[0] === v); if (v === 'config') return Boolean(x) && esProgramador(); return x && [].concat(x[3]).some(k => I.permisos[k]) && (!x[4] || I.modulos[x[4]]); };
 function pintarMenu() {
   const e = I.empresa || {};
   const nombre = e.marca_nombre || e.nombre || 'Mi empresa';
@@ -610,7 +681,7 @@ async function ir(v) {
   clearInterval(timers.recargar);
   clearInterval(timers.reloj);
   const f = { hoy: vHoy, reservas: vReservas, operaciones: vOperaciones, tablero: vTablero, vivo: vVivo, nueva: vNueva, paquetes: vPaquetes, entradas: vEntradas, operativo: vOperativo, reportes: vReportes, config: vConfig,
-    ganancias: vGanancias, boletas: vBoletas, agencias: vAgencias, archivo: vArchivo, proformas: vProformas, control: vControl, cobros: vCobros }[v];
+    ganancias: vGanancias, boletas: vBoletas, agencias: vAgencias, archivo: vArchivo, clientes: vClientes, proformas: vProformas, control: vControl, cobros: vCobros }[v];
   await f();
   if (v === 'operaciones' || v === 'vivo' || v === 'hoy') timers.recargar = setInterval(() => { if (!document.hidden && !$('#lat').classList.contains('abierto') && !$('.pop')) Promise.all([cargar(), S.vista === 'vivo' ? cargarAviones() : null]).then(() => (S.vista === 'vivo' ? pintarVivo() : S.vista === 'hoy' ? pintarHoy() : pintarOperaciones())); }, 45000);
 }
@@ -785,7 +856,7 @@ function htmlGantt() {
   for (const [, g] of usados) {
     filas.push(`<div class="g-fila"><div class="g-n">${esc(g.nombre)}<small>${esc(g.sub)}</small></div><div class="g-bar">${g.lista.map(x => `<div class="g-b g-${x.tipo} ${x.choques && x.choques.length ? 'g-choque' : ''}" data-id="${x.id}" title="${esc((x.recogida || x.hora) + ' · ' + (x.vuelo || x.actividad || '') + ' · ' + x.cliente)}" style="left:${pos(x.inicio)}%;width:${Math.max(3, pos(x.fin) - pos(x.inicio))}%">${esc((x.recogida || x.hora) + ' ' + (x.vuelo || x.actividad || x.cliente))}</div>`).join('')}${esHoy && mAhora > ini ? `<div class="g-ahora" style="left:${pos(mAhora)}%"></div>` : ''}</div></div>`);
   }
-  return `<div class="g-horas"><div></div><div>${['4 a. m.', '6', '8', '10', '12 p. m.', '2', '4', '6', '8', '10', '12']. map(h => `<span>${h}</span>`).join('')}</div></div>${filas.join('')}<div class="nota-pie">${esHoy ? 'Línea roja = ahora · ' : ''}verde llegada · azul salida · violeta tour · rayado rojo = dos servicios que se cruzan</div>`;
+  return `<div class="g-horas"><div></div><div>${['04:00', '06', '08', '10', '12', '14', '16', '18', '20', '22', '24']. map(h => `<span>${h}</span>`).join('')}</div></div>${filas.join('')}<div class="nota-pie">${esHoy ? 'Línea roja = ahora · ' : ''}verde llegada · azul salida · violeta tour · rayado rojo = dos servicios que se cruzan</div>`;
 }
 
 /* ---------- detalle de un servicio (panel lateral) ---------- */
@@ -946,7 +1017,7 @@ function vNueva() {
   $('#vista').innerHTML = `<div class="cab"><div><h1>Nueva reserva</h1><div class="sub">Para reservas que no llegan por correo (llamada, WhatsApp, oficina). Entra como Registrada y pasa sola a Operaciones.</div></div></div>
   <div class="rej" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start"><div class="caja">
     <div class="rej r3"><div class="campo"><label>Agencia</label><input id="nAgencia" list="listaAgencias" placeholder="Directo (oficina)"><datalist id="listaAgencias">${I.agencias.map(a => `<option value="${esc(a.nombre)}">`).join('')}</datalist></div>
-      <div class="campo"><label>Cliente</label><input id="nCliente" placeholder="Nombre del pasajero principal"></div><div class="campo"><label>Teléfono / WhatsApp</label><input id="nTel" placeholder="+1 809…"></div></div>
+      <div class="campo" style="position:relative"><label>Cliente</label><input id="nCliente" placeholder="Nombre del pasajero principal" autocomplete="off"><div id="nClienteSug" class="cli-sug" hidden></div></div><div class="campo"><label>Teléfono / WhatsApp</label><input id="nTel" placeholder="+1 809…"></div></div>
     <div class="rej r4"><div class="campo"><label>Adultos</label><input id="nAd" type="number" min="0" value="2"></div><div class="campo"><label>Niños</label><input id="nNi" type="number" min="0" value="0"></div><div class="campo"><label>Infantes</label><input id="nIn" type="number" min="0" value="0"></div><div class="campo"><label>Hotel</label><input id="nHotel" placeholder="Hotel"></div></div>
     <div class="rej r3"><div class="campo"><label>¿Por dónde llegó?</label><select id="nCanal"><option>Oficina (en persona)</option><option>Llamada</option><option>WhatsApp</option><option>Correo</option><option>Redes sociales</option><option>Otro</option></select></div><div class="campo"><label>Referencia (opcional)</label><input id="nRef" placeholder="Código de la agencia"></div><div class="campo"><label>Notas</label><input id="nNota" placeholder="Silla de bebé, equipaje extra…"></div></div>
     <h3 style="margin-top:6px">${ic('list-checks')}Servicios</h3><div id="nServicios"></div>
@@ -966,6 +1037,29 @@ function pintarNuevos() {
     <div class="campo" style="margin:0"><label>Niños</label><input data-k="ninos" type="number" min="0" value="${esc(s.ninos ?? '')}" placeholder="=" style="width:58px"></div>
     <button class="btn mini r" data-quitar="${i}" title="Quitar">${ic('trash-2')}</button></div>`).join('');
 }
+// Al escribir el cliente: si ya vino antes, se ve su historial (agencia, país, cuántas reservas) y se puede usar.
+let nCliT = null;
+document.addEventListener('input', ev => {
+  if (!ev.target || ev.target.id !== 'nCliente') return;
+  clearTimeout(nCliT);
+  const q = ev.target.value.trim(), caja = $('#nClienteSug');
+  if (q.length < 3) { caja.hidden = true; return; }
+  nCliT = setTimeout(async () => {
+    const r = await api('/api/op/clientes?q=' + encodeURIComponent(q));
+    const l = r.ok ? r.data.slice(0, 8) : [];
+    caja.hidden = !l.length;
+    caja.innerHTML = l.map((c, i) => `<button type="button" data-sug-cli="${i}"><b>${esc(c.nombre)}</b> · ${esc(c.agencia)}${c.pais ? ' · 🌎 ' + esc(c.pais) : ''}<small>Ya vino: ${c.reservas} reserva(s)${c.ultima ? ' · última ' + esc(fechaCorta(c.ultima)) + ' ' + c.ultima.slice(0, 4) : ''}${c.telefono ? ' · ' + esc(c.telefono) : ''}</small></button>`).join('');
+    caja._lista = l;
+  }, 300);
+});
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-sug-cli]'), caja = $('#nClienteSug');
+  if (!caja) return;
+  if (!b) { if (!ev.target.closest('#nCliente')) caja.hidden = true; return; }
+  const c = (caja._lista || [])[Number(b.dataset.sugCli)]; if (!c) return;
+  $('#nCliente').value = c.nombre; if (c.agencia && c.agencia !== 'Directo') $('#nAgencia').value = c.agencia; if (c.telefono && !$('#nTel').value) $('#nTel').value = c.telefono;
+  caja.hidden = true; aviso(`${c.nombre} ya tiene ${c.reservas} reserva(s). Míralas en Clientes.`);
+});
 async function guardarNueva() {
   const b = $('#nGuardar'); b.disabled = true;
   const r = await api('/api/op/reserva', { canal: $('#nCanal').value, agencia: $('#nAgencia').value, cliente: $('#nCliente').value, telefono: $('#nTel').value, adultos: $('#nAd').value, ninos: $('#nNi').value, infantes: $('#nIn').value, hotel: $('#nHotel').value, referencia: $('#nRef').value, nota: $('#nNota').value, servicios: nuevos.map(x => Object.fromEntries(Object.entries(x).filter(([k, v]) => !(['adultos', 'ninos'].includes(k) && (v === '' || v === undefined))))) });
@@ -1138,13 +1232,17 @@ function htmlOperativo(pl) {
 /* ---------- documentos para imprimir (voucher y cotización) ---------- */
 function ventanaDoc(titulo, cuerpo) {
   const e = I.empresa || {};
+  // Opciones de Configuración → Plantillas → «Para todos los documentos».
+  const g = (I.plantillas && I.plantillas.general) || {};
+  const color = /^#[0-9a-f]{6}$/i.test(g.color || '') ? g.color : '#0b4f8a';
+  const letra = { chica: '12.5px', grande: '15.5px' }[g.letra] || '13.5px';
   const w = window.open('', '_blank');
   if (!w) return aviso('El navegador bloqueó la ventana: permite ventanas emergentes.');
   w.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${esc(titulo)}</title><style>body{font-family:'Segoe UI',Arial,sans-serif;color:#0f1b2d;max-width:820px;margin:24px auto;padding:0 18px}
-    .cab{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #0b4f8a;padding-bottom:10px;margin-bottom:16px}h1{margin:0;color:#0b4f8a;font-size:22px}table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{border-bottom:1px solid #e2e8f0;padding:8px;text-align:left}th{background:#f1f5f9}
-    .tot td{font-weight:800;font-size:15px;border-top:2px solid #0b4f8a}.sub{color:#64748b;font-size:12.5px}@media print{button{display:none}}</style></head><body>
+    .cab{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid ${color};padding-bottom:10px;margin-bottom:16px}h1{margin:0;color:${color};font-size:22px}table{width:100%;border-collapse:collapse;font-size:${letra}}th,td{border-bottom:1px solid #e2e8f0;padding:8px;text-align:left}th{background:#f1f5f9}
+    .tot td{font-weight:800;font-size:15px;border-top:2px solid ${color}}.sub{color:#64748b;font-size:12.5px}@media print{button{display:none}}@page{size:${g.papel === 'a4' ? 'A4' : 'letter'};margin:14mm}.marca-agua{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:110px;font-weight:900;color:rgba(15,27,45,.06);transform:rotate(-28deg);pointer-events:none;z-index:0}.pie-doc{margin-top:28px;border-top:1px solid #e2e8f0;padding-top:8px;font-size:12px;color:#64748b;display:flex;justify-content:space-between;gap:12px}.firma-doc{margin-top:40px;width:240px;border-top:1px solid #0f1b2d;padding-top:4px;font-size:12px}</style></head><body>
     <button onclick="print()" style="position:fixed;top:12px;right:12px;padding:8px 14px">Imprimir / Guardar PDF</button>
-    <div class="cab"><div style="display:flex;gap:12px;align-items:center">${e.logo ? `<img src="${location.origin}/empresa/logo" style="height:60px;max-width:180px;object-fit:contain">` : ''}<div><b style="font-size:16px">${esc(e.marca_nombre || e.nombre || '')}</b><div class="sub">${esc([e.rnc ? 'RNC ' + e.rnc : '', e.direccion].filter(Boolean).join(' · '))}</div></div></div><h1>${esc(titulo)}</h1></div>${cuerpo}</body></html>`);
+    <div class="cab"><div style="display:flex;gap:12px;align-items:center">${e.logo && g.logo !== false ? `<img src="${location.origin}/empresa/logo" style="height:60px;max-width:180px;object-fit:contain">` : ''}<div><b style="font-size:16px">${esc(e.marca_nombre || e.nombre || '')}</b><div class="sub">${g.datos === false ? '' : esc([e.rnc ? 'RNC ' + e.rnc : '', e.direccion].filter(Boolean).join(' · '))}</div></div></div><h1>${esc(titulo)}</h1></div>${g.marca_agua ? `<div class="marca-agua">${esc(g.marca_agua)}</div>` : ''}${cuerpo}${g.firma ? `<div class="firma-doc">${esc(g.firma)}</div>` : ''}${g.contacto ? `<div class="pie-doc"><span>${esc(e.marca_nombre || e.nombre || '')}</span><span>${esc(g.contacto)}</span></div>` : ''}</body></html>`);
   w.document.close();
 }
 // Tipo de tarifa en palabras, para la proforma.
@@ -1164,6 +1262,8 @@ async function documentosDe(id) {
 // Proforma de liquidación: UNA por reserva, con todos los pasajeros y servicios; las cortesías con costo se suman.
 async function imprimirProforma(id) {
   const d = await documentosDe(id); if (!d) return;
+  // Reserva de cortesía: no lleva proforma, solo voucher de servicio.
+  if (d.servicios.some(x => x.es_cortesia) && !confirm('Esta reserva es de CORTESÍA: a las cortesías no se les manda proforma, solo el voucher.\n\n¿Igual quieres ver la proforma?')) return;
   if (esSomosViaje()) return svImprimirProforma(d);
   const pl = I.plantillas.proforma || { titulo: 'Proforma de liquidación', texto: '', pie: 'Documento de pre-facturación. No es una factura fiscal.' };
   const L = d.servicios, a = L[0];
@@ -1219,7 +1319,7 @@ function svVentana(titulo, paginas) {
   const o = location.origin, w = window.open('', '_blank');
   if (!w) return aviso('El navegador bloqueó la ventana: permite ventanas emergentes.');
   w.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${esc(titulo)}</title><style>
-    @page{size:letter;margin:0}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    @page{size:${((I.plantillas || {}).general || {}).papel === 'a4' ? 'A4' : 'letter'};margin:0}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     body{margin:0;background:#9aa3ad;font-family:'Liberation Serif','Times New Roman',serif;color:#111}
     .hoja{width:8.5in;height:11in;margin:18px auto;background:#fff;position:relative;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.35);padding:.42in .5in 0}
     .hoja.img{padding:0}.hoja.img img{width:100%;height:100%;display:block}
@@ -1434,7 +1534,7 @@ const CAMPOS = {
   cortesias: [['nombre', 'Cortesía'], ['precio', 'Precio (US$)', 'num'], ['cobra', 'Se cobra (va a la proforma)', 'bool'], ['por_persona', 'Por persona', 'bool'], ['orden', 'Orden', 'num'], ['activo', 'Activa', 'bool'], ['notas', 'Notas']]
 };
 function pintarConfig() {
-  $('#vista').innerHTML = `<div class="cab"><div><h1>Configuración</h1><div class="sub">Solo quien tiene el permiso "Configurar operaciones". Todo se puede cambiar sin tocar el programa.</div></div></div>
+  $('#vista').innerHTML = `<div class="cab"><div><h1>Configuración</h1><div class="sub">Solo entra el Programador. Todo se puede cambiar sin tocar el programa. Toca una fila para abrirla.</div></div></div>
     <div class="tabs">${TABS_CF.map(([k, n]) => `<button class="${cfTab === k ? 'a' : ''}" data-cftab="${k}">${n}</button>`).join('')}</div><div id="cfCuerpo"></div>`;
   const f = { general: cfGeneral, tarifarios: cfTarifarios, paquetes: cfPaquetes, plantillas: cfPlantillas, reglas: cfReglas, vuelos: cfVuelos, whatsapp: cfWhatsapp }[cfTab];
   if (f) f(); else cfCatalogo(cfTab);
@@ -1463,13 +1563,38 @@ function inputCampo(k, tipo, v) {
   if (tipo === 'pin') return `<input type="password" inputmode="numeric" data-c="${k}" placeholder="${v ? '•••• (cambiar)' : 'nuevo PIN'}" style="width:130px">`;
   return `<input data-c="${k}" value="${esc(v ?? '')}">`;
 }
+let cfBusca = '';
+// Catálogos (choferes, vehículos, transportistas, agencias, hoteles, cortesías): una fila corta por registro; al tocarla se abre para editar.
 function cfCatalogo(nombre) {
-  const campos = CAMPOS[nombre], filas = CF[nombre] || [];
-  $('#cfCuerpo').innerHTML = `<div class="caja" style="overflow:auto">${nombre === 'hoteles' ? `<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><span class="sub2">Importar de Excel (columnas: Hotel, Zona, Sede):</span><input type="file" id="cfExcelHoteles" accept=".xlsx"></div>` : ''}
-    ${nombre === 'choferes' ? '<p class="sub2">La app del chofer: el chofer abre <b>' + esc(location.origin) + '/chofer</b> en su celular y entra con su usuario y PIN.</p>' : ''}
-    ${[...filas, { id: 0 }].map(f => `<div class="ficha ${f.id ? '' : 'nueva'}" data-fila="${f.id}">${f.id ? '' : `<b style="display:block;margin-bottom:8px">${ic('plus')} Agregar nuevo</b>`}<div class="rej r4" style="gap:0 12px">${campos.map(([k, n, t]) => `<div class="campo"><label>${esc(n)}</label>${inputCampo(k, t, t === 'pin' ? f.tiene_pin : f[k])}</div>`).join('')}</div>
-      <div class="pie-f"><button class="btn mini ${f.id ? 's' : 'p'}" data-guardar="${nombre}">${f.id ? ic('save') + 'Guardar' : ic('plus') + 'Agregar'}</button>${f.id ? `<button class="btn mini r" data-borrar="${nombre}">${ic('trash-2')}Borrar</button>` : ''}</div></div>`).join('')}</div>`;
+  const campos = CAMPOS[nombre], todas = CF[nombre] || [];
+  const q = norm(cfBusca);
+  const filas = q ? todas.filter(f => norm(campos.map(([k]) => f[k]).join(' ')).includes(q)) : todas;
+  const resumen = f => {
+    const veh = id => (CF.vehiculos.find(x => x.id === id) || {}).nombre || '';
+    if (nombre === 'choferes') return [f.telefono, veh(f.vehiculo_id), f.sede, f.licencia_vence ? 'licencia ' + f.licencia_vence : ''].filter(Boolean).join(' · ');
+    if (nombre === 'vehiculos') return [f.placa, f.capacidad ? f.capacidad + ' pax' : '', f.tipo, f.sede].filter(Boolean).join(' · ');
+    if (nombre === 'proveedores') return [f.tipo, f.contacto, f.telefono, f.sede].filter(Boolean).join(' · ');
+    if (nombre === 'agencias') return [f.mercado, f.tipo_agencia, f.contacto, f.email].filter(Boolean).join(' · ');
+    if (nombre === 'hoteles') return [f.zona, f.sede].filter(Boolean).join(' · ');
+    if (nombre === 'cortesias') return [f.cobra ? dinero(f.precio) + (f.por_persona ? ' c/u' : '') : 'sin costo', f.notas].filter(Boolean).join(' · ');
+    return '';
+  };
+  const titulo = f => f.nombre || f.hotel || 'Sin nombre';
+  const form = f => `<div class="rej r4" style="gap:0 12px">${campos.map(([k, n, t]) => `<div class="campo"><label>${esc(n)}</label>${inputCampo(k, t, t === 'pin' ? f.tiene_pin : f[k])}</div>`).join('')}</div>
+      <div class="pie-f"><button class="btn mini ${f.id ? 's' : 'p'}" data-guardar="${nombre}">${f.id ? ic('save') + 'Guardar' : ic('plus') + 'Agregar'}</button>${f.id ? `<button class="btn mini r" data-borrar="${nombre}">${ic('trash-2')}Borrar</button>` : ''}</div>`;
+  $('#cfCuerpo').innerHTML = `<div class="caja">
+    <div class="cf-barra"><div class="buscar">${ic('search')}<input id="cfBusca" placeholder="Buscar…" value="${esc(cfBusca)}"></div><span class="sub2">${filas.length} de ${todas.length}</span>
+      ${nombre === 'hoteles' ? `<label class="btn s mini" style="margin-left:auto">${ic('upload')}Subir Excel (Hotel, Zona, Sede)<input type="file" id="cfExcelHoteles" accept=".xlsx" hidden></label>` : ''}</div>
+    ${nombre === 'choferes' ? '<p class="sub2" style="margin:6px 0">App del chofer: abre <b>' + esc(location.origin) + '/chofer</b> en el celular y entra con su usuario y PIN.</p>' : ''}
+    <details class="ar-fila cf-nuevo" data-fila="0"><summary><span class="ar-flecha">▸</span><b>${ic('plus')} Agregar nuevo</b></summary><div class="ar-det">${form({ id: 0 })}</div></details>
+    <div class="cf-lista">${filas.map(f => `<details class="ar-fila" data-fila="${f.id}"><summary><span class="ar-flecha">▸</span><span class="ar-cli"><b>${esc(titulo(f))}</b><small>${esc(resumen(f))}</small></span>
+        ${f.activo === false ? '<span class="tag">inactivo</span>' : ''}</summary><div class="ar-det">${form(f)}</div></details>`).join('') || '<div class="vacio">Nada con esta búsqueda.</div>'}</div></div>`;
 }
+document.addEventListener('input', ev => {
+  if (!ev.target || ev.target.id !== 'cfBusca') return;
+  cfBusca = ev.target.value; const pos = ev.target.selectionStart; cfCatalogo(cfTab);
+  const el = $('#cfBusca'); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (e) {} }
+});
 let cfTarifario = null, cfFiltroTarifas = '';
 const norm = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 function cfTarifarios() {
@@ -1486,36 +1611,88 @@ function cfTarifarios() {
     : `<input data-c="${k}" value="${esc(v ?? '')}" style="width:${['pax_desde', 'pax_hasta', 'nocturno_pct', 'aeropuerto'].includes(k) ? 64 : ['nombre', 'zona'].includes(k) ? 140 : 84}px">`;
   $('#cfCuerpo').innerHTML = `<div class="rej" style="grid-template-columns:280px minmax(0,1fr);align-items:start"><div class="caja"><h3>${ic('receipt')}Tarifarios</h3>
       ${tfs.map(x => `<div class="plant ${x.id === cfTarifario ? 'a' : ''}" data-tarifario="${x.id}"><div class="tile ${x.tipo === 'venta' ? 't-ve' : 't-amb'}">${ic(x.tipo === 'venta' ? 'hand-coins' : 'wallet')}</div><div><b>${esc(x.nombre)}</b><small>${x.tipo === 'venta' ? 'Venta' : 'Costo'}${x.mercado ? ' · ' + esc(x.mercado) : ''}${x.tipo_agencia ? ' · ' + esc(x.tipo_agencia) : ''}${x.agencia_id ? ' · ' + esc((CF.agencias.find(a => a.id === x.agencia_id) || {}).nombre || '') : ''}${x.proveedor_id ? ' · ' + esc((CF.proveedores.find(a => a.id === x.proveedor_id) || {}).nombre || '') : ''}${!x.agencia_id && !x.proveedor_id && x.tipo === 'venta' ? ' · general' : ''}</small></div></div>`).join('')}
-      <div style="background:rgba(201,162,74,.1);border:1px solid rgba(201,162,74,.4);border-radius:12px;padding:10px;margin:12px 0">
-        <b style="display:flex;gap:6px;align-items:center">${ic('upload')}Excel de Somos Viaje</b>
+      <details class="cf-plegable" style="background:rgba(201,162,74,.1);border:1px solid rgba(201,162,74,.4);border-radius:12px;padding:10px;margin:12px 0">
+        <summary><b style="display:inline-flex;gap:6px;align-items:center">${ic('upload')}Excel de Somos Viaje</b></summary>
         <p class="sub2" style="margin:4px 0 8px">Sube los tarifarios tal como vienen (carpeta MODIFICADOS por mercado, actividades, Hotelbeds, Live Aqua). Puedes elegir varios. Cada uno reemplaza su tarifario y actualiza hoteles, zonas y agregados.</p>
-        <input type="file" id="cfExcelSomos" accept=".xlsx" multiple style="width:100%"><div id="cfSomosRes" class="sub2" style="margin-top:6px"></div></div>
-      <h4 style="margin:14px 0 6px">Nuevo tarifario</h4><input id="ntNombre" placeholder="Nombre (ej. CTB Mayorista 2026)" style="width:100%;margin-bottom:6px"><select id="ntTipo" style="width:100%;margin-bottom:6px"><option value="venta">Venta (lo que cobramos)</option><option value="costo">Costo (lo que nos cobra un proveedor)</option></select>
+        <input type="file" id="cfExcelSomos" accept=".xlsx" multiple style="width:100%"><div id="cfSomosRes" class="sub2" style="margin-top:6px"></div></details>
+      <details class="cf-plegable"><summary><b>${ic('plus')} Nuevo tarifario</b></summary><input id="ntNombre" placeholder="Nombre (ej. CTB Mayorista 2026)" style="width:100%;margin-bottom:6px"><select id="ntTipo" style="width:100%;margin-bottom:6px"><option value="venta">Venta (lo que cobramos)</option><option value="costo">Costo (lo que nos cobra un proveedor)</option></select>
       <select id="ntAgencia" style="width:100%;margin-bottom:6px"><option value="">Venta: general (todas las agencias)</option>${CF.agencias.map(a => `<option value="${a.id}">Venta: ${esc(a.nombre)}</option>`).join('')}</select><select id="ntProveedor" style="width:100%;margin-bottom:6px"><option value="">Costo: elige el proveedor</option>${CF.proveedores.map(a => `<option value="${a.id}">Costo: ${esc(a.nombre)}</option>`).join('')}</select>
       <div style="display:flex;gap:6px;margin-bottom:6px"><input id="ntMercado" placeholder="Mercado (opcional)" style="flex:1;min-width:0"><select id="ntTipoAg" style="flex:1;min-width:0"><option value="">Mayorista o minorista</option><option>mayorista</option><option>minorista</option></select></div>
       <p class="sub2" style="margin:0 0 6px">Un tarifario de venta general con mercado y/o tipo se usa solo para las agencias de ese mercado y tipo.</p>
-      <button class="btn p" id="ntCrear" style="width:100%">${ic('plus')}Crear tarifario</button></div>
+      <button class="btn p" id="ntCrear" style="width:100%">${ic('plus')}Crear tarifario</button></details></div>
     <div class="caja" style="overflow:auto">${t ? `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><h3 style="margin:0">${esc(t.nombre)}</h3><span class="tag">${t.tipo}</span>
         <span style="margin-left:auto" class="sub2">Importar Excel:</span><input type="file" id="cfExcelTarifas" accept=".xlsx"><label class="sub2"><input type="checkbox" id="cfReemplazar"> reemplazar</label>
-        <button class="btn mini s" id="cfRecalcular">${ic('refresh-cw')}Recalcular precios</button><button class="btn mini r" data-borrar="tarifarios" data-id="${t.id}">${ic('trash-2')}Borrar tarifario</button></div>
+        <a class="btn mini s" href="/api/op/config/excel?tarifario=${t.id}">${ic('download')}Bajar Excel</a><button class="btn mini s" id="cfRecalcular">${ic('refresh-cw')}Recalcular precios</button><button class="btn mini r" data-borrar="tarifarios" data-id="${t.id}">${ic('trash-2')}Borrar tarifario</button></div>
       <p class="sub2">Cada fila es un precio. El sistema elige la fila más específica que encaja (tipo, nombre, aeropuerto, zona, modalidad, número de pasajeros y temporada). Columnas del Excel: Servicio, Nombre, Aeropuerto, Zona, Modalidad, Cobro, Pax desde, Pax hasta, Precio vehiculo, Adulto, Niño, Infante, Temporada desde, Temporada hasta, Nocturno.</p>
       <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input id="cfFiltroTar" placeholder="Buscar en este tarifario: Uvero, PUJ, Saona, privado…" value="${esc(cfFiltroTarifas)}" style="flex:1"><span class="sub2">${filtradas.length} de ${todas.length} tarifas${filtradas.length > 150 ? ' · se muestran 150: usa el buscador' : ''}</span></div>
       <table style="font-size:12.5px"><thead><tr>${cols.map(c => `<th>${c[1]}</th>`).join('')}<th></th></tr></thead><tbody>${[...tarifas, { id: 0, tarifario_id: t.id, cobro: 'vehiculo', pax_desde: 1, pax_hasta: 99, servicio: 'TRASLADO' }].map(f => `<tr data-fila="${f.id}">${cols.map(([k]) => `<td>${inp(k, f[k])}</td>`).join('')}<td style="white-space:nowrap"><button class="btn mini ${f.id ? 's' : 'p'}" data-guardar="tarifas">${f.id ? ic('save') : ic('plus')}</button>${f.id ? `<button class="btn mini r" data-borrar="tarifas">${ic('trash-2')}</button>` : ''}</td></tr>`).join('')}</tbody></table>` : '<div class="vacio">Crea el primer tarifario a la izquierda.</div>'}</div></div>`;
 }
+// Paquetes (combos que se venden juntos, ej. Disney): explicados y con sus piezas en filas, sin escribir JSON.
+const TIPOS_PIEZA = [['IN', '✈️ Traslado de llegada'], ['OUT', '🛫 Traslado de salida'], ['ENTRADA', '🎟️ Entrada a parque'], ['TRANSPORTE', '🚌 Transporte al parque'], ['ACTIVIDAD', '🌴 Tour / actividad'], ['EXTRA', '➕ Extra']];
 function cfPaquetes() {
-  $('#cfCuerpo').innerHTML = `<div class="caja"><p class="sub2">Plantillas de paquetes. Las piezas se escriben en JSON: tipo (IN, OUT, ENTRADA, TRANSPORTE, ACTIVIDAD, EXTRA), nombre, dias, parques, opcional. El precio de cada pieza sale de la tarifa con el mismo nombre.</p>
-    ${[...CF.paquetes, { id: 0, nombre: '', icono: 'package', sede: 'Orlando', descripcion: '', piezas: [], activo: true, orden: CF.paquetes.length }].map(p => `<div class="comp" data-fila="${p.id}" style="align-items:flex-start;flex-wrap:wrap">
-      <div class="campo" style="margin:0"><label>Nombre</label><input data-c="nombre" value="${esc(p.nombre)}"></div><div class="campo" style="margin:0"><label>Icono</label><select data-c="icono">${['castle', 'ferris-wheel', 'star', 'rocket', 'gift', 'package', 'ticket', 'bus'].map(x => `<option ${p.icono === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
-      <div class="campo" style="margin:0;flex:1"><label>Descripción</label><input data-c="descripcion" value="${esc(p.descripcion)}"></div><div class="campo" style="margin:0"><label>Orden</label><input data-c="orden" type="number" value="${p.orden}" style="width:70px"></div>
-      <div class="campo" style="margin:0"><label>Activo</label><label class="sw"><input type="checkbox" data-c="activo" ${p.activo ? 'checked' : ''}><span></span></label></div>
-      <div class="campo" style="margin:0;width:100%"><label>Piezas (JSON)</label><textarea data-c="piezas" rows="3" style="font-family:monospace;font-size:12px">${esc(JSON.stringify(p.piezas))}</textarea></div>
-      <button class="btn mini ${p.id ? 's' : 'p'}" data-guardar="paquetes">${p.id ? ic('save') + 'Guardar' : ic('plus') + 'Agregar'}</button>${p.id ? `<button class="btn mini r" data-borrar="paquetes">${ic('trash-2')}</button>` : ''}</div>`).join('')}</div>`;
+  const pieza = (pz, i) => `<div class="pz" data-pz="${i}"><select data-pzk="tipo">${TIPOS_PIEZA.map(([k, n]) => `<option value="${k}" ${String(pz.tipo || '').toUpperCase() === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
+      <input data-pzk="nombre" value="${esc(pz.nombre || '')}" placeholder="Nombre igual al del tarifario (ej. Magic Kingdom 1 día)" style="flex:1;min-width:200px">
+      <label class="sub2">Días <input data-pzk="dias" type="number" min="0" value="${esc(pz.dias ?? '')}" style="width:56px"></label>
+      <label class="sub2">Parques <input data-pzk="parques" value="${esc(Array.isArray(pz.parques) ? pz.parques.join(', ') : (pz.parques || ''))}" placeholder="MK, EP…" style="width:110px"></label>
+      <label class="sub2"><input type="checkbox" data-pzk="opcional" ${pz.opcional ? 'checked' : ''}> Opcional</label><button class="btn mini r" data-pz-quitar title="Quitar pieza">${ic('x')}</button></div>`;
+  const paquete = pq => `<details class="ar-fila" data-fila="${pq.id}" ${pq.id ? '' : ''}><summary><span class="ar-flecha">▸</span><span class="ar-cli"><b>${pq.id ? esc(pq.nombre || 'Sin nombre') : ic('plus') + ' Nuevo paquete'}</b><small>${pq.id ? esc([pq.sede, (pq.piezas || []).length + ' pieza(s)', pq.descripcion].filter(Boolean).join(' · ')) : 'Arma un combo nuevo'}</small></span>${pq.id && !pq.activo ? '<span class="tag">inactivo</span>' : ''}</summary>
+      <div class="ar-det"><div class="rej r4" style="gap:0 12px"><div class="campo"><label>Nombre</label><input data-c="nombre" value="${esc(pq.nombre)}" placeholder="Disney 4 parques"></div>
+        <div class="campo"><label>Sede</label><select data-c="sede">${['Orlando', 'Punta Cana'].map(x => `<option ${pq.sede === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
+        <div class="campo"><label>Icono</label><select data-c="icono">${[['castle', '🏰 Castillo'], ['ferris-wheel', '🎡 Parque'], ['star', '⭐ Estrella'], ['rocket', '🚀 Cohete'], ['gift', '🎁 Regalo'], ['package', '📦 Paquete'], ['ticket', '🎟️ Entrada'], ['bus', '🚌 Bus']].map(([k, n]) => `<option value="${k}" ${pq.icono === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+        <div class="campo"><label>Orden</label><input data-c="orden" type="number" value="${pq.orden}" style="width:70px"></div></div>
+        <div class="campo"><label>Descripción (la ve quien vende)</label><input data-c="descripcion" value="${esc(pq.descripcion)}" placeholder="Llegada + 4 días de parques con transporte + salida"></div>
+        <div class="campo"><label>Piezas del paquete</label><div class="pzs">${(pq.piezas || []).map(pieza).join('') || '<div class="sub2">Sin piezas todavía.</div>'}</div><button class="btn mini s" data-pz-agregar style="margin-top:6px">${ic('plus')}Agregar pieza</button></div>
+        <textarea data-c="piezas" hidden>${esc(JSON.stringify(pq.piezas || []))}</textarea>
+        <label class="sub2" style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-c="activo" ${pq.activo ? 'checked' : ''}> Activo</label>
+        <div class="pie-f"><button class="btn mini ${pq.id ? 's' : 'p'}" data-guardar="paquetes">${pq.id ? ic('save') + 'Guardar' : ic('plus') + 'Agregar'}</button>${pq.id ? `<button class="btn mini r" data-borrar="paquetes">${ic('trash-2')}Borrar</button>` : ''}</div></div></details>`;
+  $('#cfCuerpo').innerHTML = `<div class="caja"><div class="cf-ayuda"><b>¿Qué es un paquete?</b> Un combo que se vende junto, por ejemplo <b>Disney 4 parques</b>: traslado de llegada + 4 entradas + transporte a los parques + traslado de salida.
+      Al venderlo (menú <b>Paquetes</b>) el sistema suma el precio de cada pieza. <b>El precio de cada pieza sale del tarifario</b>: la pieza tiene que llamarse igual que la fila del tarifario (por ejemplo «Magic Kingdom 1 día»).
+      «Días» es para entradas de varios días; «Parques» son los parques que incluye; «Opcional» = el cliente puede quitarla.</div>
+    <div class="cf-lista">${[...CF.paquetes, { id: 0, nombre: '', icono: 'castle', sede: 'Orlando', descripcion: '', piezas: [], activo: true, orden: CF.paquetes.length }].map(paquete).join('')}</div></div>`;
 }
+// Las piezas en filas se pasan a la caja oculta «piezas» (que es la que se guarda).
+function piezasDe(det) {
+  const l = [...det.querySelectorAll('.pz')].map(el => {
+    const v = k => el.querySelector(`[data-pzk="${k}"]`);
+    const o = { tipo: v('tipo').value, nombre: v('nombre').value.trim() };
+    if (v('dias').value !== '') o.dias = Number(v('dias').value) || 0;
+    const parques = v('parques').value.split(',').map(x => x.trim()).filter(Boolean); if (parques.length) o.parques = parques;
+    if (v('opcional').checked) o.opcional = true;
+    return o;
+  });
+  det.querySelector('[data-c="piezas"]').value = JSON.stringify(l);
+}
+document.addEventListener('input', ev => { const det = ev.target.closest && ev.target.closest('.pz') && ev.target.closest('details[data-fila]'); if (det) piezasDe(det); });
+document.addEventListener('change', ev => { const det = ev.target.closest && ev.target.closest('.pz') && ev.target.closest('details[data-fila]'); if (det) piezasDe(det); });
+document.addEventListener('click', ev => {
+  const ag = ev.target.closest('[data-pz-agregar]'), qu = ev.target.closest('[data-pz-quitar]');
+  if (!ag && !qu) return;
+  ev.preventDefault();
+  const det = (ag || qu).closest('details[data-fila]');
+  if (qu) qu.closest('.pz').remove();
+  else {
+    const caja = det.querySelector('.pzs'); if (!caja.querySelector('.pz')) caja.innerHTML = '';
+    const i = caja.querySelectorAll('.pz').length;
+    caja.insertAdjacentHTML('beforeend', `<div class="pz" data-pz="${i}"><select data-pzk="tipo">${TIPOS_PIEZA.map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select><input data-pzk="nombre" placeholder="Nombre igual al del tarifario" style="flex:1;min-width:200px"><label class="sub2">Días <input data-pzk="dias" type="number" min="0" style="width:56px"></label><label class="sub2">Parques <input data-pzk="parques" placeholder="MK, EP…" style="width:110px"></label><label class="sub2"><input type="checkbox" data-pzk="opcional"> Opcional</label><button class="btn mini r" data-pz-quitar title="Quitar pieza">${ic('x')}</button></div>`);
+  }
+  piezasDe(det);
+});
 function cfPlantillas() {
   const p = CF.plantillas;
   const t = (doc, k, n, area) => `<div class="campo"><label>${n}</label>${area ? `<textarea data-pl="${doc}.${k}" rows="2">${esc(p[doc][k] || '')}</textarea>` : `<input data-pl="${doc}.${k}" value="${esc(p[doc][k] ?? '')}">`}</div>`;
   const cols = ['hora', 'servicio', 'pasajero', 'pax', 'vuelo', 'recoger', 'llevar', 'agencia', 'notas', 'telefono'];
-  $('#cfCuerpo').innerHTML = `<div class="rej r2" style="align-items:start"><div class="caja"><h3>${ic('printer')}Operativo del día</h3>${t('operativo', 'titulo', 'Título')}${t('operativo', 'subtitulo', 'Subtítulo')}
+  const g = p.general || {};
+  $('#cfCuerpo').innerHTML = `<div class="caja"><h3>${ic('printer')}Para todos los documentos</h3><div class="rej r4" style="gap:0 12px">
+      <div class="campo"><label>Color principal</label><input type="color" data-pl="general.color" value="${esc(/^#[0-9a-f]{6}$/i.test(g.color || '') ? g.color : '#0b4f8a')}"></div>
+      <div class="campo"><label>Papel</label><select data-pl="general.papel"><option value="carta" ${g.papel !== 'a4' ? 'selected' : ''}>Carta (EE. UU.)</option><option value="a4" ${g.papel === 'a4' ? 'selected' : ''}>A4</option></select></div>
+      <div class="campo"><label>Tamaño de letra</label><select data-pl="general.letra">${[['chica', 'Chica'], ['normal', 'Normal'], ['grande', 'Grande']].map(([k, n]) => `<option value="${k}" ${(g.letra || 'normal') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+      <div class="campo"><label>Marca de agua (opcional)</label><input data-pl="general.marca_agua" value="${esc(g.marca_agua || '')}" placeholder="Ej.: COPIA"></div></div>
+      <div class="rej r2" style="gap:0 12px"><div class="campo"><label>Contacto al pie (teléfono, WhatsApp, web)</label><input data-pl="general.contacto" value="${esc(g.contacto || '')}" placeholder="WhatsApp +1 809… · www…"></div>
+      <div class="campo"><label>Firma (nombre y cargo, opcional)</label><input data-pl="general.firma" value="${esc(g.firma || '')}" placeholder="Departamento de Operaciones"></div></div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center"><label class="sub2"><input type="checkbox" data-plbool="general.logo" ${g.logo !== false ? 'checked' : ''}> Mostrar el logo</label>
+        <label class="sub2"><input type="checkbox" data-plbool="general.datos" ${g.datos !== false ? 'checked' : ''}> Mostrar RNC y dirección</label>
+        <button class="btn s mini" id="cfVistaPrevia" style="margin-left:auto">${ic('eye')}Vista previa</button></div></div>
+    <div class="rej r2" style="align-items:start"><div class="caja"><h3>${ic('printer')}Operativo del día</h3>${t('operativo', 'titulo', 'Título')}${t('operativo', 'subtitulo', 'Subtítulo')}
       <div class="campo"><label>Columnas</label><div style="display:flex;gap:10px;flex-wrap:wrap">${cols.map(c => `<label class="sub2"><input type="checkbox" data-plcol="${c}" ${(p.operativo.columnas || []).includes(c) ? 'checked' : ''}> ${c}</label>`).join('')}</div></div>
       ${t('operativo', 'pie', 'Nota al pie', true)}<label class="sub2"><input type="checkbox" data-plbool="operativo.firmas" ${p.operativo.firmas ? 'checked' : ''}> Espacio para firmas</label></div>
     <div class="caja"><h3>${ic('file-text')}Voucher (uno por pasajero)</h3>${t('voucher', 'titulo', 'Título')}${t('voucher', 'cartel', 'Frase del cartel ({nombre} = el pasajero)')}${t('voucher', 'texto', 'Texto', true)}${t('voucher', 'pie', 'Pie', true)}
@@ -1606,6 +1783,26 @@ function bloquesHoy() {
   return Object.fromEntries(BLOQUES_HOY.map(([k, , def]) => [k, g && k in g ? Boolean(g[k]) : def]));
 }
 function guardarBloquesHoy(b) { try { localStorage.setItem(claveHoy(), JSON.stringify(b)); } catch (e) {} }
+// Orden de los bloques y candado (fijo = no se mueven). Se guarda para el usuario en esta computadora.
+function ordenHoy() {
+  let o = []; try { o = JSON.parse(localStorage.getItem(claveHoy() + ':orden') || '[]'); } catch (e) {}
+  const todos = BLOQUES_HOY.map(b => b[0]);
+  return [...o.filter(k => todos.includes(k)), ...todos.filter(k => !o.includes(k))];
+}
+function guardarOrdenHoy(o) { try { localStorage.setItem(claveHoy() + ':orden', JSON.stringify(o)); } catch (e) {} }
+function hoyFijo() { try { return localStorage.getItem(claveHoy() + ':fijo') !== '0'; } catch (e) { return true; } }
+let hoyArrastrando = null;
+document.addEventListener('dragstart', ev => { const b = ev.target.closest && ev.target.closest('.hoy-bloque.movible'); if (!b) return; hoyArrastrando = b; b.classList.add('arrastrando'); ev.dataTransfer.effectAllowed = 'move'; try { ev.dataTransfer.setData('text/plain', b.dataset.hoyBloque); } catch (e) {} });
+document.addEventListener('dragover', ev => {
+  if (!hoyArrastrando) return; const sobre = ev.target.closest && ev.target.closest('.hoy-bloque.movible'); if (!sobre || sobre === hoyArrastrando) return;
+  ev.preventDefault(); const r = sobre.getBoundingClientRect();
+  sobre.parentNode.insertBefore(hoyArrastrando, ev.clientY > r.top + r.height / 2 ? sobre.nextSibling : sobre);
+});
+document.addEventListener('dragend', () => {
+  if (!hoyArrastrando) return; hoyArrastrando.classList.remove('arrastrando'); hoyArrastrando = null;
+  const vistos = [...document.querySelectorAll('#hoyBloques [data-hoy-bloque]')].map(x => x.dataset.hoyBloque);
+  guardarOrdenHoy([...vistos, ...ordenHoy().filter(k => !vistos.includes(k))]);
+});
 let PROX = null;
 async function cargarProximos() {
   const r = await api(`/api/op/servicios?desde=${masDias(I.hoy, 1)}&hasta=${masDias(I.hoy, 7)}${S.sede ? '&sede=' + encodeURIComponent(S.sede) : ''}`);
@@ -1674,31 +1871,44 @@ function pintarHoy() {
   const porQuien = agrupa(x => x.chofer || x.proveedor || 'Sin asignar').map(x => ({ ...x, sub: `${x.n} serv.` }));
   const vuelosNov = t.filter(x => x.vuelo_vivo && (x.vuelo_vivo.retraso_min > 10 || ['cancelado', 'desviado'].includes(x.vuelo_vivo.estado)));
   const proximos = (() => { if (!PROX) return []; const dias = []; for (let i = 1; i <= 7; i++) { const f = masDias(I.hoy, i), l = PROX.filter(x => x.fecha === f); dias.push({ f, n: l.length, pax: l.reduce((a, x) => a + x.pax_total, 0), sin: l.filter(x => x.estado === 'por_asignar').length, inn: l.filter(x => x.tipo === 'IN').length, out: l.filter(x => x.tipo === 'OUT').length }); } return dias; })();
-  const html = [];
+  // Cada bloque va en su cajita: con el candado abierto se arrastran para ordenarlos (pedido del dueño, 3 dic).
+  const bloques = {}; let actual = '';
+  const html = { push: h => { if (h) bloques[actual] = (bloques[actual] || '') + h; } };
+  actual = 'urgente';
   if (B.urgente && urgentes.length) html.push(`<div class="hoy-urge"><div class="t">${ic('triangle-alert')}<b>${urgentes.length} servicio(s) sin asignar empiezan en las próximas 3 horas</b><span>${pax(urgentes)} pax</span></div>
       <div class="l">${urgentes.slice(0, 6).map(x => `<button data-abrir="${x.id}">${esc(x.tipo === 'OUT' ? x.recogida : x.hora)} · ${x.tipo === 'IN' ? 'Llegada' : x.tipo === 'OUT' ? 'Salida' : 'Servicio'} · ${esc(x.cliente || '')}</button>`).join('')}
       ${I.permisos.asignar_servicios ? `<button class="ir" data-ir-filtro="por_asignar">Asignar ahora ${ic('arrow-right')}</button>` : ''}</div></div>`);
   if (B.urgente) html.push(sinFechaAviso);
+  actual = 'proximas';
   if (B.proximas) html.push(`<div class="hoy-proximas">${tarjetaProxima(pl, 'Próxima llegada')}${tarjetaProxima(ps, 'Próxima salida')}</div>`);
+  actual = 'numeros';
   if (B.numeros) html.push(`<div class="hoy-nums">
       <div><b>${t.length}</b><small>servicios</small>${pendientes.length ? `<em>${pendientes.length} sin asignar</em>` : '<em class="bien">todo asignado</em>'}</div>
       <div><b>${pax(t)}</b><small>pasajeros</small></div>
       <div><b>${llegadas.length}</b><small>llegadas · ${pax(llegadas)} pax</small></div>
       <div><b>${salidas.length}</b><small>salidas · ${pax(salidas)} pax</small></div>
       ${otros.length ? `<div><b>${otros.length}</b><small>tours e inter-hotel</small></div>` : ''}</div>`);
+  actual = 'vuelos';
   if (B.vuelos) html.push(`<div class="caja"><h3>${ic('plane')}Vuelos con novedad <span class="tag">${vuelosNov.length}</span></h3>${vuelosNov.length ? vuelosNov.map(fila).join('') : `<div class="vacio" style="padding:10px">${I.modulos.vuelos ? 'Ningún vuelo con retraso ni cancelado.' : 'Enciende "Vuelos en vivo" en Configuración para ver retrasos.'}</div>`}</div>`);
+  actual = 'porhora';
   if (B.porhora) html.push(`<div class="caja hoy-graf"><div class="hoy-graf-cab"><h3>${ic('clock')}El día por hora</h3><span><i class="pt in"></i>llegadas <i class="pt out"></i>salidas (por recogida)</span></div>
       <svg class="graf" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${barras}${linea}</svg></div>`);
-  if (B.agencias || B.quien) html.push(`<div class="rej ${B.agencias && B.quien ? 'r2' : ''}" style="align-items:start">
-      ${B.agencias ? `<div class="caja"><h3>${ic('briefcase')}Pasajeros por agencia</h3>${porAgencia.length ? barras2(porAgencia, 'var(--azul)') : '<div class="vacio">Sin servicios.</div>'}</div>` : ''}
-      ${B.quien ? `<div class="caja"><h3>${ic('car')}Por chofer y transportista</h3>${porQuien.length ? barras2(porQuien.map(x => ({ ...x, sub: x.k === 'Sin asignar' ? `${x.n} por asignar` : x.sub })), 'var(--oro)') : '<div class="vacio">Sin servicios.</div>'}</div>` : ''}</div>`);
+  actual = 'agencias';
+  if (B.agencias) html.push(`<div class="caja"><h3>${ic('briefcase')}Pasajeros por agencia</h3>${porAgencia.length ? barras2(porAgencia, 'var(--azul)') : '<div class="vacio">Sin servicios.</div>'}</div>`);
+  actual = 'quien';
+  if (B.quien) html.push(`<div class="caja"><h3>${ic('car')}Por chofer y transportista</h3>${porQuien.length ? barras2(porQuien.map(x => ({ ...x, sub: x.k === 'Sin asignar' ? `${x.n} por asignar` : x.sub })), 'var(--oro)') : '<div class="vacio">Sin servicios.</div>'}</div>`);
+  actual = 'listas';
   if (B.listas) html.push(`<div class="rej r2" style="align-items:start">
       <div class="caja hoy-lista"><h3>${ic('plane-landing')}Llegadas <span class="tag">${llegadas.length}</span></h3>${llegadas.map(fila).join('') || '<div class="vacio">Sin llegadas.</div>'}</div>
       <div class="caja hoy-lista"><h3>${ic('plane-takeoff')}Salidas <span class="tag">${salidas.length}</span></h3>${salidas.map(fila).join('') || '<div class="vacio">Sin salidas.</div>'}</div></div>`);
+  actual = 'tours';
   if (B.tours && otros.length) html.push(`<div class="caja hoy-lista"><h3>${ic('ticket')}Tours e inter-hotel <span class="tag">${otros.length}</span></h3>${otros.map(fila).join('')}</div>`);
+  actual = 'proximos';
   if (B.proximos) html.push(`<div class="caja"><h3>${ic('calendar-days')}Los próximos 7 días</h3><div class="hoy-dias">${proximos.map(d => `<button class="hoy-dia" data-ir-dia="${d.f}"><small>${esc(fechaLarga(d.f).split(' ')[0])}</small><b>${esc(fechaCorta(d.f))}</b><span>${d.n} serv. · ${d.pax} pax</span><span class="sub2">↘ ${d.inn} · ↗ ${d.out}</span>${d.sin ? `<em>${d.sin} sin asignar</em>` : d.n ? '<em class="bien">asignado</em>' : ''}</button>`).join('')}</div></div>`);
-  const extra = `<button class="btn s" id="hoyPersonalizar" title="Elegir qué ver">${ic('sliders-horizontal')}Personalizar</button>`;
-  $('#vista').innerHTML = cabeceraDia('Hoy', `${fechaLarga(S.fecha)}${esHoy ? ` · <span id="reloj">${hhmm(ahora)}</span>` : ''}`, extra) + (html.join('') || '<div class="vacio">No elegiste ningún bloque. Toca "Personalizar".</div>');
+  const fijo = hoyFijo();
+  const extra = `<button class="btn s" id="hoyCandado" title="${fijo ? 'Abrir el candado para mover los bloques' : 'Dejar los bloques fijos'}">${fijo ? '🔒 Fijo' : '🔓 Moviendo… toca para fijar'}</button><button class="btn s" id="hoyPersonalizar" title="Elegir qué ver">${ic('sliders-horizontal')}Personalizar</button>`;
+  const cuerpo = ordenHoy().filter(k => bloques[k]).map(k => `<div class="hoy-bloque ${fijo ? '' : 'movible'}" data-hoy-bloque="${k}" ${fijo ? '' : 'draggable="true"'}>${fijo ? '' : `<div class="hoy-asa" title="Arrastra para mover">⠿ ${esc((BLOQUES_HOY.find(b => b[0] === k) || [])[1] || '')}</div>`}${bloques[k]}</div>`).join('');
+  $('#vista').innerHTML = cabeceraDia('Hoy', `${fechaLarga(S.fecha)}${esHoy ? ` · <span id="reloj">${hhmm(ahora)}</span>` : ''}`, extra) + (cuerpo ? `<div id="hoyBloques">${cuerpo}</div>` : '<div class="vacio">No elegiste ningún bloque. Toca "Personalizar".</div>');
 }
 function personalizarHoy() {
   const B = bloquesHoy();
@@ -1716,7 +1926,8 @@ document.addEventListener('change', async ev => {
 });
 document.addEventListener('click', async ev => {
   if (ev.target.closest('#hoyPersonalizar')) return personalizarHoy();
-  if (ev.target.closest('#hoyRestablecer')) { try { localStorage.removeItem(claveHoy()); } catch (e) {} if (bloquesHoy().proximos && !PROX) await cargarProximos(); personalizarHoy(); return pintarHoy(); }
+  if (ev.target.closest('#hoyCandado')) { const f = hoyFijo(); try { localStorage.setItem(claveHoy() + ':fijo', f ? '0' : '1'); } catch (e) {} aviso(f ? 'Arrastra los bloques con ⠿ y luego toca 🔒 para dejarlos fijos.' : 'Listo: la pantalla Hoy quedó fija.'); return pintarHoy(); }
+  if (ev.target.closest('#hoyRestablecer')) { try { localStorage.removeItem(claveHoy()); localStorage.removeItem(claveHoy() + ':orden'); } catch (e) {} if (bloquesHoy().proximos && !PROX) await cargarProximos(); personalizarHoy(); return pintarHoy(); }
   const d = ev.target.closest('[data-ir-dia]'); if (d) { S.fecha = d.dataset.irDia; return ir('hoy'); }
 });
 
@@ -1743,6 +1954,14 @@ async function cargarReservas() {
   if (!r.ok) { $('#vista').innerHTML = `<div class="vacio">${esc(r.data.error || 'No se pudo cargar')}</div>`; return; }
   RV.datos = r.data;
   pintarReservas();
+  // Si se pegó un número de reserva (el nuestro o el de la agencia) y hay una sola, se abre su ficha.
+  const q = String(RV.q || '').trim().replace(/^#/, '').toLowerCase();
+  if (q && RV.abrioQ !== q) {
+    // Nuestro número exacto, o un código de la agencia (con números, sin espacios) que da una sola reserva.
+    let una = r.data.reservas.filter(x => String(x.numero) === q);
+    if (!una.length && /\d/.test(q) && !/\s/.test(q) && r.data.reservas.length === 1) una = r.data.reservas;
+    if (una.length === 1) { RV.abrioQ = q; abrirReserva(una[0].op_id); }
+  }
 }
 function filtrosActivosRV() { return ['desde', 'hasta', 'alta_desde', 'alta_hasta', 'agencia', 'asesor', 'aerolinea', 'vuelo', 'grupo', 'origen'].filter(k => RV[k]).length; }
 // Reservas de 25 en 25, con la misma barra de páginas del panel de correo.
@@ -1785,7 +2004,7 @@ function pintarReservas() {
     const [en, cls] = ESTADO_RV[r.estado] || ['', ''];
     const servs = r.servicios.slice(0, 4).map(x => `<span class="rv-s ${x.estado === 'cancelado' ? 'x' : ''}" title="${esc(TIPO_CORTO[x.tipo] ? TIPO_CORTO[x.tipo][1] : '')} ${esc(x.vuelo)}">${ASIG_ICONO[x.asigna] ? `<span class="rv-as as-${x.asigna}" title="${x.asigna === 'chofer' ? 'Con chofer' : x.asigna === 'proveedor' ? 'Con transportista' : 'Sin asignar'}">${ic(ASIG_ICONO[x.asigna])}</span>` : `<span class="rv-as as-no" title="Sin asignar">${ic('triangle-alert')}</span>`}${ic((TIPO_CORTO[x.tipo] || TIPO_CORTO.OTRO)[0])}${esc(fechaCorta(x.fecha))}${x.hora ? ' ' + esc(x.hora) : ''}</span>`).join('') + (r.servicios.length > 4 ? `<span class="rv-s">+${r.servicios.length - 4}</span>` : '');
     return `<tr class="fila" data-rv="${r.op_id}"><td><b>#${r.numero}</b><br><small class="sub2">${esc(new Date(r.creado).toLocaleDateString('es-DO', { day: 'numeric', month: 'short' }))} · ${esc(r.canal)}</small></td>
-      <td class="cli"><b>${esc(r.clientes[0] || 'Sin nombre')}${r.clientes.length > 1 ? ` <span class="sub2">+${r.clientes.length - 1}</span>` : ''}</b><small>${esc(r.agencia || '—')}</small></td>
+      <td class="cli"><b>${esc(r.clientes[0] || 'Sin nombre')}${r.clientes.length > 1 ? ` <span class="sub2">+${r.clientes.length - 1}</span>` : ''}${r.cortesia ? ' <span class="tag-cortesia">🎁 Cortesía</span>' : ''}</b><small>${esc(r.agencia || '—')}</small></td>
       <td><div class="rv-ss">${servs}</div></td><td><span class="pax">${ic('users')}${r.pax}</span></td>
       <td>${r.asesor ? `<span class="sub2">${esc(r.asesor)}</span>` : '<span class="sub2">—</span>'}</td>
       <td><span class="estado ${cls}">${en}</span></td>${precios ? `<td style="text-align:right;white-space:nowrap"><b>${dinero(r.venta)}</b>${r.sin_precio ? `<br><small style="color:var(--suave)">${r.sin_precio} sin precio</small>` : ''}</td>` : ''}</tr>`;
@@ -1840,6 +2059,7 @@ async function abrirReserva(opId) {
   const estado = !vivos.length ? 'cancelada' : vivos.every(x => ['completado', 'no_show'].includes(x.estado)) ? 'completada' : vivos.length < L.length ? 'parcial' : 'activa';
   const [en, cls] = ESTADO_RV[estado];
   const asunto = `Reserva #${d.numero} · ${a.cliente || ''}`;
+  const cortesia = L.some(x => x.es_cortesia);
   const servicio = x => {
     const [icono, nombre] = TIPO_CORTO[x.tipo] || TIPO_CORTO.OTRO, quien = x.chofer || x.proveedor;
     return `<div class="rv-srv ${x.estado === 'cancelado' ? 'x' : ''}"><div class="tile ${(TIPO[x.tipo] || TIPO.OTRO)[2]}">${ic(icono)}</div>
@@ -1853,15 +2073,17 @@ async function abrirReserva(opId) {
       ${I.permisos.ver_operaciones ? `<button class="btn mini s" data-rv-servicio="${x.id}" data-fecha="${esc(x.fecha || '')}" title="Asignar, cambiar estado, cortesías…">${ic('pencil')}</button>` : ''}</div>`;
   };
   $('#lat').innerHTML = `<div class="cabp"><div class="tile t-az">${ic('book-open')}</div><div style="flex:1;min-width:0"><b style="font-size:16px">${esc(a.cliente || 'Sin nombre')}</b>
-      <div class="sub2">Reserva #${d.numero} · ${esc(d.agencia.nombre || a.agencia || '—')}${d.asesor ? ' · asesor ' + esc(d.asesor) : ''}</div><span class="estado ${cls}" style="margin-top:6px">${en}</span></div><button class="btn mini s" id="cerrarLat">${ic('x')}</button></div>
+      <div class="sub2">Reserva #${d.numero} · ${esc(d.agencia.nombre || a.agencia || '—')}${d.asesor ? ' · asesor ' + esc(d.asesor) : ''}</div><span class="estado ${cls}" style="margin-top:6px">${en}</span>${cortesia ? ' <span class="tag-cortesia">🎁 Cortesía · solo interno</span>' : ''}</div><button class="btn mini s" id="cerrarLat">${ic('x')}</button></div>
     <div class="cuerpo">
       <div class="rv-acciones">
-        <button class="btn s" data-rv-doc="proforma" data-id="${a.id}">${ic('file-text')}Proforma</button>
+        ${cortesia ? '' : `<button class="btn s" data-rv-doc="proforma" data-id="${a.id}">${ic('file-text')}Proforma</button>`}
         <button class="btn s" data-rv-doc="vouchers" data-id="${a.id}">${ic('ticket')}Voucher${new Set(L.filter(x => x.clase !== 'entrada').map(x => String(x.cliente).toLowerCase())).size > 1 ? 's' : ''}</button>
         ${d.correo ? `<a class="btn s" href="/?ver=${d.correo.id}" target="_blank" rel="noopener">${ic('mail')}Ver correo</a>` : ''}
         ${d.agencia.email ? `<a class="btn s" href="/?escribir=${encodeURIComponent(d.agencia.email)}&asunto=${encodeURIComponent(asunto)}" target="_blank" rel="noopener">${ic('send')}Escribir a la agencia</a>` : ''}
       </div>
       ${precios ? `<div class="rv-total"><span>Total de la reserva</span><b>${dinero(venta)}</b></div>` : ''}
+      ${I.permisos.asignar_servicios ? `<div class="rv-cortesia ${cortesia ? 'on' : ''}"><div><b>🎁 Reserva de cortesía</b><small>${cortesia ? 'Cobro 0; el costo del chofer o proveedor sí cuenta. No se manda proforma, solo voucher. En el voucher no sale la palabra «cortesía».' : 'Márcala si no se le cobra: no lleva proforma, solo voucher. Queda solo para uso interno y reportes.'}</small></div>
+        <button class="btn ${cortesia ? 's' : 'p'} mini" data-rv-cortesia="${a.id}" data-on="${cortesia ? '0' : '1'}">${cortesia ? 'Quitar cortesía' : 'Marcar cortesía'}</button></div>` : ''}
       <h4 style="margin:16px 0 8px">Servicios <span class="tag">${L.length}</span></h4>${L.map(servicio).join('')}
       <h4 style="margin:18px 0 6px">Agencia</h4>
       <div class="dato"><span>Nombre</span><span>${esc(d.agencia.nombre || '—')}${d.agencia.mercado ? ' · ' + esc(d.agencia.mercado) : ''}</span></div>
@@ -1937,6 +2159,7 @@ function pintarGanancias() {
       <div class="gn-n"><small>Costo</small><b>${dinero(t.costo)}</b><small class="sub2">choferes, transportistas y proveedores</small></div>
       <div class="gn-n dest"><small>Ganancia</small><b>${dinero(t.ganancia)}</b>${flecha(cg)}</div>
       <div class="gn-n"><small>Margen</small><b>${t.margen}%</b><small class="sub2">${t.reservas} reservas · ${t.servicios} servicios · ${t.pax} pax</small></div></div>
+    ${t.cortesias ? `<div class="hoy-nota" style="cursor:default">🎁 ${t.cortesias} servicio(s) de cortesía en este período: cobro 0 y costo ${dinero(t.costo_cortesias)} (ya está restado en la ganancia).</div>` : ''}
     ${t.sin_costo || t.sin_precio ? `<div class="hoy-nota" style="cursor:default">${ic('info')}${t.sin_costo ? `${t.sin_costo} servicio(s) sin costo: la ganancia real puede ser menor. ` : ''}${t.sin_precio ? `${t.sin_precio} sin precio de venta. ` : ''}${puedeVista('boletas') ? '<a href="#" data-ir="boletas" style="margin-left:6px">Corregir en Boletas →</a>' : ''}</div>` : ''}
     <div class="caja"><div class="hoy-graf-cab"><h3>${ic('trending-up')}${porMes ? 'Por mes' : 'Por día'}</h3><span><i class="pt venta"></i>venta <i class="pt gan"></i>ganancia</span></div>
       ${serie.some(x => x.venta) ? `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="gn-svg">${barras}</svg>` : '<div class="vacio">No hay servicios en estas fechas.</div>'}</div>
@@ -2027,25 +2250,124 @@ async function imprimirBoleta(opId) {
 const AG = { datos: null, q: '' };
 async function vAgencias() {
   $('#vista').innerHTML = '<div class="vacio">Cargando…</div>';
-  const r = await api('/api/op/admin/agencias');
+  const [r, pr] = await Promise.all([api('/api/op/admin/agencias'), api('/api/op/admin/precios')]);
   if (!r.ok) { $('#vista').innerHTML = `<div class="vacio">${esc(r.data.error || 'No se pudo cargar')}</div>`; return; }
-  AG.datos = r.data; pintarAgencias();
+  AG.datos = r.data; AG.precios = pr.ok ? pr.data : { tarifarios: [], tarifas: [], agencias: [], tipos_tarifa: [] };
+  if (!AG.pest) AG.pest = 'lista';
+  pintarAgencias();
 }
+const PAISES_AG = ['República Dominicana', 'Estados Unidos', 'Perú', 'Colombia', 'Argentina', 'Chile', 'México', 'Brasil', 'Ecuador', 'Venezuela', 'Panamá', 'Costa Rica', 'Puerto Rico', 'Guatemala', 'Bolivia', 'Uruguay', 'Paraguay', 'España', 'Canadá'];
+// Agencias como hoja de Excel (3 dic): cada celda se edita y se guarda sola al salir de ella.
 function pintarAgencias() {
+  const ed = I.permisos.editar_agencias, precios = I.permisos.ver_precios || I.permisos.ver_administracion;
+  const pest = `<div class="seg" style="margin-bottom:12px">${[['lista', '📋 Agencias'], ['precios', '💲 Precios por tipo y país']].map(([k, t]) => `<button class="${AG.pest === k ? 'a' : ''}" data-ag-pest="${k}">${t}</button>`).join('')}</div>`;
+  if (AG.pest === 'precios') return pintarPrecios(pest);
   const q = AG.q.trim().toLowerCase();
-  const l = AG.datos.agencias.filter(a => !q || [a.nombre, a.alias, a.mercado, a.contacto, a.email, ...(a.correos || [])].join(' ').toLowerCase().includes(q))
+  const l = AG.datos.agencias.filter(a => !q || [a.nombre, a.alias, a.mercado, a.tipo_agencia, a.contacto, a.email, ...(a.correos || [])].join(' ').toLowerCase().includes(q))
     .sort((a, b) => (b.activo - a.activo) || (b.reservas - a.reservas) || a.nombre.localeCompare(b.nombre));
-  const precios = I.permisos.ver_precios || I.permisos.ver_administracion;
-  $('#vista').innerHTML = `<div class="cab"><div><h1>Agencias</h1><div class="sub">${AG.datos.agencias.length} agencias · correos tomados de sus reservas</div></div>
-      <div class="der">${I.permisos.editar_agencias ? `<button class="btn p" data-agencia-editar="0">${ic('plus')}Agencia</button>` : ''}</div></div>
-    <div class="rv-buscar"><div class="buscar grande">${ic('search')}<input id="agQ" placeholder="Nombre, mercado, contacto o correo" value="${esc(AG.q)}"></div></div>
-    <div class="ag-rej">${l.map(a => `<div class="ag-t ${a.activo ? '' : 'inactiva'}">
-      <div class="ag-c"><div class="av" style="background:${colorDe(a.id)}">${esc(iniciales(a.nombre.replace(/[^\p{L}\s]/gu, ' ')))}</div><div style="min-width:0"><b>${esc(a.nombre)}</b><small>${[a.mercado, a.tipo_agencia].filter(Boolean).map(esc).join(' · ') || 'sin mercado'}</small></div>
-        ${I.permisos.editar_agencias ? `<button class="btn mini s" data-agencia-editar="${a.id}" style="margin-left:auto">${ic('pencil')}</button>` : ''}</div>
-      <div class="ag-d">${(a.correos || []).slice(0, 2).map(c => `<a href="/?escribir=${encodeURIComponent(c)}" target="_blank" rel="noopener">${ic('mail')}${esc(c)}</a>`).join('') || '<span class="sub2">sin correo</span>'}
-        ${a.telefono ? `<span>${ic('phone')}${esc(a.telefono)}</span>` : ''}${a.contacto ? `<span>${ic('user-round')}${esc(a.contacto)}</span>` : ''}</div>
-      <div class="ag-n"><span><b>${a.reservas}</b> reservas</span>${precios ? `<span><b>${dinero(a.venta)}</b></span>` : ''}<span class="sub2">${a.ultima ? 'última ' + esc(new Date(a.ultima).toLocaleDateString('es-DO', { day: 'numeric', month: 'short' })) : 'sin reservas'}</span></div></div>`).join('') || '<div class="vacio">No hay agencias con esa búsqueda.</div>'}</div>`;
+  const tfs = AG.precios.tarifarios || [];
+  const celda = (a, k, v, extra = '') => ed ? `<input class="xl" data-ag-id="${a.id}" data-ag-k="${k}" value="${esc(v ?? '')}" ${extra}>` : esc(v ?? '');
+  const fila = a => `<tr class="${a.activo ? '' : 'inactiva'}">
+      <td class="c">${ed ? `<input type="checkbox" data-ag-id="${a.id}" data-ag-k="activo" ${a.activo ? 'checked' : ''} title="Activa">` : (a.activo ? '✔' : '')}</td>
+      <td>${celda(a, 'nombre', a.nombre)}</td>
+      <td>${celda(a, 'mercado', a.mercado, 'list="agPaises" placeholder="País"')}</td>
+      <td>${ed ? `<select class="xl" data-ag-id="${a.id}" data-ag-k="tipo_agencia"><option value="">—</option><option value="mayorista" ${a.tipo_agencia === 'mayorista' ? 'selected' : ''}>Mayorista</option><option value="minorista" ${a.tipo_agencia === 'minorista' ? 'selected' : ''}>Minorista</option></select>` : esc(a.tipo_agencia || '—')}</td>
+      <td>${celda(a, 'contacto', a.contacto)}</td><td>${celda(a, 'telefono', a.telefono)}</td><td>${celda(a, 'email', a.email, `placeholder="${esc((a.correos || [])[0] || '')}"`)}</td>
+      <td>${celda(a, 'plazo_dias', a.plazo_dias ?? 15, 'type="number" min="0" style="width:60px"')}</td>
+      <td>${ed ? `<select class="xl" data-ag-id="${a.id}" data-ag-k="tarifario_id"><option value="">Según tipo y país</option>${tfs.map(t => `<option value="${t.id}" ${Number(a.tarifario_id) === t.id ? 'selected' : ''}>${esc(t.nombre)}</option>`).join('')}</select>` : esc((tfs.find(t => t.id === Number(a.tarifario_id)) || {}).nombre || 'Según tipo y país')}</td>
+      <td class="n">${a.reservas}</td>${precios ? `<td class="n">${dinero(a.venta)}</td>` : ''}
+      <td class="c">${ed ? `<button class="btn mini s" data-agencia-editar="${a.id}" title="Otros nombres y notas">${ic('pencil')}</button>` : ''}</td></tr>`;
+  const sin = (AG.datos.sin_ficha || []).filter(x => !q || x.nombre.includes(q));
+  $('#vista').innerHTML = `<div class="cab"><div><h1>Agencias</h1><div class="sub">${AG.datos.agencias.length} agencias · toca una celda para cambiarla: se guarda sola</div></div>
+      <div class="der">${ed ? `<button class="btn p" id="agNueva">${ic('plus')}Agencia</button>` : ''}</div></div>${pest}
+    <div class="rv-buscar"><div class="buscar grande">${ic('search')}<input id="agQ" placeholder="Nombre, país, tipo, contacto o correo" value="${esc(AG.q)}"></div></div>
+    <datalist id="agPaises">${PAISES_AG.map(x => `<option value="${x}">`).join('')}</datalist>
+    <div class="card xl-tabla ag-tabla"><table><thead><tr><th class="c">Activa</th><th>Agencia</th><th>País</th><th>Tipo</th><th>Contacto</th><th>Teléfono</th><th>Correo</th><th>Plazo de pago (días)</th><th>Tarifario</th><th class="n">Reservas</th>${precios ? '<th class="n">Venta</th>' : ''}<th></th></tr></thead>
+      <tbody>${l.map(fila).join('') || '<tr><td colspan="12" class="vacio">No hay agencias con esta búsqueda.</td></tr>'}</tbody></table></div>
+    ${ed && sin.length ? `<details class="ar-grupo" style="margin-top:12px"><summary><span class="ar-flecha">▸</span><b>Agencias que mandan reservas y no están en la lista</b><span class="tag">${sin.length}</span></summary>
+      <div class="ar-grupo-l">${sin.map(x => `<div class="cl-hist" style="cursor:default"><b>${esc(x.nombre)}</b><span class="sub2">${x.reservas} reserva(s)</span><button class="btn mini p" style="margin-left:auto" data-ag-crear="${esc(x.nombre)}">${ic('plus')}Agregar</button></div>`).join('')}</div></details>` : ''}`;
 }
+function pintarPrecios(pest) {
+  const P = AG.precios, ed = I.permisos.editar_agencias;
+  const tfs = P.tarifarios || [];
+  if (!AG.tf || !tfs.some(t => t.id === AG.tf)) AG.tf = (tfs[0] || {}).id || 0;
+  const t = tfs.find(x => x.id === AG.tf);
+  const tarifas = (P.tarifas || []).filter(x => x.tarifario_id === AG.tf);
+  const usan = (P.agencias || []).filter(a => t && (Number(a.tarifario_id) === t.id || (!a.tarifario_id && (!t.mercado || (a.mercado || '').toLowerCase() === t.mercado.toLowerCase()) && (!t.tipo_agencia || a.tipo_agencia === t.tipo_agencia) && (t.mercado || t.tipo_agencia))));
+  const NOM = { IN: 'Llegada', OUT: 'Salida', INTERHOTEL: 'Inter-hotel', ACTIVIDAD: 'Tour', ENTRADA: 'Entrada', OTRO: 'Otro' };
+  const c = (x, k, v, extra = '') => ed ? `<input class="xl" data-tfa-id="${x.id}" data-tfa-k="${k}" value="${esc(v ?? '')}" ${extra}>` : esc(v ?? '');
+  const fila = x => `<tr>
+      <td>${ed ? `<select class="xl" data-tfa-id="${x.id}" data-tfa-k="servicio">${(P.tipos_tarifa || []).map(k => `<option value="${k}" ${x.servicio === k ? 'selected' : ''}>${NOM[k] || k}</option>`).join('')}</select>` : esc(NOM[x.servicio] || x.servicio)}</td>
+      <td>${c(x, 'nombre', x.nombre, 'placeholder="Traslado privado, Isla Saona…"')}</td><td>${c(x, 'aeropuerto', x.aeropuerto, 'style="width:62px" placeholder="PUJ"')}</td><td>${c(x, 'zona', x.zona, 'placeholder="Bávaro"')}</td>
+      <td>${ed ? `<select class="xl" data-tfa-id="${x.id}" data-tfa-k="cobro"><option value="vehiculo" ${x.cobro === 'vehiculo' ? 'selected' : ''}>Por vehículo</option><option value="persona" ${x.cobro === 'persona' ? 'selected' : ''}>Por persona</option></select>` : (x.cobro === 'persona' ? 'Por persona' : 'Por vehículo')}</td>
+      <td>${c(x, 'pax_desde', x.pax_desde, 'type="number" min="1" style="width:52px"')}</td><td>${c(x, 'pax_hasta', x.pax_hasta, 'type="number" min="1" style="width:52px"')}</td>
+      <td>${c(x, 'precio_vehiculo', x.precio_vehiculo, 'type="number" step="0.01" min="0" style="width:80px"')}</td><td>${c(x, 'precio_adulto', x.precio_adulto, 'type="number" step="0.01" min="0" style="width:72px"')}</td>
+      <td>${c(x, 'precio_nino', x.precio_nino, 'type="number" step="0.01" min="0" style="width:72px"')}</td>
+      <td class="c">${ed ? `<button class="btn mini r" data-tfa-borrar="${x.id}" title="Borrar fila">${ic('trash-2')}</button>` : ''}</td></tr>`;
+  $('#vista').innerHTML = `<div class="cab"><div><h1>Agencias</h1><div class="sub">Precios de venta: cada agencia toma el tarifario de su tipo y país; si tiene uno propio, manda el suyo.</div></div></div>${pest}
+    <div class="caja"><div class="pr-tfs">${tfs.map(x => `<button class="pill ${x.id === AG.tf ? 'a' : ''}" data-tf-ver="${x.id}">${esc(x.nombre)}<small>${esc([x.tipo_agencia, x.mercado].filter(Boolean).join(' · ') || 'para todas')}${x.activo ? '' : ' · inactivo'}</small></button>`).join('') || '<span class="sub2">Todavía no hay tarifarios de venta.</span>'}
+      ${ed ? `<button class="btn s mini" id="tfNuevo">${ic('plus')}Tarifario</button>` : ''}</div>
+    ${t ? `<div class="pr-cab">${ed ? `<input class="xl" data-tf-id="${t.id}" data-tf-k="nombre" value="${esc(t.nombre)}" style="font-weight:700;min-width:220px">
+        <select class="xl" data-tf-id="${t.id}" data-tf-k="tipo_agencia"><option value="">Mayorista y minorista</option><option value="mayorista" ${t.tipo_agencia === 'mayorista' ? 'selected' : ''}>Mayorista</option><option value="minorista" ${t.tipo_agencia === 'minorista' ? 'selected' : ''}>Minorista</option></select>
+        <input class="xl" data-tf-id="${t.id}" data-tf-k="mercado" value="${esc(t.mercado || '')}" list="agPaises" placeholder="Todos los países"><datalist id="agPaises">${PAISES_AG.map(x => `<option value="${x}">`).join('')}</datalist>
+        <label class="sub2"><input type="checkbox" data-tf-id="${t.id}" data-tf-k="activo" ${t.activo ? 'checked' : ''}> Activo</label>` : `<b>${esc(t.nombre)}</b>`}
+        <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><a class="btn s mini" href="/api/op/admin/precios/excel?tarifario=${t.id}">${ic('download')}Bajar Excel</a>
+        ${ed ? `<button class="btn s mini" id="tfSubir">${ic('upload')}Subir Excel</button><input type="file" id="tfArchivo" accept=".xlsx" hidden><button class="btn s mini" id="tfRecalc" title="Pasar los precios nuevos a los servicios que vienen">${ic('refresh-cw')}Aplicar a lo que viene</button><button class="btn mini r" id="tfBorrar" title="Borrar tarifario">${ic('trash-2')}</button>` : ''}</span></div>
+      <div class="sub2" style="margin:6px 0 10px">${usan.length ? `Lo usan: ${usan.slice(0, 12).map(a => esc(a.nombre)).join(', ')}${usan.length > 12 ? ` y ${usan.length - 12} más` : ''}` : 'Ninguna agencia lo usa todavía: ponle tipo y país, o elígelo en la agencia.'}</div>
+      <div class="card xl-tabla pr-tabla"><table><thead><tr><th>Servicio</th><th>Nombre</th><th>Aerop.</th><th>Zona</th><th>Cobro</th><th>Pax desde</th><th>Pax hasta</th><th>Precio vehículo</th><th>Adulto</th><th>Niño</th><th></th></tr></thead>
+        <tbody>${tarifas.map(fila).join('') || '<tr><td colspan="11" class="vacio">Sin precios. Agrega filas o sube el Excel.</td></tr>'}</tbody></table></div>
+      ${ed ? `<button class="btn s" id="tfaNueva" style="margin-top:8px">${ic('plus')}Agregar fila</button>` : ''}
+      <p class="sub2" style="margin-top:10px">Excel: la primera fila lleva los nombres de columna (Servicio, Nombre, Aeropuerto, Zona, Cobro, Pax desde, Pax hasta, Precio vehiculo, Adulto, Nino…). Baja el Excel de este tarifario para tener el formato.</p>` : ''}</div>`;
+}
+async function guardarCeldaAgencia(el) {
+  const id = Number(el.dataset.agId), k = el.dataset.agK;
+  const v = el.type === 'checkbox' ? el.checked : el.value;
+  const r = await api('/api/op/admin/agencia', { id, [k]: k === 'tarifario_id' ? (v || null) : v });
+  if (!r.ok) { el.classList.add('xl-mal'); return aviso(r.data.error || 'No se pudo guardar.'); }
+  el.classList.remove('xl-mal'); el.classList.add('xl-ok'); setTimeout(() => el.classList.remove('xl-ok'), 900);
+  const a = AG.datos.agencias.find(x => x.id === id); if (a) a[k] = v;
+}
+async function guardarCeldaPrecio(el) {
+  const k = el.dataset.tfaK || el.dataset.tfK, v = el.type === 'checkbox' ? el.checked : el.value;
+  const r = el.dataset.tfaId ? await api('/api/op/admin/precios/tarifa', { id: Number(el.dataset.tfaId), [k]: v }) : await api('/api/op/admin/precios/tarifario', { id: Number(el.dataset.tfId), [k]: v, nombre: k === 'nombre' ? v : (AG.precios.tarifarios.find(t => t.id === Number(el.dataset.tfId)) || {}).nombre });
+  if (!r.ok) { el.classList.add('xl-mal'); return aviso(r.data.error || 'No se pudo guardar.'); }
+  el.classList.remove('xl-mal'); el.classList.add('xl-ok'); setTimeout(() => el.classList.remove('xl-ok'), 900);
+  const lista = el.dataset.tfaId ? AG.precios.tarifas : AG.precios.tarifarios, x = lista.find(y => y.id === Number(el.dataset.tfaId || el.dataset.tfId)); if (x) x[k] = el.type === 'number' ? Number(v) : v;
+  if (el.dataset.tfId && k !== 'nombre') pintarAgencias();
+}
+document.addEventListener('change', ev => {
+  const el = ev.target;
+  if (el.dataset && el.dataset.agId) return guardarCeldaAgencia(el);
+  if (el.dataset && (el.dataset.tfaId || el.dataset.tfId)) return guardarCeldaPrecio(el);
+  if (el.id === 'tfArchivo' && el.files[0]) {
+    const f = el.files[0];
+    const reemplazar = confirm('¿Reemplazar todos los precios de este tarifario por los del Excel?\n\nAceptar = reemplazar · Cancelar = agregar a los que ya hay');
+    leerArchivoBase64(f).then(async b64 => {
+      const r = await api('/api/op/admin/precios/importar', { tarifario_id: AG.tf, base64: b64, reemplazar });
+      if (!r.ok) return aviso(r.data.error || 'No se pudo leer el Excel.');
+      aviso(`✔ ${r.data.importadas} precio(s) cargados${r.data.recalculados ? ` · ${r.data.recalculados} servicio(s) que vienen tomaron el precio nuevo` : ''}.`);
+      vAgencias();
+    });
+  }
+});
+document.addEventListener('click', async ev => {
+  const t = ev.target;
+  const ps = t.closest('[data-ag-pest]'); if (ps) { AG.pest = ps.dataset.agPest; return pintarAgencias(); }
+  const tv = t.closest('[data-tf-ver]'); if (tv) { AG.tf = Number(tv.dataset.tfVer); return pintarAgencias(); }
+  if (t.closest('#agNueva')) { const n = prompt('Nombre de la agencia nueva:'); if (!n || !n.trim()) return; const r = await api('/api/op/admin/agencia', { nombre: n.trim(), activo: true }); if (!r.ok) return aviso(r.data.error || 'No se pudo crear.'); aviso('Agencia creada: completa sus datos en la tabla.'); AG.q = n.trim(); return vAgencias(); }
+  const cr = t.closest('[data-ag-crear]'); if (cr) { const nombre = cr.dataset.agCrear.replace(/\b\p{L}/gu, m => m.toUpperCase()); const r = await api('/api/op/admin/agencia', { nombre, activo: true }); if (!r.ok) return aviso(r.data.error || 'No se pudo crear.'); aviso(`${nombre} agregada.`); return vAgencias(); }
+  if (t.closest('#tfNuevo')) {
+    const n = prompt('Nombre del tarifario (ej.: Mayorista Perú, Minorista Colombia):'); if (!n || !n.trim()) return;
+    const tipo = /mayor/i.test(n) ? 'mayorista' : /minor/i.test(n) ? 'minorista' : '';
+    const r = await api('/api/op/admin/precios/tarifario', { nombre: n.trim(), tipo_agencia: tipo, moneda: 'US$', activo: true });
+    if (!r.ok) return aviso(r.data.error || 'No se pudo crear.'); AG.tf = r.data.id; aviso('Tarifario creado: elige tipo y país y agrega los precios.'); return vAgencias();
+  }
+  if (t.closest('#tfaNueva')) { const r = await api('/api/op/admin/precios/tarifa', { tarifario_id: AG.tf, servicio: 'IN', nombre: '', cobro: 'vehiculo', pax_desde: 1, pax_hasta: 99 }); if (!r.ok) return aviso(r.data.error || 'No se pudo agregar.'); return vAgencias(); }
+  const tb = t.closest('[data-tfa-borrar]'); if (tb) { if (!confirm('¿Borrar esta fila de precios?')) return; const r = await api('/api/op/admin/precios/tarifa/borrar', { id: Number(tb.dataset.tfaBorrar) }); if (!r.ok) return aviso(r.data.error || 'No se pudo borrar.'); return vAgencias(); }
+  if (t.closest('#tfBorrar')) { if (!confirm('¿Borrar este tarifario con todos sus precios?')) return; const r = await api('/api/op/admin/precios/tarifario/borrar', { id: AG.tf }); if (!r.ok) return aviso(r.data.error || 'No se pudo borrar.'); AG.tf = 0; return vAgencias(); }
+  if (t.closest('#tfSubir')) return $('#tfArchivo').click();
+  if (t.closest('#tfRecalc')) { if (!confirm('¿Pasar los precios del tarifario a los servicios que vienen? (los que tienen precio puesto a mano no cambian)')) return; const r = await api('/api/op/admin/precios/recalcular', {}); if (!r.ok) return aviso(r.data.error || 'No se pudo.'); return aviso(`✔ ${r.data.recalculados} servicio(s) actualizados.`); }
+});
 function formAgencia(id) {
   const a = id ? AG.datos.agencias.find(x => x.id === id) : { nombre: '', alias: '', mercado: '', tipo_agencia: '', contacto: '', telefono: '', email: '', notas: '', activo: true };
   if (!a) return;
@@ -2083,6 +2405,16 @@ document.addEventListener('click', async ev => {
   if (t.closest('#rvMas')) { RV.mas = !RV.mas; return pintarReservas(); }
   if (t.closest('#rvAplicar')) { document.querySelectorAll('[data-rvf]').forEach(el => { RV[el.dataset.rvf] = el.value.trim(); }); return cargarReservas(); }
   if (t.closest('#rvLimpiar')) { for (const k of ['desde', 'hasta', 'alta_desde', 'alta_hasta', 'agencia', 'asesor', 'aerolinea', 'vuelo', 'grupo', 'origen']) RV[k] = ''; return cargarReservas(); }
+  const ct = t.closest('[data-rv-cortesia]');
+  if (ct) {
+    const on = ct.dataset.on === '1';
+    if (on && !confirm('¿Marcar toda la reserva como CORTESÍA?\n\nEl cobro queda en 0 (no entra en cuentas por cobrar) y el costo sigue contando.')) return;
+    const r = await api('/api/op/reserva/cortesia', { id: Number(ct.dataset.rvCortesia), cortesia: on });
+    if (!r.ok) return aviso(r.data.error || 'No se pudo cambiar.');
+    aviso(on ? 'Reserva marcada como cortesía.' : 'Cortesía quitada: vuelve su precio.');
+    if (S.vista === 'reservas') await cargarReservas();
+    return abrirReserva(Number(ct.dataset.rvCortesia));
+  }
   const doc = t.closest('[data-rv-doc]'); if (doc) return doc.dataset.rvDoc === 'proforma' ? imprimirProforma(Number(doc.dataset.id)) : imprimirVouchers(Number(doc.dataset.id));
   const sv = t.closest('[data-rv-servicio]'); if (sv) return abrirServicio(Number(sv.dataset.rvServicio), sv.dataset.fecha);
   const gr = t.closest('[data-gn-rango]'); if (gr) { GN.rango = gr.dataset.gnRango; if (GN.rango === 'otro') { const [a, b] = rangoGN(); GN.desde = GN.desde || a; GN.hasta = GN.hasta || b; } return ir(S.vista); }
@@ -2177,10 +2509,19 @@ document.addEventListener('click', async ev => {
   const tf = t.closest('[data-tarifario]'); if (tf) { cfTarifario = Number(tf.dataset.tarifario); return cfTarifarios(); }
   if (t.closest('#ntCrear')) { const tipo = $('#ntTipo').value; const r = await api('/api/op/config/tarifarios/guardar', { nombre: $('#ntNombre').value, tipo, agencia_id: tipo === 'venta' ? $('#ntAgencia').value : '', proveedor_id: tipo === 'costo' ? $('#ntProveedor').value : '', mercado: $('#ntMercado').value, tipo_agencia: $('#ntTipoAg').value, activo: true }); if (!r.ok) return aviso(r.data.error); cfTarifario = r.data.id; return vConfig(); }
   if (t.closest('#cfRecalcular')) { const r = await api('/api/op/recalcular', {}); return aviso(r.ok ? `✔ ${r.data.recalculados} servicio(s) recalculados (los ajustados a mano no cambian).` : r.data.error, 6000); }
+  if (t.closest('#cfVistaPrevia')) {
+    // Vista previa con lo que está escrito ahora (sin guardar).
+    const antes = I.plantillas; const g = {};
+    document.querySelectorAll('[data-pl^="general."]').forEach(el => { g[el.dataset.pl.split('.')[1]] = el.value; });
+    document.querySelectorAll('[data-plbool^="general."]').forEach(el => { g[el.dataset.plbool.split('.')[1]] = el.checked; });
+    I.plantillas = { ...(I.plantillas || {}), general: g };
+    ventanaDoc('Voucher de servicio (ejemplo)', `<p><b>Pasajero:</b> Juan Pérez · 2 adultos</p><table><tr><th>Fecha</th><th>Servicio</th><th>Desde</th><th>Hasta</th></tr><tr><td>12 dic 14:30</td><td>Llegada · vuelo CM 241</td><td>Aeropuerto PUJ</td><td>Hotel Bávaro</td></tr></table><p class="sub">Ejemplo con datos inventados para ver el diseño.</p>`);
+    I.plantillas = antes; return;
+  }
   if (t.closest('#cfGuardarPl')) {
     const pl2 = JSON.parse(JSON.stringify(CF.plantillas));
-    document.querySelectorAll('[data-pl]').forEach(el => { const [d, k] = el.dataset.pl.split('.'); pl2[d][k] = k === 'validez_dias' ? Number(el.value) || 0 : el.value; });
-    document.querySelectorAll('[data-plbool]').forEach(el => { const [d, k] = el.dataset.plbool.split('.'); pl2[d][k] = el.checked; });
+    document.querySelectorAll('[data-pl]').forEach(el => { const [d, k] = el.dataset.pl.split('.'); pl2[d] = pl2[d] || {}; pl2[d][k] = k === 'validez_dias' ? Number(el.value) || 0 : el.value; });
+    document.querySelectorAll('[data-plbool]').forEach(el => { const [d, k] = el.dataset.plbool.split('.'); pl2[d] = pl2[d] || {}; pl2[d][k] = el.checked; });
     pl2.operativo.columnas = [...document.querySelectorAll('[data-plcol]')].filter(x => x.checked).map(x => x.dataset.plcol);
     const r = await api('/api/op/config/plantillas', pl2); aviso(r.ok ? '✔ Plantillas guardadas.' : r.data.error); if (r.ok) { I.plantillas = pl2; CF.plantillas = pl2; } return;
   }
@@ -2299,52 +2640,202 @@ document.addEventListener('click', async ev => {
   aviso(decision === 'verificado' ? 'Pago verificado.' : 'Pago rechazado.'); await vGanancias();
 });
 
-/* ---------- Archivo de reservas: búsqueda de cualquier reserva, de cualquier año ---------- */
-let ARCH = { q: '', anio: 0, pagina: 1, sel: 0 };
+/* ---------- Archivo de reservas (3 dic): por reserva, cliente, agencia o fecha; listas plegables y edición ---------- */
+let ARCH = { q: '', anio: 0, pagina: 1, sel: 0, por: 'reserva', mes: '', dia: '', cal: null };
+const POR_ARCH = [['reserva', '📄 Reserva'], ['cliente', '👤 Cliente'], ['agencia', '🏢 Agencia'], ['fecha', '📅 Fecha']];
 async function vArchivo() {
-  const r = await api(`/api/op/archivo?q=${encodeURIComponent(ARCH.q)}&anio=${ARCH.anio}&pagina=${ARCH.pagina}`);
+  if (ARCH.por === 'fecha' && !ARCH.mes) ARCH.mes = (I.hoy || '').slice(0, 7);
+  const qs = new URLSearchParams({ q: ARCH.q, anio: ARCH.anio || '', pagina: ARCH.pagina, por: ARCH.por, mes: ARCH.por === 'fecha' ? ARCH.mes : '', dia: ARCH.por === 'fecha' ? ARCH.dia : '' });
+  const [r, cal] = await Promise.all([api('/api/op/archivo?' + qs), ARCH.por === 'fecha' ? api('/api/op/archivo/calendario?mes=' + ARCH.mes) : null]);
   const d = r.ok ? r.data : { total: 0, reservas: [] };
-  const paginas = Math.max(1, Math.ceil(d.total / 50));
-  $('#vista').innerHTML = cabeceraDia('Archivo de reservas', 'Todas las reservas desde el primer día, de cualquier año. Cada cambio queda como versión nueva; nada se borra.') +
-    `<div class="caja"><div class="fila2" style="gap:8px"><input id="arQ" value="${esc(ARCH.q)}" placeholder="Nombre, número de reserva, agencia, hotel o vuelo" style="flex:1"><input id="arA" type="number" min="2000" max="2100" value="${ARCH.anio || ''}" placeholder="Año" style="max-width:120px"><button class="btn" id="arBuscar">Buscar</button></div>
-     <div class="ay" style="margin:8px 0">${d.total} reserva(s) encontradas</div>
-     <div style="overflow-x:auto"><table><thead><tr><th>Reserva</th><th>Cliente</th><th>Agencia</th><th>Servicio</th><th>Año</th><th>Versiones</th><th></th></tr></thead><tbody>${d.reservas.map(x => `<tr><td>#${x.reserva_id}</td><td>${esc(x.cliente || '—')}</td><td>${esc(x.agencia || '—')}</td><td>${esc(x.fecha_servicio || '—')}</td><td>${x.anio || '—'}</td><td>${x.version}</td><td><button class="btn-mini" data-arch-ver="${x.reserva_id}">Ver</button></td></tr>`).join('') || '<tr><td colspan="7" class="vacio">No hay reservas con esa búsqueda.</td></tr>'}</tbody></table></div>
-     <div style="display:flex;gap:8px;justify-content:flex-end;align-items:center;margin-top:10px"><button class="btn-mini" data-arch-pag="-1" ${ARCH.pagina <= 1 ? 'disabled' : ''}>← Anterior</button><span class="ay">Página ${ARCH.pagina} de ${paginas}</span><button class="btn-mini" data-arch-pag="1" ${ARCH.pagina >= paginas ? 'disabled' : ''}>Siguiente →</button></div></div>
-     <div id="arDetalle"></div>`;
-  if (ARCH.sel) await cargarArchivoDetalle(ARCH.sel);
+  ARCH.cal = cal && cal.ok ? cal.data : null;
+  const paginas = ARCH.por === 'reserva' ? Math.max(1, Math.ceil(d.total / 50)) : 1;
+  const fila = x => `<details class="ar-fila" data-ar-id="${x.reserva_id}" data-op="${x.op_id || ''}"><summary>
+      <span class="ar-flecha">▸</span><b class="ar-num">#${x.reserva_id}</b>
+      <span class="ar-cli"><b>${esc(x.cliente || 'Sin nombre')}</b>${x.cortesia ? ' <span class="tag-cortesia">🎁 Cortesía</span>' : ''}<small>${esc(x.agencia || 'Directo')}${x.hotel ? ' · ' + esc(x.hotel) : ''}</small></span>
+      <span class="ar-fecha">${esc(x.fecha_servicio ? fechaCorta(x.fecha_servicio) + ' ' + x.fecha_servicio.slice(0, 4) : '—')}${x.hora ? '<small>' + esc(x.hora) + '</small>' : ''}</span>
+      ${x.total !== undefined ? `<span class="ar-total">${dinero(x.total)}</span>` : ''}<span class="ar-ver" title="Versiones guardadas">v${x.version}</span></summary>
+      <div class="ar-det" data-ar-det="${x.reserva_id}"><div class="sub2">Cargando…</div></div></details>`;
+  let lista = '';
+  if (ARCH.por === 'reserva' || (ARCH.por === 'fecha' && ARCH.dia)) lista = d.reservas.map(fila).join('');
+  else {
+    const clave = x => ARCH.por === 'cliente' ? (x.cliente || 'Sin nombre').trim() : ARCH.por === 'agencia' ? (x.agencia || 'Directo').trim() : (x.fecha_servicio || 'Sin fecha');
+    const grupos = new Map();
+    for (const x of d.reservas) { const k = clave(x); const kk = k.toLowerCase(); if (!grupos.has(kk)) grupos.set(kk, { k, l: [] }); grupos.get(kk).l.push(x); }
+    lista = [...grupos.values()].map((g, n) => `<details class="ar-grupo" ${n === 0 && grupos.size <= 3 ? 'open' : ''}><summary><span class="ar-flecha">▸</span><b>${ARCH.por === 'fecha' ? esc(fechaLarga(g.k)) : esc(g.k)}</b>
+      <span class="tag">${g.l.length} reserva${g.l.length === 1 ? '' : 's'}</span>${ARCH.por === 'cliente' ? `<span class="sub2">${esc([...new Set(g.l.map(x => x.agencia || 'Directo'))].join(' · '))}</span>` : ''}
+      ${g.l.some(x => x.total !== undefined) ? `<span class="ar-total">${dinero(g.l.reduce((a, x) => a + (x.total || 0), 0))}</span>` : ''}</summary><div class="ar-grupo-l">${g.l.map(fila).join('')}</div></details>`).join('');
+  }
+  $('#vista').innerHTML = cabeceraDia('Archivo de reservas', 'Todas las reservas de cualquier año. Cada cambio queda como versión nueva; nada se borra.') +
+    `<div class="caja ar-barra"><div class="ar-busca"><div class="buscar grande">${ic('search')}<input id="arQ" value="${esc(ARCH.q)}" placeholder="Nombre, número de reserva, agencia, hotel o vuelo"></div>
+       <input id="arA" type="number" min="2000" max="2100" value="${ARCH.anio || ''}" placeholder="Año"><button class="btn p" id="arBuscar">${ic('search')}Buscar</button></div>
+       <div class="ar-por"><span class="sub2">Ver por:</span><div class="seg">${POR_ARCH.map(([k, t]) => `<button class="${ARCH.por === k ? 'a' : ''}" data-arch-por="${k}">${t}</button>`).join('')}</div>
+       <span class="sub2" style="margin-left:auto">${d.total} reserva(s)${ARCH.por !== 'reserva' && d.total > d.reservas.length ? ` · se agrupan las ${d.reservas.length} más recientes: busca para ver otras` : ''}</span></div></div>
+     ${ARCH.por === 'fecha' ? calendarioArchivo() : ''}
+     <div class="ar-lista">${lista || '<div class="caja"><div class="vacio">No hay reservas con esta búsqueda.</div></div>'}</div>
+     ${paginas > 1 ? `<div style="display:flex;gap:8px;justify-content:flex-end;align-items:center;margin-top:10px"><button class="btn s mini" data-arch-pag="-1" ${ARCH.pagina <= 1 ? 'disabled' : ''}>← Anterior</button><span class="sub2">Página ${ARCH.pagina} de ${paginas}</span><button class="btn s mini" data-arch-pag="1" ${ARCH.pagina >= paginas ? 'disabled' : ''}>Siguiente →</button></div>` : ''}`;
+}
+function calendarioArchivo() {
+  const c = ARCH.cal || { mes: ARCH.mes, dias: [] };
+  const n = new Map(c.dias.map(x => [x.dia, x.n]));
+  const [a, m] = ARCH.mes.split('-').map(Number);
+  const primero = new Date(Date.UTC(a, m - 1, 1)), dias = new Date(Date.UTC(a, m, 0)).getUTCDate();
+  const vacios = (primero.getUTCDay() + 6) % 7;
+  let celdas = '';
+  for (let i = 0; i < vacios; i++) celdas += '<span></span>';
+  for (let dd = 1; dd <= dias; dd++) {
+    const f = `${ARCH.mes}-${String(dd).padStart(2, '0')}`, k = n.get(f) || 0;
+    celdas += `<button class="ar-dia ${k ? 'con' : ''} ${ARCH.dia === f ? 'a' : ''} ${f === I.hoy ? 'hoy' : ''}" data-arch-dia="${f}"><b>${dd}</b>${k ? `<small>${k}</small>` : ''}</button>`;
+  }
+  const nombre = new Date(Date.UTC(a, m - 1, 15)).toLocaleDateString('es-DO', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return `<div class="caja ar-cal"><div class="ar-cal-cab"><button class="btn s mini" data-arch-mes="-1">‹</button><b>${esc(nombre.charAt(0).toUpperCase() + nombre.slice(1))}</b><button class="btn s mini" data-arch-mes="1">›</button>
+      ${ARCH.dia ? `<button class="btn s mini" data-arch-dia="">Todo el mes</button>` : ''}</div>
+    <div class="ar-sem">${['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map(x => `<span>${x}</span>`).join('')}</div><div class="ar-dias">${celdas}</div></div>`;
 }
 async function cargarArchivoDetalle(id) {
-  ARCH.sel = id;
-  const r = await api('/api/op/archivo/detalle?reserva=' + id);
-  const el = document.getElementById('arDetalle');
+  const el = document.querySelector(`[data-ar-det="${id}"]`);
   if (!el) return;
-  if (!r.ok) { el.innerHTML = `<div class="caja" style="margin-top:14px"><div class="vacio">${esc(r.data.error || 'No se pudo abrir la reserva.')}</div></div>`; return; }
-  const x = r.data.reserva, s = x.snapshot;
-  el.innerHTML = `<div class="caja" style="margin-top:14px"><div class="cab"><h3>Reserva #${x.reserva_id} · versión ${x.version}</h3><button class="btn-mini" data-arch-cerrar="1">Cerrar</button></div>
-    <div class="fila2"><div><b>${esc(s.cliente || '—')}</b><div class="sub2">${esc(s.agencia || '—')} · ${esc(s.telefono || '')}</div></div><div><b>${esc(s.fecha_servicio || '—')} ${esc(s.hora || '')}</b><div class="sub2">${esc(s.hotel || '')}</div><div class="sub2">${esc(s.desde || '')} → ${esc(s.hasta || '')}</div></div></div>
-    <p class="sub" style="margin:8px 0">Pasajeros: ${s.adultos || 0} adultos · ${s.ninos || 0} niños · ${s.infantes || 0} infantes${s.vuelo ? ' · Vuelo ' + esc(s.vuelo) : ''}</p>
-    <h4>Servicios</h4>${(s.servicios || []).map(v => `<div class="sub2">${esc(v.fecha || '')} ${esc(v.hora || '')} · ${esc(v.estado || '')} · ${esc(v.chofer || v.proveedor || 'sin asignar')} · ${dinero(v.precio)}</div>`).join('') || '<div class="sub2">Sin servicios todavía.</div>'}
-    ${r.data.pagos ? `<h4 style="margin-top:10px">Pagos</h4>${r.data.pagos.map(p => `<div class="sub2">${esc(p.fecha || '')} · ${esc(p.moneda)} ${Number(p.monto).toFixed(2)} · ${esc(p.metodo)} · ${esc(p.estado)}</div>`).join('') || '<div class="sub2">Sin pagos.</div>'}` : ''}
-    <h4 style="margin-top:10px">Historial de versiones</h4>${r.data.versiones.map(v => `<div class="sub2"><b>Versión ${v.version}</b> · ${esc(new Date(v.creado).toLocaleString('es-DO'))} · ${esc(v.cambios)}</div>`).join('')}
-  </div>`;
+  const r = await api('/api/op/archivo/detalle?reserva=' + id);
+  if (!r.ok) { el.innerHTML = `<div class="vacio">${esc(r.data.error || 'No se pudo abrir la reserva.')}</div>`; return; }
+  const x = r.data.reserva, s2 = x.snapshot;
+  const fila = document.querySelector(`[data-ar-id="${id}"]`);
+  el.innerHTML = `<div class="ar-ficha">
+      <div><small>Cliente</small><b>${esc(s2.cliente || '—')}</b><span class="sub2">${esc(s2.telefono || '')}</span></div>
+      <div><small>Agencia</small><b>${esc(s2.agencia || 'Directo')}</b></div>
+      <div><small>Servicio</small><b>${esc(s2.fecha_servicio || '—')} ${esc(s2.hora || '')}</b><span class="sub2">${esc(s2.hotel || '')}</span></div>
+      <div><small>Ruta</small><b>${esc(s2.desde || '—')} → ${esc(s2.hasta || '—')}</b><span class="sub2">${s2.vuelo ? 'Vuelo ' + esc(s2.vuelo) : ''}</span></div>
+      <div><small>Pasajeros</small><b>${s2.adultos || 0} ad · ${s2.ninos || 0} niños · ${s2.infantes || 0} inf</b></div></div>
+    ${(s2.servicios || []).length ? `<div class="ar-sub"><b>Servicios</b>${s2.servicios.map(v => `<div class="sub2">${esc(v.fecha || '')} ${esc(v.hora || '')} · ${esc(v.estado || '')} · ${esc(v.chofer || v.proveedor || 'sin asignar')}${v.precio !== undefined && v.precio !== null ? ' · ' + dinero(v.precio) : ''}</div>`).join('')}</div>` : ''}
+    ${r.data.pagos && r.data.pagos.length ? `<div class="ar-sub"><b>Pagos</b>${r.data.pagos.map(p => `<div class="sub2">${esc(p.fecha || '')} · ${esc(p.moneda)} ${Number(p.monto).toFixed(2)} · ${esc(p.metodo)} · ${esc(p.estado)}</div>`).join('')}</div>` : ''}
+    <details class="ar-sub"><summary><b>Historial de versiones (${r.data.versiones.length})</b></summary>${r.data.versiones.map(v => `<div class="sub2"><b>Versión ${v.version}</b> · ${esc(new Date(v.creado).toLocaleString('es-DO', { hour12: false }))} · ${esc(v.cambios)}</div>`).join('')}</details>
+    <div class="ar-acc"><button class="btn p mini" data-arch-editar="${id}">${ic('pencil')}Editar</button>${fila && fila.dataset.op ? `<button class="btn s mini" data-rv-abrir="${fila.dataset.op}">${ic('book-open')}Abrir ficha (cortesía, documentos)</button>` : ''}</div>`;
 }
-document.addEventListener('click', async ev => {
-  const b = ev.target.closest('#arBuscar,[data-arch-ver],[data-arch-pag],[data-arch-cerrar]');
-  if (!b) return;
-  if (b.id === 'arBuscar') { ARCH.q = val('arQ').trim(); ARCH.anio = Number(val('arA')) || 0; ARCH.pagina = 1; ARCH.sel = 0; return vArchivo(); }
-  if (b.dataset.archVer) {
-    // El detalle aparece debajo de la tabla: la pantalla baja hasta él para que se vea.
-    await cargarArchivoDetalle(Number(b.dataset.archVer));
-    const det = document.getElementById('arDetalle');
-    if (det) det.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    return;
+// Editar la reserva desde el Archivo: datos del cliente y de cada servicio. Se guarda como versión nueva.
+async function editarArchivo(id) {
+  const r = await api('/api/op/reserva/datos?id=' + id);
+  if (!r.ok) return aviso(r.data.error || 'No se pudo abrir.');
+  const d = r.data, a = d.servicios[0] || {};
+  if (!d.puede_editar) return aviso('No tienes permiso para editar reservas (pide «Editar la información de la IA»).');
+  const campo = (k, et, v, tipo = 'text', extra = '') => `<div class="campo"><label>${et}</label><input data-ed="${k}" type="${tipo}" value="${esc(v ?? '')}" ${extra}></div>`;
+  $('#lat').innerHTML = `<div class="cabp"><div class="tile t-az">${ic('pencil')}</div><div style="flex:1"><b style="font-size:16px">Editar reserva #${d.id}</b><div class="sub2">Cada cambio queda guardado como versión nueva en el archivo.</div></div><button class="btn mini s" id="cerrarLat">${ic('x')}</button></div>
+    <div class="cuerpo" id="edArch">
+      <h4 style="margin:4px 0 8px">Cliente</h4><div class="rej r2">${campo('nombre_cliente', 'Nombre', a.nombre_cliente)}${campo('telefono', 'Teléfono / WhatsApp', a.telefono)}</div>
+      ${d.puede_agencia ? `<div class="rej r2">${campo('agencia', 'Agencia', a.agencia, 'text', 'list="listaAgEd"')}<datalist id="listaAgEd">${(I.agencias || []).map(x => `<option value="${esc(x.nombre)}">`).join('')}</datalist></div>` : ''}
+      ${d.servicios.map((x, n) => `<div class="ar-ed-srv" data-ed-srv="${x.id}"><h4 style="margin:12px 0 6px">Servicio ${n + 1} <span class="sub2">#${x.id}</span></h4>
+        <div class="rej r3"><div class="campo"><label>Tipo</label><select data-ed="tipo_servicio">${[['IN', 'Llegada'], ['OUT', 'Salida'], ['INTERHOTEL', 'Inter-hotel'], ['ACTIVIDAD', 'Tour / actividad']].map(([k, t]) => `<option value="${k}" ${String(x.tipo_servicio || '').toUpperCase() === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+          ${campo('fecha_servicio', 'Fecha', /^\d{4}-\d{2}-\d{2}$/.test(x.fecha_servicio || '') ? x.fecha_servicio : '', 'date')}${campo('hora_servicio', 'Hora (24 h)', x.hora_servicio, 'text', 'placeholder="14:30" maxlength="5"')}</div>
+        <div class="rej r3">${campo('vuelo', 'Vuelo', x.vuelo)}${campo('aeropuerto', 'Aeropuerto', x.aeropuerto, 'text', 'placeholder="PUJ o N/A"')}${campo('hotel', 'Hotel', x.hotel)}</div>
+        <div class="rej r3">${campo('actividad', 'Actividad / destino', x.actividad)}${campo('punto_partida', 'Desde', x.punto_partida)}${campo('punto_llegada', 'Hasta', x.punto_llegada)}</div>
+        <div class="rej r4">${campo('adultos', 'Adultos', x.adultos, 'number', 'min="0"')}${campo('ninos', 'Niños', x.ninos, 'number', 'min="0"')}${campo('infantes', 'Infantes', x.infantes, 'number', 'min="0"')}${campo('motivo', 'Nota', x.motivo)}</div></div>`).join('')}
+      <div style="display:flex;gap:8px;margin-top:14px"><button class="btn s" id="cerrarLat2">Cancelar</button><button class="btn p" data-arch-guardar="${d.id}" style="margin-left:auto">${ic('check')}Guardar cambios</button></div></div>`;
+  $('#lat').dataset.id = '';
+  $('#lat').classList.add('abierto'); $('#fondo').classList.add('abierto');
+  ARCH.editando = d;
+}
+async function guardarArchivo(id) {
+  const caja = $('#edArch'), d = ARCH.editando; if (!caja || !d) return;
+  const v = (raiz, k) => { const el = raiz.querySelector(`[data-ed="${k}"]`); return el ? el.value : undefined; };
+  const general = { nombre_cliente: v(caja, 'nombre_cliente'), telefono: v(caja, 'telefono') };
+  const servicios = [...caja.querySelectorAll('[data-ed-srv]')].map(el => {
+    const o = { id: Number(el.dataset.edSrv) };
+    for (const k of ['tipo_servicio', 'fecha_servicio', 'hora_servicio', 'vuelo', 'aeropuerto', 'hotel', 'actividad', 'punto_partida', 'punto_llegada', 'adultos', 'ninos', 'infantes', 'motivo']) o[k] = v(el, k);
+    for (const k of ['adultos', 'ninos', 'infantes']) o[k] = Number(o[k]) || 0;
+    return o;
+  });
+  const r = await api('/api/reserva/editar-ia', { id: Number(id), general, servicios });
+  if (!r.ok) return aviso(r.data.error || 'No se pudo guardar.');
+  const ag = v(caja, 'agencia');
+  if (ag !== undefined && ag.trim() !== String((d.servicios[0] || {}).agencia || '').trim()) {
+    const r2 = await api('/api/reserva/agencia', { id: Number(id), agencia: ag.trim() });
+    if (!r2.ok) return aviso(r2.data.error || 'Se guardó, pero no se pudo cambiar la agencia.');
   }
-  if (b.dataset.archPag) { ARCH.pagina = Math.max(1, ARCH.pagina + Number(b.dataset.archPag)); ARCH.sel = 0; return vArchivo(); }
-  if (b.dataset.archCerrar) { ARCH.sel = 0; const el = document.getElementById('arDetalle'); if (el) el.innerHTML = ''; }
+  cerrarLat(); aviso(`✔ Reserva #${id} guardada (${r.data.cambios} cambio(s)). El archivo guarda la versión nueva.`);
+  await api('/api/op/servicios?fecha=' + (I.hoy || '')).catch(() => {});
+  vArchivo();
+}
+document.addEventListener('toggle', ev => {
+  const det = ev.target;
+  if (det.classList && det.classList.contains('ar-fila') && det.open) cargarArchivoDetalle(Number(det.dataset.arId));
+}, true);
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('#arBuscar,[data-arch-pag],[data-arch-por],[data-arch-dia],[data-arch-mes],[data-arch-editar],[data-arch-guardar],#cerrarLat2');
+  if (!b) return;
+  if (b.id === 'cerrarLat2') return cerrarLat();
+  if (b.id === 'arBuscar') { ARCH.q = val('arQ').trim(); ARCH.anio = Number(val('arA')) || 0; ARCH.pagina = 1; return vArchivo(); }
+  if (b.dataset.archPor) { ARCH.por = b.dataset.archPor; ARCH.pagina = 1; ARCH.dia = ''; return vArchivo(); }
+  if (b.dataset.archDia !== undefined) { ARCH.dia = b.dataset.archDia; return vArchivo(); }
+  if (b.dataset.archMes) { const [a, m] = ARCH.mes.split('-').map(Number); const f = new Date(Date.UTC(a, m - 1 + Number(b.dataset.archMes), 1)); ARCH.mes = f.toISOString().slice(0, 7); ARCH.dia = ''; return vArchivo(); }
+  if (b.dataset.archPag) { ARCH.pagina = Math.max(1, ARCH.pagina + Number(b.dataset.archPag)); return vArchivo(); }
+  if (b.dataset.archEditar) return editarArchivo(Number(b.dataset.archEditar));
+  if (b.dataset.archGuardar) return guardarArchivo(Number(b.dataset.archGuardar));
 });
 document.addEventListener('keydown', ev => {
-  if (ev.key === 'Enter' && ev.target && ev.target.id === 'arQ') { ARCH.q = ev.target.value.trim(); ARCH.anio = Number(val('arA')) || 0; ARCH.pagina = 1; ARCH.sel = 0; vArchivo(); }
+  if (ev.key === 'Enter' && ev.target && ev.target.id === 'arQ') { ARCH.q = ev.target.value.trim(); ARCH.anio = Number(val('arA')) || 0; ARCH.pagina = 1; vArchivo(); }
 });
+
+/* ---------- Clientes (3 dic): base de clientes y agencias que se llena sola con las reservas, con su historial ---------- */
+let CLI = { q: '', por: 'cliente', datos: null, abiertos: {} };
+async function vClientes() {
+  $('#vista').innerHTML = '<div class="vacio">Cargando…</div>';
+  const r = await api('/api/op/clientes?q=' + encodeURIComponent(CLI.q));
+  CLI.datos = r.ok ? r.data : [];
+  pintarClientes();
+}
+function pintarClientes() {
+  const l = CLI.datos || [];
+  const filaCli = c => `<details class="ar-fila cl-fila" data-cli="${esc(c.nombre)}" data-cli-ag="${esc(c.agencia)}" data-cli-clave="${esc(c.clave)}"><summary>
+      <span class="ar-flecha">▸</span><span class="ar-cli"><b>${esc(c.nombre)}</b><small>${esc(c.agencia)}${c.tipo_agencia ? ' · ' + esc(c.tipo_agencia) : ''}</small></span>
+      <span class="cl-pais">${c.pais ? '🌎 ' + esc(c.pais) : '<span class="sub2">sin país</span>'}</span><span class="sub2">${esc(c.telefono || '')}</span>
+      <span class="tag">${c.reservas} reserva${c.reservas === 1 ? '' : 's'}</span><span class="ar-fecha">${c.ultima ? 'Última ' + esc(fechaCorta(c.ultima)) + ' ' + c.ultima.slice(0, 4) : '—'}</span></summary>
+      <div class="ar-det" data-cli-det><div class="sub2">Cargando historial…</div></div></details>`;
+  let cuerpo;
+  if (CLI.por === 'agencia') {
+    const g = new Map(); for (const c of l) { const k = c.agencia || 'Directo'; if (!g.has(k)) g.set(k, []); g.get(k).push(c); }
+    cuerpo = [...g.entries()].sort((a, b) => b[1].length - a[1].length).map(([k, cs]) => `<details class="ar-grupo"><summary><span class="ar-flecha">▸</span><b>${esc(k)}</b><span class="tag">${cs.length} cliente(s)</span><span class="sub2">${esc([...new Set(cs.map(x => x.pais).filter(Boolean))].join(' · '))}</span><span class="ar-total">${cs.reduce((a, x) => a + x.reservas, 0)} reservas</span></summary><div class="ar-grupo-l">${cs.map(filaCli).join('')}</div></details>`).join('');
+  } else if (CLI.por === 'pais') {
+    const g = new Map(); for (const c of l) { const k = c.pais || 'Sin país'; if (!g.has(k)) g.set(k, []); g.get(k).push(c); }
+    cuerpo = [...g.entries()].sort((a, b) => b[1].length - a[1].length).map(([k, cs]) => `<details class="ar-grupo"><summary><span class="ar-flecha">▸</span><b>🌎 ${esc(k)}</b><span class="tag">${cs.length} cliente(s)</span></summary><div class="ar-grupo-l">${cs.map(filaCli).join('')}</div></details>`).join('');
+  } else cuerpo = l.map(filaCli).join('');
+  $('#vista').innerHTML = cabeceraDia('Clientes', 'Cada persona que reserva queda guardada con su agencia y su país. Escribe un nombre para ver dónde ha ido.') +
+    `<div class="caja ar-barra"><div class="ar-busca"><div class="buscar grande">${ic('search')}<input id="cliQ" value="${esc(CLI.q)}" placeholder="Nombre del cliente, teléfono, agencia o número de reserva"></div><button class="btn p" id="cliBuscar">${ic('search')}Buscar</button></div>
+      <div class="ar-por"><span class="sub2">Ver por:</span><div class="seg">${[['cliente', '👤 Cliente'], ['agencia', '🏢 Agencia'], ['pais', '🌎 País']].map(([k, t]) => `<button class="${CLI.por === k ? 'a' : ''}" data-cli-por="${k}">${t}</button>`).join('')}</div>
+      <span class="sub2" style="margin-left:auto">${l.length} cliente(s)${l.length >= 500 ? ' · se ven los 500 más recientes: busca para ver otros' : ''}</span></div></div>
+    <div class="ar-lista">${cuerpo || '<div class="caja"><div class="vacio">No hay clientes con esta búsqueda.</div></div>'}</div>`;
+}
+async function historialClienteEn(det) {
+  const el = det.querySelector('[data-cli-det]');
+  const r = await api(`/api/op/clientes/historial?nombre=${encodeURIComponent(det.dataset.cli)}&agencia=${encodeURIComponent(det.dataset.cliAg)}`);
+  const c = (CLI.datos || []).find(x => x.clave === det.dataset.cliClave) || {};
+  if (!r.ok) { el.innerHTML = `<div class="vacio">${esc(r.data.error || 'No se pudo cargar.')}</div>`; return; }
+  const TIPO_N = { IN: 'Llegada', OUT: 'Salida', INTERHOTEL: 'Inter-hotel', ACTIVIDAD: 'Tour' };
+  el.innerHTML = `<div class="ar-ficha">
+      <div class="campo"><label>País</label><input data-cl="pais" value="${esc(c.pais || '')}" list="listaPaisesCli" placeholder="República Dominicana, Perú…"></div>
+      <div class="campo"><label>Teléfono</label><input data-cl="telefono" value="${esc(c.telefono || '')}"></div>
+      <div class="campo"><label>Correo</label><input data-cl="email" value="${esc(c.email || '')}"></div>
+      <div class="campo" style="grid-column:span 2"><label>Notas</label><input data-cl="notas" value="${esc(c.notas || '')}" placeholder="Preferencias, alergias, VIP…"></div></div>
+    <datalist id="listaPaisesCli">${['República Dominicana', 'Estados Unidos', 'Perú', 'Colombia', 'Argentina', 'Chile', 'México', 'Brasil', 'Ecuador', 'Venezuela', 'Panamá', 'Costa Rica', 'Puerto Rico', 'España', 'Canadá'].map(x => `<option value="${x}">`).join('')}</datalist>
+    <div class="ar-acc"><button class="btn p mini" data-cli-guardar="${esc(c.clave || '')}">${ic('check')}Guardar datos</button></div>
+    <div class="ar-sub"><b>Historial (${r.data.length} reserva${r.data.length === 1 ? '' : 's'})</b>
+      ${r.data.map(h => `<div class="cl-hist" data-rv-abrir="${h.op_id}"><b>#${h.numero}</b><span>${esc(h.desde ? fechaCorta(h.desde) + ' ' + h.desde.slice(0, 4) : 'Sin fecha')}${h.hasta && h.hasta !== h.desde ? ' → ' + esc(fechaCorta(h.hasta)) : ''}</span>
+        <span>${esc(h.servicios.map(x => (TIPO_N[x.tipo] || 'Servicio') + (x.lugar ? ' · ' + x.lugar : '')).slice(0, 3).join(' | '))}</span><span class="sub2">${esc(h.agencia)} · ${h.pax} pax</span>
+        ${h.cortesia ? '<span class="tag-cortesia">🎁 Cortesía</span>' : ''}${h.cancelada ? '<span class="tag">Cancelada</span>' : ''}${h.venta !== undefined ? `<b style="margin-left:auto">${dinero(h.venta)}</b>` : ''}</div>`).join('') || '<div class="sub2">Sin reservas.</div>'}</div>`;
+}
+document.addEventListener('toggle', ev => { const det = ev.target; if (det.classList && det.classList.contains('cl-fila') && det.open) historialClienteEn(det); }, true);
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('#cliBuscar,[data-cli-por],[data-cli-guardar],[data-rv-abrir]');
+  if (!b) return;
+  if (b.id === 'cliBuscar') { CLI.q = val('cliQ').trim(); return vClientes(); }
+  if (b.dataset.cliPor) { CLI.por = b.dataset.cliPor; return pintarClientes(); }
+  if (b.dataset.rvAbrir) return abrirReserva(Number(b.dataset.rvAbrir));
+  if (b.dataset.cliGuardar !== undefined) {
+    const det = b.closest('.cl-fila'), v = k => (det.querySelector(`[data-cl="${k}"]`) || {}).value || '';
+    const r = await api('/api/op/clientes', { clave: det.dataset.cliClave, nombre: det.dataset.cli, agencia: det.dataset.cliAg, pais: v('pais'), telefono: v('telefono'), email: v('email'), notas: v('notas') });
+    if (!r.ok) return aviso(r.data.error || 'No se pudo guardar.');
+    const c = (CLI.datos || []).find(x => x.clave === det.dataset.cliClave); if (c) Object.assign(c, { pais: v('pais'), telefono: v('telefono'), email: v('email'), notas: v('notas') });
+    aviso('Datos del cliente guardados.');
+  }
+});
+document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target && ev.target.id === 'cliQ') { CLI.q = ev.target.value.trim(); vClientes(); } });
 
 /* ---------- Mapa de choferes: ruta de hoy de cada chofer (km y minutos por tramo) ---------- */
 let rutaLinea = null;
