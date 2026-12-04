@@ -854,3 +854,10 @@ Pedido (para pensarlo): registrar la marca y poner en el sistema un código / se
 - Hallazgo comprobado en el código: **«BAJA» no está programado** aunque `web-kaizenia/politica-privacidad.html` y `eliminacion-datos.html` lo prometen → primer pendiente (ver PLAN-MAESTRO 5c).
 - Patrones útiles: términos nuevos publicados antes de que rijan, con enlace a la versión anterior; lista pública de proveedores; aviso de incidentes con plazo; acuerdo de tratamiento de datos para cada cliente; soporte por niveles según el plan.
 
+
+## 4 dic (15) · «Resumen negocio IA» (PDF que subió el dueño: su conversación con otra IA sobre el sistema comercial)
+- Es la charla del dueño con otra IA (no es de Claude). Decisiones que tomó ahí: público **ambos** (turismo y pymes de otros sectores), oferta **integral** (software + IA + automatización), canal **multicanal**,
+  primera versión **solo para uso interno de Kaizen** («Sistema Comercial Interno»: Captar → Registrar → Calificar → Diagnosticar → Presentar → Cotizar → Cerrar → Implementar → Fidelizar, 12 módulos), sobre lo que ya existe (no rehacer).
+- Esa IA pide a Claude una «auditoría técnica» de 6 partes (código, infraestructura, bases, APIs, funciones comerciales, seguridad). Casi todo ya está hecho: `memoria/documentos/ARQUITECTURA-ZENTRALIA.md` (+ PDF), la revisión de código del 4 dic y las pruebas completas.
+- El PDF tiene 41 páginas pero **de la 11 a la 41 están en blanco**: la «orden de trabajo» se corta en el punto 1 (contexto). Hay que pedir el resto al dueño.
+- **Ojo con el nombre:** en ese PDF sale «Kaizer Consulting IA» (y antes «Carcel», por dictado de voz); hoy el dueño escribió «Kaizen Consulting IA». Hay que confirmarlo antes de registrar la marca.
