@@ -5,6 +5,8 @@ const ANCHO = 595, ALTO = 842, MARGEN = 56;
 function latin1(t) {
   return String(t == null ? '' : t)
     .replace(/[‘’]/g, "'").replace(/[“”«»]/g, '"').replace(/[–—]/g, '-').replace(/…/g, '...').replace(/→/g, '->').replace(/•/g, '-')
+    // Símbolos de moneda y signos que la fuente no tiene: se escriben con letras (revisión 4 dic: antes se perdían).
+    .replace(/€/g, 'EUR ').replace(/₡/g, 'CRC ').replace(/₲/g, 'PYG ').replace(/₱/g, 'PHP ').replace(/₹/g, 'INR ').replace(/[−‒]/g, '-').replace(/≈/g, '~').replace(/×/g, 'x')
     .replace(/[^\x20-\x7E\xA0-\xFF]/g, '');
 }
 const escapar = t => latin1(t).replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');

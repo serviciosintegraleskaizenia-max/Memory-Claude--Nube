@@ -117,9 +117,15 @@ module.exports = function crearAlta({ client, puente, registrar, cifrar, descifr
     if (!r.ok) throw error('Chatwoot dijo: ' + (d.message || d.error || (Array.isArray(d.errors) ? d.errors.join('; ') : '') || 'error ' + r.status), 502);
     return d;
   }
-  async function cwCrear({ nombre, gerente }) {
-    const cuenta = await cw('POST', '/platform/api/v1/accounts', { name: nombre, locale: 'es' });
-    if (!cuenta || !cuenta.id) throw error('Chatwoot no devolvió la cuenta nueva.', 502);
+  // cuentaPrevia / alCrearCuenta (revisión 4 dic): si falla el usuario (ej. el correo ya existe), «Reintentar» usa la MISMA cuenta
+  // en vez de crear otra cuenta vacía en Chatwoot cada vez.
+  async function cwCrear({ nombre, gerente, cuentaPrevia, alCrearCuenta }) {
+    let cuenta = cuentaPrevia ? { id: cuentaPrevia } : null;
+    if (!cuenta) {
+      cuenta = await cw('POST', '/platform/api/v1/accounts', { name: nombre, locale: 'es' });
+      if (!cuenta || !cuenta.id) throw error('Chatwoot no devolvió la cuenta nueva.', 502);
+      if (alCrearCuenta) await alCrearCuenta(Number(cuenta.id));
+    }
     const usuario = await cw('POST', '/platform/api/v1/users', { name: gerente.nombre, email: gerente.correo, password: clave(16) });
     if (!usuario || !usuario.id) throw error('Chatwoot no devolvió el usuario nuevo (¿ese correo ya existe en Chatwoot?).', 502);
     await cw('POST', `/platform/api/v1/accounts/${cuenta.id}/account_users`, { user_id: usuario.id, role: 'administrator' });
@@ -217,7 +223,9 @@ module.exports = function crearAlta({ client, puente, registrar, cifrar, descifr
           let cwd = ya && ya.chatwoot && ya.chatwoot.cuenta && ya.chatwoot.token ? ya.chatwoot : null;
           const ajustes = await cwAjustes();
           if (!cwd) {
-            const r = await cwCrear({ nombre: a.nombre, gerente: d.gerente });
+            const previa = ya && ya.chatwoot && ya.chatwoot.cuenta ? Number(ya.chatwoot.cuenta) : null;
+            const r = await cwCrear({ nombre: a.nombre, gerente: d.gerente, cuentaPrevia: previa,
+              alCrearCuenta: id => client.query('UPDATE empresas SET chatwoot = $2 WHERE slug = $1', [slug, JSON.stringify({ cuenta: id, incompleta: true })]) });
             cwd = { url: ajustes.url_desk || ajustes.url, cuenta: r.cuenta, token: r.token, usuario_id: r.usuario_id };
             await client.query('UPDATE empresas SET chatwoot = $2 WHERE slug = $1', [slug, JSON.stringify(cwd)]);
           }
@@ -232,6 +240,7 @@ module.exports = function crearAlta({ client, puente, registrar, cifrar, descifr
 
   async function resumen(slug, claves) {
     const a = await leerAlta(slug);
+    if (!a) throw error('No existe esa alta.', 404);
     const dominio = (await cfAjustes()).dominio;
     return {
       slug, nombre: a.nombre, direccion: `https://${slug}.${dominio}`, gerente: (a.datos || {}).gerente || {},
@@ -311,9 +320,11 @@ module.exports = function crearAlta({ client, puente, registrar, cifrar, descifr
     const emp = (await client.query("SELECT e.id, COALESCE(e.administracion, 'kaizen') AS adm FROM empresas e WHERE e.slug = $1", [slug])).rows[0];
     if (emp) {
       const banco = (await client.query('SELECT recibo_banco FROM oficina_administraciones WHERE clave = $1', [emp.adm]).catch(() => ({ rows: [] }))).rows[0];
-      const b = banco && banco.recibo_banco ? (typeof banco.recibo_banco === 'string' ? JSON.parse(banco.recibo_banco || '{}') : banco.recibo_banco) : {};
+      let b = {};
+      try { b = banco && banco.recibo_banco ? (typeof banco.recibo_banco === 'string' ? JSON.parse(banco.recibo_banco || '{}') : banco.recibo_banco) : {}; } catch (e) { b = {}; }
+      b = b || {};
       punto('Datos para pagar', b.cuenta || b.banco ? 'verde' : 'amarillo', b.cuenta || b.banco ? 'Cargados (el cliente los ve al pagar)' : 'Faltan: Administración → Ingresos → «⚙️ Datos para pagar»');
-      const rec = (await client.query('SELECT count(*)::int AS n FROM oficina_recurrentes WHERE empresa_id = $1 AND activo', [emp.id]).catch(() => ({ rows: [{ n: 0 }] }))).rows[0].n;
+      const rec = (await client.query('SELECT count(*)::int AS n FROM oficina_recurrentes WHERE empresa_id = $1 AND activo AND es_mensualidad IS NOT FALSE', [emp.id]).catch(() => ({ rows: [{ n: 0 }] }))).rows[0].n;
       punto('Mensualidad', rec ? 'verde' : 'amarillo', rec ? 'Ingreso mensual activo' : 'Falta: Administración → Ingresos → «+ Ingreso» mensual para esta empresa');
     }
     const resultado = { fecha: new Date().toISOString(), puntos, listo: puntos.every(p => p.estado !== 'rojo') };

@@ -396,7 +396,8 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
     for (const e of empresas) {
       // Ponerse al día (4 dic): si en Oficina ya se pagó una mensualidad más nueva que la que sabe el panel, el panel quita el aviso.
       if (e.cuenta && !e.es_demo) {
-        const ult = (await client.query("SELECT MAX(COALESCE(auto_mes, rec_mes)) AS mes FROM oficina_pagos WHERE empresa_id = $1 AND pagado_el IS NOT NULL AND COALESCE(auto_mes, rec_mes) IS NOT NULL", [e.id])).rows[0].mes;
+        // (revisión 4 dic: solo la mensualidad del sistema y sin huecos, ver ingresos.mesPagadoSeguido)
+        const ult = await ingresos.mesPagadoSeguido(e.id);
         if (ult && String(e.cuenta.pagado || '') < ult) { await mensualidadAlPanel({ empresa_id: e.id, auto_mes: ult }); e.cuenta.pagado = ult; }
       }
       const p = e.pago || {};
@@ -752,9 +753,11 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
   // Mensualidad pagada → el panel de la empresa quita el aviso «Pago vencido» (4 dic: antes solo con la mensualidad automática de Empresas;
   // si el cobro venía de Ingresos → ingreso mensual, o se pagaba con «Registrar pago» / «Aprobar voucher», el aviso seguía y decía US$ 0).
   async function mensualidadAlPanel(p, { completo = true, resta = 0, abonado = 0 } = {}) {
-    const mes = p.auto_mes || p.rec_mes;
-    if (!mes || !p.empresa_id || !A) return false;
+    // Solo la mensualidad del sistema (no un logo ni una campaña), y el mes que se marca es el último pagado sin huecos (revisión 4 dic).
+    if (!p.empresa_id || !A || !(await ingresos.esMensualidad(p).catch(() => false))) return false;
     try {
+      const mes = completo ? await ingresos.mesPagadoSeguido(p.empresa_id) : (p.auto_mes || p.rec_mes || 'parcial');
+      if (!mes) return false;
       const e = await A.empresa(p.empresa_id);
       if (!e) return false;
       if (completo) {

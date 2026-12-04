@@ -810,6 +810,17 @@ Decisiones del dueño: una caja por local · precio con IGV incluido (la factura
   `alta-clientes` (aceptar la respuesta de la IA falsa de `desk-falsos`), y `desk3`, `operaciones-orden`, `demo-accesos` solo necesitaban sus servidores de prueba (Desk con IA falsa en 3399 y `S=` puesto, panel de correo en 3302).
   Para correrlas: `desk-falsos.prueba.js` (3398/3399) + Desk en 3120 con `PANEL_CLIENTE_OPENROUTER=http://127.0.0.1:3399/chat` + Oficina en 3301 + panel de correo en 3302.
 
+- **Revisión independiente del código del 4 dic (7 hallazgos, todos arreglados):**
+  1. **Grave:** cualquier cobro mensual (ej. «Campaña Meta») o el voucher de un logo daba por pagada la mensualidad y quitaba el aviso «Pago vencido»; y pagar noviembre con octubre pendiente daba por pagado octubre.
+     Ahora solo cuenta la **mensualidad del sistema** (la automática de Empresas, un ingreso mensual marcado «🧾 mensualidad del sistema» o un cobro suelto llamado «Mensualidad …») y solo los meses **pagados sin huecos** (`ingresos.mesPagadoSeguido`, `ingresos.esMensualidad`).
+     Columna nueva `oficina_recurrentes.es_mensualidad` (los que existían se marcan por su nombre: mensualidad/zentralia/panel/desk/sistema/plan). En Ingresos → «+ Ingreso» mensual hay una casilla, y en la lista se cambia con «(cambiar)». Prueba `panel/plataforma/mensualidad-aviso.prueba.js` 9/9.
+  2. Desk: el perfil personal y Ajustes → Empresa usaban el mismo campo `ajN` → el perfil guardaba el nombre de la empresa como nombre del usuario. Ahora el perfil usa `pfN`.
+  3. Desk → Equipo y permisos mostraba una casilla «Ajustes» que no se guardaba (ese permiso se da en Oficina): quitada.
+  4. Alta de clientes: «Reintentar» creaba otra cuenta vacía de Chatwoot cada vez que fallaba el usuario; ahora se guarda la cuenta al crearla y se reutiliza.
+  5. Quien solo tiene «🧠 Entrenamiento» ya no recibe recibos, enlaces de pago ni el usuario de la cuenta en `/api/yo`.
+  6. Diseño con IA de carruseles: se pedía 1:1 y se recortaba a 4:5; ahora se pide 4:5.
+  7. PDF: «€ ₡ ₲ −» se perdían (ahora EUR, CRC, PYG, -); «Probar todo» ya no se cae si los datos del banco están mal; ver un alta que no existe dice «No existe esa alta».
+
 ## 4 dic (13) · Idea nueva del dueño: registrar la marca y que todo lo que sale de la oficina «tenga dueño»
 Pedido (para pensarlo): registrar la marca y poner en el sistema un código / sello / firma en todo lo que sale de Zentralia.
 - Parte legal (la hace el dueño, con abogado de propiedad intelectual): **marca** en INDECOPI (Dirección de Signos Distintivos) para «Zentralia» y «Kaizen IA» (clases de Niza sugeridas: 9 software, 42 software en la nube/desarrollo, 35 publicidad y gestión); **derecho de autor del software** en INDECOPI (Dirección de Derecho de Autor, registro de programa de ordenador). Costos y requisitos: verificarlos en indecopi.gob.pe (no inventados aquí).

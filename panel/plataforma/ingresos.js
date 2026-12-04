@@ -13,6 +13,28 @@ module.exports = function crearIngresos({ client, registrar, A }) {
   const hoyLocal = () => new Date(Date.now() - 4 * 3600 * 1000).toISOString().slice(0, 10);
   const mesMas = (m, n) => { const [a, b] = m.split('-').map(Number); const d = new Date(Date.UTC(a, b - 1 + n, 1)); return d.toISOString().slice(0, 7); };
 
+  const RE_MENSUALIDAD = 'mensualidad|zentralia|panel|desk|sistema|plan ';
+  // Último mes de la mensualidad pagado SIN huecos: si falta pagar octubre, pagar noviembre no da por pagado octubre.
+  // Cuenta la mensualidad automática de Empresas (auto_mes) y los ingresos mensuales marcados como mensualidad (rec_mes).
+  async function mesPagadoSeguido(empresaId) {
+    // También un cobro suelto llamado «Mensualidad …» (hecho a mano), con el mes de su fecha de pago.
+    const r = await client.query(`WITH f AS (SELECT COALESCE(p.auto_mes, p.rec_mes, TO_CHAR(p.vence, 'YYYY-MM')) AS mes, p.pagado_el FROM oficina_pagos p
+        LEFT JOIN oficina_recurrentes r ON r.id = p.recurrente_id
+        WHERE p.empresa_id = $1 AND (p.auto_mes IS NOT NULL OR (p.rec_mes IS NOT NULL AND r.es_mensualidad IS TRUE)
+          OR (p.recurrente_id IS NULL AND p.concepto ~* 'mensualidad')))
+      SELECT MAX(mes) AS mes FROM f WHERE pagado_el IS NOT NULL AND mes < COALESCE((SELECT MIN(mes) FROM f WHERE pagado_el IS NULL), '9999-99')`, [empresaId]);
+    return r.rows[0].mes || null;
+  }
+  // ¿Este cobro es de la mensualidad del sistema?
+  async function esMensualidad(p) {
+    if (!p) return false;
+    if (p.auto_mes) return true;
+    if (!p.recurrente_id) return /mensualidad/i.test(p.concepto || '');
+    if (!p.rec_mes) return false;
+    const r = await client.query('SELECT es_mensualidad FROM oficina_recurrentes WHERE id = $1', [p.recurrente_id]);
+    return !!(r.rows[0] && r.rows[0].es_mensualidad);
+  }
+
   async function preparar() {
     await client.query("ALTER TABLE empresas ADD COLUMN IF NOT EXISTS solo_cliente BOOLEAN NOT NULL DEFAULT FALSE");
     await client.query(`CREATE TABLE IF NOT EXISTS oficina_servicios (
@@ -22,6 +44,10 @@ module.exports = function crearIngresos({ client, registrar, A }) {
       id SERIAL PRIMARY KEY, administracion VARCHAR(20) NOT NULL, empresa_id INTEGER NOT NULL, servicio_id INTEGER, concepto TEXT NOT NULL,
       monto NUMERIC(12,2) NOT NULL DEFAULT 0, moneda VARCHAR(5) NOT NULL DEFAULT 'US$', dia INTEGER NOT NULL DEFAULT 1, desde VARCHAR(7) NOT NULL,
       activo BOOLEAN NOT NULL DEFAULT TRUE, creado TIMESTAMPTZ NOT NULL DEFAULT NOW())`);
+    // ¿Este ingreso mensual es la mensualidad del sistema? Solo esos quitan el aviso «Pago vencido» del panel del cliente (4 dic, revisión:
+    // antes cualquier ingreso mensual, ej. «Campaña Meta», daba por pagada la mensualidad). Los que ya existían se marcan por su nombre.
+    await client.query('ALTER TABLE oficina_recurrentes ADD COLUMN IF NOT EXISTS es_mensualidad BOOLEAN');
+    await client.query("UPDATE oficina_recurrentes SET es_mensualidad = (concepto ~* $1) WHERE es_mensualidad IS NULL", [RE_MENSUALIDAD]);
     await client.query('ALTER TABLE oficina_pagos ADD COLUMN IF NOT EXISTS recurrente_id INTEGER');
     await client.query('ALTER TABLE oficina_pagos ADD COLUMN IF NOT EXISTS rec_mes VARCHAR(7)');
     await client.query('CREATE UNIQUE INDEX IF NOT EXISTS oficina_pagos_recurrente ON oficina_pagos (recurrente_id, rec_mes) WHERE recurrente_id IS NOT NULL');
@@ -108,8 +134,8 @@ module.exports = function crearIngresos({ client, registrar, A }) {
             await db.query("UPDATE zentralia_vouchers SET estado = $2, motivo = $3 WHERE id = $1 AND estado = 'enviado'", [v.ext_id, v.estado === 'aprobado' ? 'aprobado' : 'rechazado', v.motivo]);
           }
           // Voucher aprobado en Oficina = ese mes está pagado: el panel quita el aviso «Pago vencido» (4 dic; también se pone al día con los ya aprobados).
-          const ult = (await client.query(`SELECT MAX(TO_CHAR(p.vence, 'YYYY-MM')) AS mes FROM oficina_vouchers v JOIN oficina_pagos p ON p.id = v.pago_id
-            WHERE v.empresa_id = $1 AND v.estado = 'aprobado' AND p.pagado_el IS NOT NULL`, [e.id])).rows[0].mes;
+          // (revisión 4 dic: solo la mensualidad y sin huecos; antes cualquier voucher aprobado, ej. de un logo, la daba por pagada)
+          const ult = await mesPagadoSeguido(e.id);
           if (ult) await db.query(`UPDATE cuenta SET pagado = $1, pago = COALESCE(pago, '{}'::jsonb) - 'resta' - 'abonado', aviso_pago = '', actualizado = NOW()
             WHERE id = 1 AND COALESCE(pagado, '') < $1`, [ult]).catch(() => {});
           const datos = datosPara(adms, e);
@@ -192,8 +218,9 @@ module.exports = function crearIngresos({ client, registrar, A }) {
       if (f.frecuencia === 'mensual') {
         const dia = Math.min(28, Math.max(1, Number(f.dia) || 1));
         const desde = /^\d{4}-\d{2}$/.test(f.desde || '') ? f.desde : hoyLocal().slice(0, 7);
-        const r = await client.query('INSERT INTO oficina_recurrentes (administracion, empresa_id, servicio_id, concepto, monto, moneda, dia, desde) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id',
-          [adm, e.id, Number(f.servicio_id) || null, concepto, m, moneda, dia, desde]);
+        const esMen = typeof f.es_mensualidad === 'boolean' ? f.es_mensualidad : new RegExp(RE_MENSUALIDAD, 'i').test(concepto);
+        const r = await client.query('INSERT INTO oficina_recurrentes (administracion, empresa_id, servicio_id, concepto, monto, moneda, dia, desde, es_mensualidad) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id',
+          [adm, e.id, Number(f.servicio_id) || null, concepto, m, moneda, dia, desde, esMen]);
         await generarRecurrentes();
         // El primer mes queda creado ya (aunque falten más de 5 días), para poder cobrarlo o registrarlo.
         const vence = `${desde}-${String(dia).padStart(2, '0')}`;
@@ -207,6 +234,12 @@ module.exports = function crearIngresos({ client, registrar, A }) {
       const r = await client.query("INSERT INTO oficina_pagos (empresa_id, concepto, monto, moneda, vence, nota) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id", [e.id, concepto, m, moneda, vence, texto(f.nota, 300) || 'Servicio']);
       await registrar(u, 'ingreso_unico', 'empresa', e.nombre, '', `${moneda} ${m}`, concepto);
       return json(res, 200, { ok: true, pago_id: r.rows[0].id });
+    }
+    if (url === '/api/oficina/ingresos/recurrente' && typeof f.es_mensualidad === 'boolean') {
+      const r = await client.query('UPDATE oficina_recurrentes SET es_mensualidad = $2 WHERE id = $1 AND administracion = $3 RETURNING concepto', [Number(f.id), f.es_mensualidad, adm]);
+      if (!r.rowCount) return json(res, 404, { error: 'No encontrado.' });
+      await registrar(u, 'ingreso_mensual_tipo', 'recurrente', f.id, '', f.es_mensualidad ? 'mensualidad del sistema' : 'otro servicio', r.rows[0].concepto);
+      return json(res, 200, { ok: true });
     }
     if (url === '/api/oficina/ingresos/recurrente') {
       const r = await client.query('UPDATE oficina_recurrentes SET activo = $2 WHERE id = $1 AND administracion = $3 RETURNING concepto', [Number(f.id), f.activo === true, adm]);
@@ -233,5 +266,5 @@ module.exports = function crearIngresos({ client, registrar, A }) {
     return json(res, 404, { error: 'No encontrado.' });
   }
   async function porRevisar() { return Number((await client.query("SELECT COUNT(*) AS n FROM oficina_vouchers WHERE estado = 'pendiente'")).rows[0].n); }
-  return { preparar, manejar, generarRecurrentes, sincronizarPaneles, porRevisar };
+  return { preparar, manejar, generarRecurrentes, sincronizarPaneles, porRevisar, mesPagadoSeguido, esMensualidad };
 };

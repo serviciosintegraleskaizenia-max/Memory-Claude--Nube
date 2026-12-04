@@ -115,9 +115,13 @@ async function sesionDeGerenteDesk(req) {
   if (!u || !u.desk || !u.cuenta_activa || !desk.puedeEntrenar(u)) return null;
   // El principal, Kaizen y los gerentes siguen como antes; quien tiene solo el permiso especial entra únicamente a Entrenamiento.
   const ruta = String(req.url || '').split('?')[0];
-  if (!(u.es_dueno || u.oculto || u.rol === 'gerente') && !(RUTAS_ENTRENO.test(ruta) || (ruta === '/api/yo' && req.method === 'GET'))) return null;
+  const soloEntreno = !(u.es_dueno || u.oculto || u.rol === 'gerente');
+  if (soloEntreno && !(RUTAS_ENTRENO.test(ruta) || (ruta === '/api/yo' && req.method === 'GET'))) return null;
   if (!desk.programasDe(u.desk_config || {}).entrenamiento) return null;
-  return (await pool.query('SELECT * FROM cuentas WHERE id = $1 AND activa = TRUE', [u.cuenta_id])).rows[0] || null;
+  const c = (await pool.query('SELECT * FROM cuentas WHERE id = $1 AND activa = TRUE', [u.cuenta_id])).rows[0] || null;
+  // Revisión 4 dic: quien solo tiene «🧠 Entrenamiento» no ve en /api/yo los recibos, enlaces de pago ni el usuario de la cuenta.
+  if (c && soloEntreno) c._soloEntreno = true;
+  return c;
 }
 async function cuentaDe(req, res) {
   const c = await sesionDe(req);
@@ -270,15 +274,15 @@ ruta('GET', '/api/yo', async (req, res) => {
     WHERE cuenta_id = $1 AND estado <> 'Pagado' ORDER BY id DESC LIMIT 3`, [c.id])).rows;
   const anuncios = (await pool.query('SELECT id, titulo, texto, creado FROM anuncios WHERE cuenta_id = $1 AND cerrado IS NULL ORDER BY id DESC LIMIT 3', [c.id])).rows;
   json(res, 200, {
-    cuenta: { usuario: c.usuario, nombre: c.nombre_empresa, estado: c.estado || 'activa', motivo: c.estado === 'pausada' ? c.motivo_suspension : '' },
+    cuenta: { usuario: c._soloEntreno ? '' : c.usuario, nombre: c.nombre_empresa, estado: c.estado || 'activa', motivo: c.estado === 'pausada' ? c.motivo_suspension : '' },
     desk: !!c.desk,
     modulos: modulosDe(c),
     redes: c.redes || {},
     ajustes: { logo: a.logo || '', banner: a.banner || '', ia_activa: a.ia_activa !== false, prueba_activa: !!a.prueba_activa, ia_conectada: !!descifrar(a.ia_clave) },
     kaizen_conectado: enLinea(c.kaizen_visto),
     notificaciones_sin_leer: n,
-    recibos_pendientes: recibos,
-    anuncios
+    recibos_pendientes: c._soloEntreno ? [] : recibos,
+    anuncios: c._soloEntreno ? [] : anuncios
   });
 });
 ruta('POST', '/api/anuncios/:id/cerrar', async (req, res, [id]) => {

@@ -5940,7 +5940,7 @@ function vIngresos() {
       </tbody></table></div></div>
     <div class="rej r2">
       <div class="caja"><div class="cab"><div><h2>🔁 Ingresos mensuales</h2><p class="sub">Cada mes se crea solo su cobro, 5 días antes del día de pago, con su aviso para mandar por WhatsApp.</p></div></div>
-        ${ING.recurrentes.map(r => `<div class="alerta"><span class="i">${r.activo ? '🔁' : '⏸'}</span><div><b>${esc(r.cliente)} · ${esc(r.concepto)}</b><small>${dinero(r.monto, r.moneda)} el día ${r.dia} de cada mes · desde ${esc(nombreMes(r.desde))}${r.activo ? '' : ' · pausado'}</small></div><button class="btn-mini" data-ing-rec="${r.id}" data-activo="${r.activo ? '0' : '1'}">${r.activo ? 'Pausar' : 'Reanudar'}</button></div>`).join('') || '<div class="vacio">Todavía no hay ingresos mensuales. Créalos con «+ Ingreso» → Mensual.</div>'}
+        ${ING.recurrentes.map(r => `<div class="alerta"><span class="i">${r.activo ? '🔁' : '⏸'}</span><div><b>${esc(r.cliente)} · ${esc(r.concepto)}</b><small>${dinero(r.monto, r.moneda)} el día ${r.dia} de cada mes · desde ${esc(nombreMes(r.desde))}${r.activo ? '' : ' · pausado'} · <a href="#" data-ing-men="${r.id}" data-valor="${r.es_mensualidad ? '0' : '1'}" title="Solo la mensualidad del sistema quita el aviso «Pago vencido» del panel del cliente al pagarse">${r.es_mensualidad ? '🧾 mensualidad del sistema' : 'otro servicio'} (cambiar)</a></small></div><button class="btn-mini" data-ing-rec="${r.id}" data-activo="${r.activo ? '0' : '1'}">${r.activo ? 'Pausar' : 'Reanudar'}</button></div>`).join('') || '<div class="vacio">Todavía no hay ingresos mensuales. Créalos con «+ Ingreso» → Mensual.</div>'}
         <p class="sub" style="margin-top:8px">Las mensualidades de los sistemas siguen en Clientes → Programas.</p></div>
       <div class="caja"><div class="cab"><div><h2>🧰 Catálogo de servicios</h2><p class="sub">Tus servicios con su precio: al registrar un ingreso solo lo eliges.</p></div><button class="btn-sec" data-ing-servicio="">+ Servicio</button></div>
         ${ING.servicios.map(sv => `<div class="alerta"><span class="i">${sv.frecuencia === 'mensual' ? '🔁' : '🧾'}</span><div><b>${esc(sv.nombre)}</b><small>${dinero(sv.precio, sv.moneda)} · ${sv.frecuencia === 'mensual' ? 'mensual' : 'de una vez'}${sv.activo ? '' : ' · inactivo'}</small></div><button class="btn-mini" data-ing-servicio="${sv.id}">Editar</button></div>`).join('') || '<div class="vacio">Agrega tus servicios: Logo, Campaña Meta mensual, Landing page…</div>'}</div></div>
@@ -5960,13 +5960,17 @@ function formIngreso(empresaId) {
     <div class="fila2">${campo('inMon', 'Monto', '<input id="inMon" type="number" min="0" step="0.01">')}${campo('inMone', 'Moneda', `<select id="inMone">${opcionesMoneda('US$')}</select>`)}</div>
     ${campo('inFrec', '¿Es de una vez o mensual?', '<select id="inFrec"><option value="unico">De una vez</option><option value="mensual">Mensual (se crea solo cada mes)</option></select>')}
     <div id="inUnico">${campo('inFec', 'Fecha de cobro', `<input id="inFec" type="date" value="${hoy()}">`)}<div class="campo chk"><label><input type="checkbox" id="inPagado"> Ya me pagó (después de guardar te pido el voucher y sale el recibo)</label></div></div>
-    <div id="inMensual" hidden><div class="fila2">${campo('inDia', 'Día de pago de cada mes (1 a 28)', '<input id="inDia" type="number" min="1" max="28" value="21">')}${campo('inDesde', 'Desde el mes', `<input id="inDesde" type="month" value="${hoy().slice(0, 7)}">`)}</div></div>
+    <div id="inMensual" hidden><div class="fila2">${campo('inDia', 'Día de pago de cada mes (1 a 28)', '<input id="inDia" type="number" min="1" max="28" value="21">')}${campo('inDesde', 'Desde el mes', `<input id="inDesde" type="month" value="${hoy().slice(0, 7)}">`)}</div>
+      <div class="campo chk"><label><input type="checkbox" id="inEsMen"> Es la <b>mensualidad del sistema</b> (Zentralia): al pagarla, el panel del cliente quita el aviso «Pago vencido»</label></div></div>
     ${pieModal(false)}`);
   const $i = id => document.getElementById(id);
   $i('inCli').onchange = () => { $i('inNuevoCli').hidden = $i('inCli').value !== 'nuevo'; };
   $i('inFrec').onchange = () => { $i('inUnico').hidden = $i('inFrec').value === 'mensual'; $i('inMensual').hidden = $i('inFrec').value !== 'mensual'; };
-  $i('inSv').onchange = () => { const o = $i('inSv').selectedOptions[0]; if (!o || !o.value) return; $i('inCon').value = o.dataset.nombre; $i('inMon').value = o.dataset.precio; $i('inMone').value = o.dataset.moneda; $i('inFrec').value = o.dataset.frec === 'mensual' ? 'mensual' : 'unico'; $i('inFrec').onchange(); };
+  $i('inSv').onchange = () => { const o = $i('inSv').selectedOptions[0]; if (!o || !o.value) return; $i('inCon').value = o.dataset.nombre; $i('inMon').value = o.dataset.precio; $i('inMone').value = o.dataset.moneda; $i('inFrec').value = o.dataset.frec === 'mensual' ? 'mensual' : 'unico'; $i('inFrec').onchange(); $i('inCon').oninput(); };
   $i('inNuevoCli').hidden = $i('inCli').value !== 'nuevo';
+  // La casilla «mensualidad del sistema» se marca sola según el nombre (se puede cambiar a mano).
+  let esMenTocado = false; $i('inEsMen').onchange = () => { esMenTocado = true; };
+  $i('inCon').oninput = () => { if (!esMenTocado) $i('inEsMen').checked = /mensualidad|zentralia|panel|desk|sistema|plan /i.test($i('inCon').value); };
   $i('fGuardar').onclick = async () => {
     const err = t => { $i('errForm').textContent = t; };
     let empresa = $i('inCli').value;
@@ -5975,7 +5979,7 @@ function formIngreso(empresaId) {
       if (!rc.ok) return err(rc.data.error || 'No se pudo crear el cliente.');
       empresa = rc.data.id;
     }
-    const r = await api('/api/oficina/ingresos/nuevo', { administracion: adminVista, empresa_id: Number(empresa), servicio_id: v('inSv'), concepto: v('inCon'), monto: v('inMon'), moneda: v('inMone'), frecuencia: v('inFrec'), fecha: v('inFec'), dia: v('inDia'), desde: v('inDesde') });
+    const r = await api('/api/oficina/ingresos/nuevo', { administracion: adminVista, empresa_id: Number(empresa), servicio_id: v('inSv'), concepto: v('inCon'), monto: v('inMon'), moneda: v('inMone'), frecuencia: v('inFrec'), fecha: v('inFec'), dia: v('inDia'), desde: v('inDesde'), es_mensualidad: $i('inEsMen').checked });
     if (!r.ok) return err(r.data.error || 'No se pudo guardar.');
     const mensual = $i('inFrec').value === 'mensual', pagado = !mensual && $i('inPagado').checked;
     cerrarModal(); ING = null; await cargarDatos(); await cargarIngresos(adminVista); pintar();
@@ -6013,7 +6017,7 @@ function formClienteServicio(id) {
   };
 }
 document.addEventListener('click', async ev => {
-  const t = ev.target.closest('[data-ing-filtro],[data-ing-nuevo],[data-ing-servicio],[data-ing-cliente],[data-ing-pagar],[data-ing-recibo],[data-ing-rec],[data-ing-aprobar],[data-ing-rechazar]');
+  const t = ev.target.closest('[data-ing-filtro],[data-ing-nuevo],[data-ing-servicio],[data-ing-cliente],[data-ing-pagar],[data-ing-recibo],[data-ing-rec],[data-ing-men],[data-ing-aprobar],[data-ing-rechazar]');
   if (!t) return;
   ev.preventDefault();
   const d = t.dataset;
@@ -6023,6 +6027,7 @@ document.addEventListener('click', async ev => {
   if ('ingCliente' in d) return formClienteServicio(d.ingCliente);
   if (d.ingPagar) { const p = (D.pagos || []).find(x => String(x.id) === d.ingPagar); return p && formPagado(p); }
   if (d.ingRecibo) return abrirRecibo(Number(d.ingRecibo));
+  if (d.ingMen) { const r = await api('/api/oficina/ingresos/recurrente', { administracion: adminVista, id: Number(d.ingMen), es_mensualidad: d.valor === '1' }); if (!r.ok) return aviso(r.data.error || 'No se pudo cambiar.'); ING = null; return pintar(); }
   if (d.ingRec) { const r = await api('/api/oficina/ingresos/recurrente', { administracion: adminVista, id: Number(d.ingRec), activo: d.activo === '1' }); if (!r.ok) return aviso(r.data.error || 'No se pudo cambiar.'); ING = null; return pintar(); }
   if (d.ingRechazar) {
     const motivo = prompt('¿Por qué lo rechazas? (el cliente lo verá en su panel)', 'No vemos el pago en la cuenta. Revisa el monto y la referencia.');
