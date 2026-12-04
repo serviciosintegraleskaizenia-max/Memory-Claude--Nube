@@ -1,4 +1,4 @@
-# © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md.
+﻿# © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md.
 # Inspección del servidor — SOLO LECTURA. Se conecta como siempre (ssh zentralia), mira y guarda un informe en el Escritorio.
 # No instala, no reinicia y no cambia nada. Las claves salen tapadas (***).
 $ErrorActionPreference = 'Stop'
