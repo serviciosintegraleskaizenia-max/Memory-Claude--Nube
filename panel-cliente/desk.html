@@ -2049,6 +2049,7 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
       <label class="campo">A quién le hablamos<textarea id="rvPublico" rows="2" placeholder="Ej.: constructores y maestros de obra en Costa Rica">${esc(c.publico)}</textarea></label>
       <label class="campo">Nunca decir o hacer<textarea id="rvEvitar" rows="2" placeholder="Ej.: no prometer precios, no hablar de la competencia">${esc(c.evitar)}</textarea></label>
       <label class="campo">Hashtags de la marca<input id="rvTags" value="${esc(c.hashtags)}" placeholder="#PEXSolutions #Plomería"></label>
+      <label class="campo">🎨 Estilo de las imágenes (lo usan «Foto con IA» e «Ilustración con IA» en cada imagen)<textarea id="rvEstiloImg" rows="4" maxlength="1500" placeholder="Ej.: fotografía realista y moderna de negocios latinoamericanos, luz natural, tonos azul marino y naranja, limpio y profesional, espacio libre para el título">${esc(c.estilo_imagen || '')}</textarea></label>
       <label class="campo">Llamado a la acción<input id="rvCta" value="${esc(c.cta)}" placeholder="Escríbenos por WhatsApp y te cotizamos hoy"></label></div>
       <div class="caja"><h3>Diseño y reglas</h3>
       <div class="rej r3" style="gap:10px"><label class="campo">Fondo<input type="color" id="rvFondo" value="${esc(c.colores.fondo)}"></label><label class="campo">Acento<input type="color" id="rvAcento" value="${esc(c.colores.acento)}"></label><label class="campo">Letra<input type="color" id="rvLetra" value="${esc(c.colores.texto)}"></label></div>
@@ -2174,7 +2175,7 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
     if (b('[data-rdaprobar]')) { const r = await hacer(() => api('POST', `/api/desk/redes/posts/${b('[data-rdaprobar]').dataset.rdaprobar}/aprobar`), 'Aprobada: sale a su hora'); if (r) { RD.datos = null; cargarRedes(); } return; }
     if (b('[data-rdborrar]')) { const id = b('[data-rdborrar]').dataset.rdborrar; return confirmar('¿Borrar esta publicación del Desk?', async () => { const r = await hacer(() => api('POST', `/api/desk/redes/posts/${id}/borrar`)); if (r) { cerrarVentana(); aviso(r.nota || 'Borrada'); RD.datos = null; cargarRedes(); } }, 'Borrar'); }
     if (t.id === 'rvGuardar') {
-      const r = await hacer(() => api('PUT', '/api/desk/redes/config', { voz: val('rvVoz'), publico: val('rvPublico'), evitar: val('rvEvitar'), hashtags: val('rvTags'), cta: val('rvCta'),
+      const r = await hacer(() => api('PUT', '/api/desk/redes/config', { voz: val('rvVoz'), publico: val('rvPublico'), evitar: val('rvEvitar'), hashtags: val('rvTags'), cta: val('rvCta'), estilo_imagen: val('rvEstiloImg'),
         colores: { fondo: val('rvFondo'), acento: val('rvAcento'), texto: val('rvLetra') }, aprobacion: val('rvAprob'), horas: val('rvHoras').split(/[,\s]+/).filter(Boolean) }), 'Voz de la marca guardada');
       if (r) { RD.datos.config = r.config; pintar(); } return;
     }

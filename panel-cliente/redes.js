@@ -15,7 +15,7 @@ const MODELO_IMAGEN = 'google/gemini-2.5-flash-image';
 const FAL = () => (process.env.PANEL_CLIENTE_FAL || 'https://queue.fal.run').replace(/\/$/, '');
 const MODELO_VIDEO = 'fal-ai/kling-video/v2.5-turbo/pro/text-to-video';
 const MAX_MEDIA = 16 * 1024 * 1024;
-const VOZ_INICIAL = { voz: '', publico: '', evitar: '', hashtags: '', cta: '', colores: { fondo: '#0f766e', acento: '#f59e0b', texto: '#ffffff' }, aprobacion: 'gerente', horas: ['12:30', '18:30'] };
+const VOZ_INICIAL = { voz: '', publico: '', evitar: '', hashtags: '', cta: '', estilo_imagen: '', colores: { fondo: '#0f766e', acento: '#f59e0b', texto: '#ffffff' }, aprobacion: 'gerente', horas: ['12:30', '18:30'] };
 
 module.exports = function instalarRedes({ ruta, pool, json, leerCuerpo, texto, cifrar, descifrar, desk, llamarIA, ajustesDe, OPENROUTER, contextoAprendido, bloqueMaestro, internoOk, cuentaInterna, leerArchivo }) {
   async function preparar() {
@@ -84,6 +84,8 @@ module.exports = function instalarRedes({ ruta, pool, json, leerCuerpo, texto, c
     const c = {
       voz: texto(f.voz ?? antes.voz, 6000), publico: texto(f.publico ?? antes.publico, 1000), evitar: texto(f.evitar ?? antes.evitar, 1000),
       hashtags: texto(f.hashtags ?? antes.hashtags, 500), cta: texto(f.cta ?? antes.cta, 300),
+      // Estilo de las imágenes (4 dic): lo usan «Foto con IA» e «Ilustración con IA» siempre, y la IA lo tiene en cuenta al proponer cada imagen.
+      estilo_imagen: texto(f.estilo_imagen ?? antes.estilo_imagen ?? '', 1500),
       colores: { fondo: color((f.colores || {}).fondo, antes.colores.fondo), acento: color((f.colores || {}).acento, antes.colores.acento), texto: color((f.colores || {}).texto, antes.colores.texto) },
       aprobacion: f.aprobacion === 'sola' ? 'sola' : 'gerente',
       horas: (Array.isArray(f.horas) ? f.horas : antes.horas).filter(h => /^\d{2}:\d{2}$/.test(h)).slice(0, 6)
@@ -113,6 +115,7 @@ module.exports = function instalarRedes({ ruta, pool, json, leerCuerpo, texto, c
       `Eres el community manager de «${u.nombre_empresa}». Escribes publicaciones para Instagram y Facebook en español, con la voz de la marca, claras y que vendan sin exagerar.`,
       config.voz ? 'VOZ DE LA MARCA:\n' + config.voz : '', config.publico ? 'PÚBLICO:\n' + config.publico : '', config.evitar ? 'NUNCA DIGAS O HAGAS:\n' + config.evitar : '',
       config.cta ? 'LLAMADO A LA ACCIÓN PREFERIDO: ' + config.cta : '', config.hashtags ? 'HASHTAGS DE LA MARCA (úsalos): ' + config.hashtags : '',
+      config.estilo_imagen ? 'ESTILO DE LAS IMÁGENES (tenlo en cuenta en cada prompt_imagen): ' + config.estilo_imagen : '',
       productos.length ? 'PRODUCTOS O SERVICIOS ELEGIDOS:\n' + productos.map(p => `- ${p.n || p.nombre || ''}${p.precio ? ' · precio ' + p.precio : ''}${p.desc ? ' · ' + p.desc : ''}`).join('\n') : '',
       saber ? 'LO QUE SABES DEL NEGOCIO (no inventes precios ni datos que no estén aquí):\n' + String(saber).slice(0, 12000) : '',
       'No inventes precios, descuentos ni datos. Si no tienes un dato, no lo pongas.'].filter(Boolean).join('\n\n');
@@ -143,11 +146,12 @@ module.exports = function instalarRedes({ ruta, pool, json, leerCuerpo, texto, c
     if (!clave) return json(res, 400, { error: 'La IA todavía no está conectada. Kaizen la conecta desde Oficina.' });
     const formato = ['1:1', '4:5', '9:16'].includes(f.formato) ? f.formato : '4:5';
     const estilo = { foto: 'realistic professional photograph', ilustracion: 'clean modern flat illustration', marca: 'clean modern graphic background' }[f.estilo] || 'realistic professional photograph';
+    const marca = ((await configDe(u.cuenta_id)).config || {}).estilo_imagen || '';
     const control = new AbortController(); const reloj = setTimeout(() => control.abort(), 120000);
     try {
       const r = await fetch(OPENROUTER, { method: 'POST', signal: control.signal, headers: { Authorization: 'Bearer ' + clave, 'Content-Type': 'application/json' },
         body: JSON.stringify({ model: texto(f.modelo, 100) || MODELO_IMAGEN, modalities: ['image', 'text'], image_config: { aspect_ratio: formato },
-          messages: [{ role: 'user', content: `${estilo}, ${prompt}. Aspect ratio ${formato}. No text, no letters, no logos, no watermarks.` }] }) });
+          messages: [{ role: 'user', content: `${estilo}, ${prompt}.${marca ? ' Brand visual style: ' + marca + '.' : ''} Aspect ratio ${formato}. No text, no letters, no logos, no watermarks.` }] }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) return json(res, 502, { error: 'La IA de imágenes no respondió (código ' + r.status + (d.error && d.error.message ? ': ' + String(d.error.message).slice(0, 160) : '') + ').' });
       const msg = (d.choices && d.choices[0] && d.choices[0].message) || {};
