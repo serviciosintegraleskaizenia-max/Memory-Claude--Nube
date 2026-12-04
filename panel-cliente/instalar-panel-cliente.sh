@@ -12,7 +12,8 @@ falla() { echo; echo "    FALLA: $1"; echo "    No sigas: mandame este mensaje."
 id zentralia >/dev/null 2>&1 || falla "no existe el usuario zentralia"
 
 echo "== 1/4 Revisando el código"
-for f in servidor.js desk.js woocommerce.js redes.js crear-cliente.js crear-base.js lector-xlsx.js; do node --check "$D/$f" || falla "$f tiene errores"; done
+# Todos los .js del panel (menos las pruebas): así un archivo nuevo nunca se queda sin revisar ni sin copiar (4 dic: faltó pdf-simple.js).
+for f in "$D"/*.js; do case "$f" in *.prueba.js) ;; *) node --check "$f" || falla "$(basename "$f") tiene errores";; esac; done
 echo "    OK  sin errores"
 
 echo "== 2/4 Base de datos"
@@ -27,7 +28,10 @@ echo "    OK  base panel_cliente lista"
 
 echo "== 3/4 Copiando el panel"
 mkdir -p "$APP" /srv/zentralia/datos
-cp "$D/servidor.js" "$D/crear-cliente.js" "$D/index.html" "$D/esquema.sql" "$D/package.json" "$D/LEEME.md" "$D/crear-cuenta.sh" "$D/crear-base.js" "$D/plantillas-pex.json" "$D/lector-xlsx.js" "$D/desk.js" "$D/woocommerce.js" "$D/redes.js" "$D/desk.html" "$D/modelos-negocio.json" "$APP/"
+cp "$D/index.html" "$D/desk.html" "$D/esquema.sql" "$D/package.json" "$D/LEEME.md" "$D/crear-cuenta.sh" "$D/plantillas-pex.json" "$D/modelos-negocio.json" "$APP/"
+for f in "$D"/*.js; do case "$f" in *.prueba.js) ;; *) cp "$f" "$APP/";; esac; done
+# Antes de reiniciar: que el panel pueda cargar todos sus archivos (si falta uno, se avisa aquí y no se cae el servicio a ciegas).
+(cd "$APP" && node -e "require('./desk.js'); require('./redes.js'); require('./woocommerce.js')" ) || falla "al panel le falta un archivo: revisa el mensaje de arriba"
 if [ ! -d "$APP/node_modules/pg" ]; then
   if [ -d /srv/zentralia/apps/panel-correos/node_modules/pg ]; then
     cp -r /srv/zentralia/apps/panel-correos/node_modules "$APP/"
