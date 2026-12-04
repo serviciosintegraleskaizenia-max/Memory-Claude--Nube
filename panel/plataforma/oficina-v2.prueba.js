@@ -45,10 +45,11 @@ const pasos = []; const ok = (n, c, x) => pasos.push((c ? 'OK   ' : 'FALLA') + '
   ok('quitar correo de lectura', !r.d.tieneCorreo && !r.d.correo_lectura, r.d);
   // Chat con adjuntos
   const c = await pide('/api/oficina/chat/contactos');
-  const ce = (c.d.empresas || []).find(x => x.yo && (x.gente || []).length);
+  // La persona del chat no puede ser el «panel del cliente» (a ese solo se le manda texto).
+  const ce = (c.d.empresas || []).find(x => x.yo && (x.gente || []).some(g => !String(g.usuario).startsWith('__')));
   if (!ce) { ok('hay un negocio con gente para chatear', false, c.d); }
   else {
-    const para = ce.gente[0].usuario;
+    const para = ce.gente.find(g => !String(g.usuario).startsWith('__')).usuario;
     const pdf = 'data:application/pdf;base64,' + Buffer.from('%PDF-1.4 prueba').toString('base64');
     r = await pide('/api/oficina/chat/enviar', { empresa: ce.id, para, texto: 'Te mando el documento https://kaizenia.app/ayuda', archivo: pdf, archivoNombre: 'Proforma "obra".pdf' });
     ok('enviar documento', r.code === 200, r.d);

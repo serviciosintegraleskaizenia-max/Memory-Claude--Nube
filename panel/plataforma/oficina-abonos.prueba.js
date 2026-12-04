@@ -32,7 +32,9 @@ async function api(ruta, cuerpo) {
   r = await api('/api/oficina/datos?mes=2026-12');
   const pd = (r.d.pagos || []).find(x => x.id === pago);
   ok('Oficina: el cobro muestra abonado 400, resta 350, parcial', pd && pd.abonado === 400 && pd.resta === 350 && pd.parcial === true && pd.abonos.length === 1, pd);
-  ok('cobrado del mes cuenta el abono (400) y por cobrar solo lo que resta (350)', JSON.stringify(r.d.totales.cobrado).includes('400') && JSON.stringify(r.d.totales.porCobrar).includes('350'), r.d.totales);
+  // Otras mensualidades automáticas del mes (de otras empresas de prueba) también suman: se descuentan para comparar solo este cobro.
+  const otros = (r.d.pagos || []).filter(x => x.id !== pago && !x.pagado_el && x.moneda === 'US$').reduce((t, x) => t + Number(x.resta ?? x.monto), 0);
+  ok('cobrado del mes cuenta el abono (400) y por cobrar solo lo que resta (350)', JSON.stringify(r.d.totales.cobrado).includes('400') && Number((r.d.totales.porCobrar || {})['US$']) - otros === 350, { totales: r.d.totales, otros });
   r = await api('/api/oficina/caja?administracion=kaizen');
   let entradas = (r.d.movimientos || []).filter(m => m.tipo === 'entrada');
   ok('caja: entra solo el abono (400) el 1 dic', r.code === 200 && entradas.length === 1 && entradas[0].monto === 400 && entradas[0].fecha === '2026-12-01', entradas);

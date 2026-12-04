@@ -59,7 +59,7 @@ const iaFalsa = (req, b, j) => j(200, { choices: [{ message: { content: 'Sí, es
   const of = new Client({ connectionString: 'postgres://postgres:prueba123@127.0.0.1/oficina_prueba' }); await of.connect();
   const pc = new Client({ connectionString: 'postgres://postgres:prueba123@127.0.0.1/desk_prueba' }); await pc.connect();
   const servidores = [await servidor(3391, cfFalso), await servidor(3392, cwFalso)];
-  try { servidores.push(await servidor(3399, iaFalsa)); } catch (e) { /* ya hay una IA falsa corriendo */ }
+  try { servidores.push(await servidor(3399, iaFalsa)); } catch (e) { /* ya hay una IA falsa corriendo (desk-falsos): responde «Respuesta de prueba a: …» */ }
   const habiaIA = (await of.query("SELECT 1 FROM automatizacion_config WHERE clave = 'openrouter_enc'")).rowCount;
   const limpiar = async () => {
     await of.query("DELETE FROM oficina_altas WHERE slug IN ('alta-prueba')");
@@ -119,7 +119,7 @@ const iaFalsa = (req, b, j) => j(200, { choices: [{ message: { content: 'Sí, es
     const P = n => (r.d.puntos || []).find(x => x.nombre === n) || {};
     ok('Probar todo: la dirección abre el Desk de la empresa', P('Dirección en internet').estado === 'verde', P('Dirección en internet'));
     ok('… Desk, Entrenamiento y gerente en verde', P('Zentralia Desk').estado === 'verde' && P('Entrenamiento de la IA').estado === 'verde' && P('Usuario del gerente').estado === 'verde', r.d.puntos);
-    ok('… la IA responde de verdad', P('La IA responde').estado === 'verde' && /listo/.test(P('La IA responde').detalle), P('La IA responde'));
+    ok('… la IA responde de verdad', P('La IA responde').estado === 'verde' && /listo|Respuesta de prueba/.test(P('La IA responde').detalle), P('La IA responde'));
     ok('… Bandeja: cuenta lista sin canales todavía (amarillo)', P('Bandeja (Chatwoot)').estado === 'amarillo', P('Bandeja (Chatwoot)'));
     ok('… mensualidad sin cargar (amarillo) y nada en rojo: lista para entregar', P('Mensualidad').estado === 'amarillo' && r.d.listo === true, r.d);
     // Un fallo se ve en rojo
