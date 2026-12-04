@@ -107,10 +107,15 @@ async function sesionDe(req) {
 }
 // El gerente que entró al Desk (aunque no sea el dueño de la cuenta) usa la pantalla de Entrenamiento con su misma sesión del Desk,
 // si Kaizen tiene encendido el programa «Entrenamiento» para su empresa (3 dic).
+// Quien no es gerente y tiene el permiso «🧠 Entrenamiento» entra solo a esto (prompt, documentos, chat de prueba y memoria), nunca a recibos ni a la clave de la cuenta (4 dic)
+const RUTAS_ENTRENO = /^\/api\/(prompt|archivos|archivos-buscar|prueba|memoria)(\/|$)/;
 async function sesionDeGerenteDesk(req) {
   if (!cookies(req).zd_sesion) return null;
   const u = await desk.sesion(req).catch(() => null);
   if (!u || !u.desk || !u.cuenta_activa || !desk.puedeEntrenar(u)) return null;
+  // El principal, Kaizen y los gerentes siguen como antes; quien tiene solo el permiso especial entra únicamente a Entrenamiento.
+  const ruta = String(req.url || '').split('?')[0];
+  if (!(u.es_dueno || u.oculto || u.rol === 'gerente') && !(RUTAS_ENTRENO.test(ruta) || (ruta === '/api/yo' && req.method === 'GET'))) return null;
   if (!desk.programasDe(u.desk_config || {}).entrenamiento) return null;
   return (await pool.query('SELECT * FROM cuentas WHERE id = $1 AND activa = TRUE', [u.cuenta_id])).rows[0] || null;
 }

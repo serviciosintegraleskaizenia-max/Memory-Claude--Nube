@@ -736,5 +736,7 @@ Maquetas: `maqueta-1-redes-desk.png` y `maqueta-2-programas-oficina.png` (en el 
   - Columna `desk_usuarios.entrenar` (vacía = según su rol: el gerente sí, los demás no). El principal y Kaizen siempre lo tienen.
   - Función `puedeEntrenar(u)` en `panel-cliente/desk.js`; la usan `/api/desk/yo` (`clasico`) y `sesionDeGerenteDesk` en `servidor.js`.
   - Hace falta además que el programa «Entrenamiento de la IA» esté encendido en esa empresa.
-  - Prueba: `panel/plataforma/permiso-entrenar.prueba.js` 11/11 y en el navegador (marcar la casilla → se guarda → aviso).
+  - Idea del dueño (4 dic): **cada empresa entrena su propia IA** (sus documentos, su prompt, su memoria) y Kaizen decide en los permisos quién lo hace. Andrés (andres.pexconsulting) es **gerente** de PEX: como gerente lo tiene sin marcar nada, siempre que el programa «Entrenamiento de la IA» esté encendido en PEX. Si en la columna 🧠 sale sin marcar, es que en «Qué ve» no está como Gerente: se marca la casilla.
+  - Quien tiene solo el permiso especial (no es gerente) entra únicamente a prompt, documentos, chat de prueba y memoria (`RUTAS_ENTRENO` en `panel-cliente/servidor.js`), no a recibos ni a la clave de la cuenta. Gerentes y principal, igual que antes.
+  - Prueba: `panel/plataforma/permiso-entrenar.prueba.js` 15/15 y en el navegador (marcar la casilla → se guarda → aviso).
 - **Video con IA gratis:** no conozco un servicio de video con IA confiable que dé una clave gratis permanente para usarla desde el servidor (algunos dan créditos de prueba al registrarse, que se acaban). La opción sin costo que ya está: «Reel con las láminas» (se arma en el navegador). Las imágenes usan OpenRouter con la clave que ya tienen.
