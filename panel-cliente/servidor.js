@@ -1249,6 +1249,32 @@ ruta('POST', '/api/interno/recibo/pagado', async (req, res) => {
   await pool.query('INSERT INTO notificaciones (cuenta_id, texto) VALUES ($1, $2)', [c.id, `Kaizen registró tu pago de ${r.rows[0].periodo}. Gracias.`]);
   json(res, 200, { ok: true });
 });
+// Vouchers que subieron desde el Desk (4 dic): Oficina los trae, los marca como traídos y devuelve el resultado; también deja los datos para pagar.
+ruta('GET', '/api/interno/vouchers', async (req, res, _p, url) => {
+  const c = await cuentaInterna(req, res, url.searchParams.get('usuario')); if (!c) return;
+  json(res, 200, { vouchers: (await pool.query('SELECT * FROM desk_vouchers WHERE cuenta_id = $1 AND NOT importado ORDER BY id LIMIT 20', [c.id])).rows });
+});
+ruta('POST', '/api/interno/vouchers/importados', async (req, res) => {
+  const f = await leerCuerpo(req);
+  const c = await cuentaInterna(req, res, f.usuario); if (!c) return;
+  const ids = (Array.isArray(f.ids) ? f.ids : []).map(Number).filter(Boolean);
+  if (ids.length) await pool.query('UPDATE desk_vouchers SET importado = TRUE WHERE cuenta_id = $1 AND id = ANY($2::int[])', [c.id, ids]);
+  json(res, 200, { ok: true });
+});
+ruta('POST', '/api/interno/voucher/resultado', async (req, res) => {
+  const f = await leerCuerpo(req);
+  const c = await cuentaInterna(req, res, f.usuario); if (!c) return;
+  const estado = f.estado === 'aprobado' ? 'aprobado' : 'rechazado';
+  const r = await pool.query("UPDATE desk_vouchers SET estado = $3, motivo = $4 WHERE id = $1 AND cuenta_id = $2 AND estado = 'enviado' RETURNING id", [Number(f.id) || 0, c.id, estado, texto(f.motivo, 300)]);
+  if (r.rowCount) await pool.query('INSERT INTO notificaciones (cuenta_id, texto) VALUES ($1, $2)', [c.id, estado === 'aprobado' ? 'Kaizen aprobó tu voucher de pago. Gracias.' : `Kaizen no pudo aprobar tu voucher: ${texto(f.motivo, 200) || 'revisa los datos y súbelo otra vez.'}`]);
+  json(res, 200, { ok: true, cambiado: r.rowCount });
+});
+ruta('POST', '/api/interno/datos-pago', async (req, res) => {
+  const f = await leerCuerpo(req);
+  const c = await cuentaInterna(req, res, f.usuario); if (!c) return;
+  await pool.query('UPDATE cuentas SET datos_pago = $2 WHERE id = $1', [c.id, texto(f.datos, 2000)]);
+  json(res, 200, { ok: true });
+});
 ruta('POST', '/api/interno/anuncio', async (req, res) => {
   const f = await leerCuerpo(req);
   const c = await cuentaInterna(req, res, f.usuario); if (!c) return;

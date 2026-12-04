@@ -394,6 +394,11 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
   async function generarCobros(empresas) {
     const mesHoy = hoyLocal().slice(0, 7);
     for (const e of empresas) {
+      // Ponerse al día (4 dic): si en Oficina ya se pagó una mensualidad más nueva que la que sabe el panel, el panel quita el aviso.
+      if (e.cuenta && !e.es_demo) {
+        const ult = (await client.query("SELECT MAX(COALESCE(auto_mes, rec_mes)) AS mes FROM oficina_pagos WHERE empresa_id = $1 AND pagado_el IS NOT NULL AND COALESCE(auto_mes, rec_mes) IS NOT NULL", [e.id])).rows[0].mes;
+        if (ult && String(e.cuenta.pagado || '') < ult) { await mensualidadAlPanel({ empresa_id: e.id, auto_mes: ult }); e.cuenta.pagado = ult; }
+      }
       const p = e.pago || {};
       const valor = monto(p.monto);
       if (e.es_demo || !p.activo || !valor) continue;
@@ -744,6 +749,26 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
     return salida;
   }
   // Recibo al cliente de un cobro pagado que todavía no tiene recibo. Devuelve { id, numero }.
+  // Mensualidad pagada → el panel de la empresa quita el aviso «Pago vencido» (4 dic: antes solo con la mensualidad automática de Empresas;
+  // si el cobro venía de Ingresos → ingreso mensual, o se pagaba con «Registrar pago» / «Aprobar voucher», el aviso seguía y decía US$ 0).
+  async function mensualidadAlPanel(p, { completo = true, resta = 0, abonado = 0 } = {}) {
+    const mes = p.auto_mes || p.rec_mes;
+    if (!mes || !p.empresa_id || !A) return false;
+    try {
+      const e = await A.empresa(p.empresa_id);
+      if (!e) return false;
+      if (completo) {
+        if (e.sin_panel) await client.query(`UPDATE empresas SET cuenta_central = COALESCE(cuenta_central, '{}'::jsonb) ||
+          jsonb_build_object('pagado', GREATEST(COALESCE(cuenta_central->>'pagado', ''), $1::text)) WHERE id = $2`, [mes, e.id]);
+        else await A.conEmpresa(e, db => db.query(`UPDATE cuenta SET pagado = CASE WHEN COALESCE(pagado, '') < $1 THEN $1 ELSE pagado END,
+          pago = COALESCE(pago, '{}'::jsonb) - 'resta' - 'abonado', aviso_pago = '', actualizado = NOW() WHERE id = 1`, [mes]));
+      } else if (!e.sin_panel) {
+        await A.conEmpresa(e, db => db.query(`UPDATE cuenta SET pago = COALESCE(pago, '{}'::jsonb) || jsonb_build_object('resta', $1::numeric, 'abonado', $2::numeric),
+          aviso_pago = '', actualizado = NOW() WHERE id = 1`, [resta, abonado]));
+      }
+      return true;
+    } catch (err) { return false; /* sin conexión con la empresa: queda anotado aquí igual */ }
+  }
   // Registra un abono de un cobro (o el último, que lo completa). Recibo con total, abonado, resta y fechas.
   async function registrarAbono({ p, f, u, fecha, metodo, comprobante, nombreC, antes, pagaAhora, json, res }) {
     const descuentos = (Array.isArray(f.descuentos) ? f.descuentos : []).map(x => ({ nombre: texto(x.nombre, 80) || 'Descuento', monto: monto(x.monto) })).filter(x => x.monto > 0).slice(0, 10);
@@ -777,20 +802,7 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
       await client.query('UPDATE oficina_pagos SET vence = $2 WHERE id = $1', [p.id, venceSaldo]);
     }
     // Panel de la empresa: si es la mensualidad, el aviso de pago sigue mientras haya saldo (dice lo que resta); al completarse, se quita.
-    if (p.auto_mes && p.empresa_id) {
-      try {
-        const e = await A.empresa(p.empresa_id);
-        if (completo) {
-          if (e.sin_panel) await client.query(`UPDATE empresas SET cuenta_central = COALESCE(cuenta_central, '{}'::jsonb) ||
-            jsonb_build_object('pagado', GREATEST(COALESCE(cuenta_central->>'pagado', ''), $1::text)) WHERE id = $2`, [p.auto_mes, e.id]);
-          else await A.conEmpresa(e, db => db.query(`UPDATE cuenta SET pagado = CASE WHEN COALESCE(pagado, '') < $1 THEN $1 ELSE pagado END,
-            pago = COALESCE(pago, '{}'::jsonb) - 'resta' - 'abonado', aviso_pago = '', actualizado = NOW() WHERE id = 1`, [p.auto_mes]));
-        } else if (!e.sin_panel) {
-          await A.conEmpresa(e, db => db.query(`UPDATE cuenta SET pago = COALESCE(pago, '{}'::jsonb) || jsonb_build_object('resta', $1::numeric, 'abonado', $2::numeric),
-            aviso_pago = '', actualizado = NOW() WHERE id = 1`, [resta, abono.abonado]));
-        }
-      } catch (err) { /* sin conexión con la empresa: queda anotado aquí igual */ }
-    }
+    await mensualidadAlPanel(p, { completo, resta, abonado: abono.abonado });
     await registrar(u, completo ? 'cobro_pagado' : 'cobro_abono', 'pago', p.id, '', fecha, `${p.concepto} · abono ${p.moneda} ${pagaAhora} · resta ${resta}`);
     return json(res, 200, { ok: true, recibo_id: rec.id, numero, abono: true, resta, completo });
   }
@@ -1679,6 +1691,7 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
         if (p.moneda !== 'US$') await client.query('UPDATE oficina_pagos SET recibido_usd = $2 WHERE id = $1', [p.id, monto(f.recibido_usd)]);
         await client.query('UPDATE oficina_pagos SET pagado_el = $2, forma = $3, comprobante = $4, comprobante_nombre = $5, recibo_id = $6, referencia = $7, recibido = $8, descuentos = $9::jsonb WHERE id = $1', [p.id, fecha, metodo, comprobante, nombreC, rec.id, texto(f.referencia, 120), recibido, JSON.stringify(descuentos)]);
         await registrar(u, 'cobro_pagado', 'pago', p.id, '', fecha, p.concepto);
+        await mensualidadAlPanel(p);
         return json(res, 200, { ok: true, recibo_id: rec.id, numero });
       }
       // Cobro pagado sin recibo (ej. marcado pagado antes de que existieran los recibos): se le genera ahora.
@@ -1721,6 +1734,7 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
           await client.query('UPDATE oficina_pagos SET pagado_el = $2, forma = $3, comprobante = $4, comprobante_nombre = $5, recibo_id = $6, referencia = $7 WHERE id = $1',
             [x.id, fecha, metodo, i === 0 ? comprobante : '', nombreC, rec.id, referencia]);
           recibos.push({ id: rec.id, numero, concepto: x.concepto, monto: x.monto });
+          await mensualidadAlPanel(x);
         }
         await registrar(u, 'cobro_pagado_varios', 'pago', ids.join(','), '', fecha, String(ids.length) + ' cobros');
         return json(res, 200, { ok: true, recibos });
@@ -2371,18 +2385,7 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
         // Todo cobro pagado lleva su recibo al cliente.
         const recibo = await reciboDeCobro(pago.id);
         // Si es la mensualidad automática, el panel del cliente también la da por pagada y quita el aviso.
-        let avisoQuitado = false;
-        if (pago.auto_mes && pago.empresa_id) {
-          try {
-            const e = await A.empresa(pago.empresa_id);
-            // Sin panel de reservas: el último mes pagado se guarda en Oficina.
-            if (e.sin_panel) await client.query(`UPDATE empresas SET cuenta_central = COALESCE(cuenta_central, '{}'::jsonb) ||
-              jsonb_build_object('pagado', GREATEST(COALESCE(cuenta_central->>'pagado', ''), $1::text)) WHERE id = $2`, [pago.auto_mes, e.id]);
-            else await A.conEmpresa(e, db => db.query(`UPDATE cuenta SET pagado = CASE WHEN COALESCE(pagado, '') < $1 THEN $1 ELSE pagado END,
-              aviso_pago = '', actualizado = NOW() WHERE id = 1`, [pago.auto_mes]));
-            avisoQuitado = true;
-          } catch (err) { /* sin conexión con la empresa: queda anotado aquí igual */ }
-        }
+        const avisoQuitado = await mensualidadAlPanel(pago);
         await registrar(u, 'oficina_pago_recibido', 'pago', pago.id, '', fecha, `${pago.concepto} · ${pago.moneda} ${pago.monto}`);
         return json(res, 200, { ok: true, avisoQuitado, recibo_id: recibo.id });
       }

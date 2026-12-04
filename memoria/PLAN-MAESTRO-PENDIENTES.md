@@ -38,7 +38,7 @@ El detalle de Meta (historial, capturas, hallazgos) sigue en `CHECKLIST-META.md`
 - [ ] Pruebas: reenviar un correo a tu Gmail; comentar una publicación de Instagram desde otra cuenta.
 
 **5 · Lo que me falta a mí (Claude)**
-- [ ] Pagar desde el Desk (hoy el cliente paga y sube el voucher desde el panel de correo).
+- [x] Pagar desde el Desk (hecho el 4 dic: voucher desde el Desk → Oficina → Ingresos).
 - [ ] Probar Redes contra Meta y fal.ai de verdad cuando estén los permisos y la clave (hoy probado con servicios simulados).
 - [ ] H7 del plan: pruebas completas con Kaizen y la demo, y manuales cortos para los trabajadores.
 - [ ] Alta de clientes desde Oficina (cuenta de Chatwoot + subdominio con Cloudflare), si lo pides.

@@ -740,3 +740,19 @@ Maquetas: `maqueta-1-redes-desk.png` y `maqueta-2-programas-oficina.png` (en el 
   - Quien tiene solo el permiso especial (no es gerente) entra únicamente a prompt, documentos, chat de prueba y memoria (`RUTAS_ENTRENO` en `panel-cliente/servidor.js`), no a recibos ni a la clave de la cuenta. Gerentes y principal, igual que antes.
   - Prueba: `panel/plataforma/permiso-entrenar.prueba.js` 15/15 y en el navegador (marcar la casilla → se guarda → aviso).
 - **Video con IA gratis:** no conozco un servicio de video con IA confiable que dé una clave gratis permanente para usarla desde el servidor (algunos dan créditos de prueba al registrarse, que se acaban). La opción sin costo que ya está: «Reel con las láminas» (se arma en el navegador). Las imágenes usan OpenRouter con la clave que ya tienen.
+
+## 4 dic (4) · Pagar desde el Desk + arreglo del aviso «Pago vencido» que no se quitaba (paquete desde la carpeta)
+- **Aviso «Pago vencido» de Somos Viajes que seguía, con «US$ 0»** (captura del dueño: el cliente subió el voucher, el socio lo aprobó en Oficina y el aviso seguía).
+  - Causa 1: el panel de correo solo daba el mes por pagado si el cobro era la «mensualidad automática» de Empresas (`auto_mes`), y solo en dos de los caminos de pago. Si el cobro venía de Ingresos (`rec_mes`) o se pagaba con «Registrar pago» o con varios cobros juntos, el panel no se enteraba.
+  - Causa 2: en el panel, la mensualidad tenía monto «0» (texto), y el aviso igual salía y decía «US$ 0».
+  - Arreglo: una sola función `mensualidadAlPanel(p)` en `panel/plataforma/oficina.js`, usada en todos los caminos de pago (completo, abono, varios, Registrar pago). Sirve para `auto_mes` y `rec_mes`.
+  - Además, en `ingresos.js`: **voucher aprobado en Oficina = ese mes pagado** en el panel (mes del vencimiento del cobro), y se pone al día con los ya aprobados (por eso el de Somos Viajes se quita solo al instalar).
+  - `generarCobros` también pone al día el panel si Oficina tiene pagada una mensualidad más nueva.
+  - En `cuenta.js` (`etapaPago`): con monto 0 y sin saldo no hay aviso.
+  - Prueba: `panel/plataforma/ingresos.prueba.js` 31/31.
+- **Pagar desde el Desk** (decisión del dueño: «igual que en el correo», solo principal y gerentes):
+  - En el Desk, en la franja de la mensualidad y en la campanita: «💵 Pagar y subir voucher». Se abre una ventana con el recibo, los datos para pagar que pone Kaizen, monto, forma de pago, referencia y el voucher (PDF o foto, hasta 2 MB). Abajo, los vouchers enviados con su estado.
+  - Tablas: `desk_vouchers` y `cuentas.datos_pago` (`panel-cliente/esquema.sql`). Rutas: `/api/desk/pago`, `/api/desk/voucher` (en `desk.js`). Internas: `/api/interno/vouchers`, `/vouchers/importados`, `/voucher/resultado`, `/datos-pago`.
+  - Oficina (`ingresos.js` → `sincronizarDesks`, cada 2 min y al abrir Ingresos): trae los vouchers del Desk a Administración → Ingresos con la marca «🖥️ desde el Desk», devuelve aprobado/rechazado (el Desk recibe el aviso) y deja los datos para pagar.
+  - Pruebas: `panel/plataforma/pagar-desk.prueba.js` 15/15 y en el navegador.
+- Nota de pruebas: `oficina-abonos.prueba.js` da 18/19 en diciembre porque la base de prueba ya tiene la mensualidad de diciembre de «Constructora Prueba» (US$ 200) y la prueba supone que no hay otros cobros pendientes. No viene del código.

@@ -118,6 +118,19 @@ const dia = (n) => { const d = new Date(Date.now() + n * 86400000); return d.toL
   ok('… el panel del cliente queda «aprobado»', estado === 'aprobado', estado);
   r = await C('GET', '/api/franjas');
   ok('… y el cliente ve «✅ Pago recibido»', (r.d || []).some(f => f.tipo === 'pago-ok' && /Pago recibido/.test(f.texto)), r.d);
+  // 4 dic (caso Somos Viajes): confirmado en Oficina, el aviso de pago se quita solo.
+  let sigue = true;
+  for (let i = 0; i < 50 && sigue; i++) { await O1('GET', '/api/oficina/ingresos?administracion=kaizen'); await new Promise(ok => setTimeout(ok, 400)); r = await C('GET', '/api/franjas'); sigue = (r.d || []).some(f => f.pagar); }
+  ok('… y ya no le sale el aviso de pago (ese mes queda pagado)', !sigue, r.d);
+  const pagoAntes = (await db.query('SELECT pago FROM cuenta WHERE id = 1')).rows[0].pago;
+  await db.query("UPDATE cuenta SET pago = pago || jsonb_build_object('monto', '0'), pagado = '' WHERE id = 1");
+  await new Promise(ok => setTimeout(ok, 16000));   // el panel lee su cuenta cada 15 s
+  r = await C('GET', '/api/franjas');
+  ok('con la mensualidad en 0 no sale ningún aviso de «US$ 0»', !(r.d || []).some(f => f.pagar || /US\$ 0\b/.test(f.texto || '')), r.d);
+  await db.query('UPDATE cuenta SET pago = $1 WHERE id = 1', [JSON.stringify(pagoAntes)]);
+  // Para probar el rechazo hace falta que deba algo: el pago aprobado pasa a un mes viejo.
+  await db.query("UPDATE oficina_pagos SET vence = vence - INTERVAL '3 months' WHERE id = $1", [pago]);
+  await db.query("UPDATE cuenta SET pagado = '' WHERE id = 1");
   // Rechazo
   await new Promise(ok => setTimeout(ok, 61000));
   r = await C('POST', '/api/cuenta/voucher', { comprobante: PNG, comprobante_nombre: 'otro.png', monto: '10', referencia: 'OP-999' });

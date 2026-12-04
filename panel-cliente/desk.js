@@ -171,6 +171,34 @@ module.exports = function instalarDesk(ctx) {
     });
   });
   ruta('POST', '/api/desk/salir', async (req, res) => { await salir(req); res.setHeader('Set-Cookie', borrarCookie); json(res, 200, { ok: true }); });
+  // Pagar la mensualidad de Zentralia (4 dic): igual que en el panel de correo. Solo el principal y los gerentes.
+  ruta('GET', '/api/desk/pago', async (req, res) => {
+    const u = await quien(req, res); if (!u) return;
+    if (!esGerente(u)) return json(res, 403, { error: 'Solo el principal y los gerentes ven los pagos a Kaizen.' });
+    const c = (await pool.query('SELECT datos_pago FROM cuentas WHERE id = $1', [u.cuenta_id])).rows[0] || {};
+    const recibos = (await pool.query(`SELECT id, periodo, monto_centavos, to_char(vence, 'YYYY-MM-DD') AS vence, estado, mensaje, enlace_pago, documento_url, recibo_url
+      FROM recibos WHERE cuenta_id = $1 ORDER BY (estado <> 'Pagado') DESC, id DESC LIMIT 12`, [u.cuenta_id])).rows;
+    const vouchers = (await pool.query(`SELECT id, recibo_id, comprobante_nombre, monto::float AS monto, referencia, estado, motivo, nombre_usuario, to_char(creado, 'YYYY-MM-DD HH24:MI') AS fecha
+      FROM desk_vouchers WHERE cuenta_id = $1 ORDER BY id DESC LIMIT 10`, [u.cuenta_id])).rows;
+    json(res, 200, { datos_pago: c.datos_pago || '', recibos, vouchers });
+  });
+  ruta('POST', '/api/desk/voucher', async (req, res) => {
+    const u = await quien(req, res); if (!u) return;
+    if (!esGerente(u)) return json(res, 403, { error: 'Solo el principal y los gerentes pueden subir el voucher.' });
+    const f = await leerCuerpo(req);
+    const archivo = String(f.comprobante || '');
+    if (!/^data:(application\/pdf|image\/(png|jpe?g|webp));base64,/.test(archivo)) return json(res, 400, { error: 'Sube el voucher en PDF, PNG, JPG o WEBP.' });
+    if (archivo.length > 2.8 * 1024 * 1024) return json(res, 400, { error: 'El archivo pesa más de 2 MB. Toma una captura más liviana.' });
+    const recibo = (await pool.query('SELECT id, monto_centavos FROM recibos WHERE id = $1 AND cuenta_id = $2', [Number(f.recibo_id) || 0, u.cuenta_id])).rows[0];
+    const monto = Number(String(f.monto || '').replace(/[^0-9.]/g, '')) || (recibo ? recibo.monto_centavos / 100 : null);
+    const reciente = await pool.query("SELECT 1 FROM desk_vouchers WHERE cuenta_id = $1 AND usuario = $2 AND creado > now() - interval '1 minute'", [u.cuenta_id, u.usuario]);
+    if (reciente.rowCount) return json(res, 429, { error: 'Ya enviaste un voucher hace un momento. Espera un minuto.' });
+    const r = await pool.query(`INSERT INTO desk_vouchers (cuenta_id, recibo_id, usuario, nombre_usuario, comprobante, comprobante_nombre, monto, referencia, metodo, nota)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`, [u.cuenta_id, recibo ? recibo.id : null, u.usuario, u.nombre || u.usuario, archivo,
+      String(f.comprobante_nombre || 'voucher').slice(0, 120), monto, String(f.referencia || '').slice(0, 80), String(f.metodo || 'Transferencia').slice(0, 40), String(f.nota || '').slice(0, 300)]);
+    await auditar(u, 'subió un voucher de pago a Kaizen', monto ? 'US$ ' + monto : '');
+    json(res, 200, { ok: true, id: r.rows[0].id });
+  });
   ruta('POST', '/api/desk/prefs', async (req, res) => {
     const u = await quien(req, res); if (!u) return;
     const f = await leerCuerpo(req), p = { ...(u.prefs || {}) };

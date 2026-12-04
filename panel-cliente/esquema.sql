@@ -368,3 +368,23 @@ ALTER TABLE cuentas ADD COLUMN IF NOT EXISTS desk_dominio TEXT NOT NULL DEFAULT 
 ALTER TABLE cuentas ADD COLUMN IF NOT EXISTS desk_correo_url TEXT NOT NULL DEFAULT '';
 CREATE TABLE IF NOT EXISTS desk_programador (id INTEGER PRIMARY KEY DEFAULT 1, usuario TEXT NOT NULL, clave_hash TEXT NOT NULL, actualizado TIMESTAMPTZ NOT NULL DEFAULT now());
 CREATE TABLE IF NOT EXISTS desk_prog_sesiones (token_hash TEXT PRIMARY KEY, expira TIMESTAMPTZ NOT NULL);
+
+-- Pagar desde el Desk (4 dic): el principal o un gerente sube el voucher de su mensualidad; Oficina lo trae a Administración → Ingresos.
+ALTER TABLE cuentas ADD COLUMN IF NOT EXISTS datos_pago TEXT NOT NULL DEFAULT '';
+CREATE TABLE IF NOT EXISTS desk_vouchers (
+  id SERIAL PRIMARY KEY,
+  cuenta_id INTEGER NOT NULL REFERENCES cuentas(id) ON DELETE CASCADE,
+  recibo_id INTEGER,
+  usuario TEXT NOT NULL DEFAULT '',
+  nombre_usuario TEXT NOT NULL DEFAULT '',
+  comprobante TEXT NOT NULL,
+  comprobante_nombre TEXT NOT NULL DEFAULT '',
+  monto NUMERIC(12,2),
+  referencia TEXT NOT NULL DEFAULT '',
+  metodo TEXT NOT NULL DEFAULT '',
+  nota TEXT NOT NULL DEFAULT '',
+  estado TEXT NOT NULL DEFAULT 'enviado',
+  motivo TEXT NOT NULL DEFAULT '',
+  importado BOOLEAN NOT NULL DEFAULT FALSE,
+  creado TIMESTAMPTZ NOT NULL DEFAULT now()
+);

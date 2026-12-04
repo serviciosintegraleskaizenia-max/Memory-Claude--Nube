@@ -3,7 +3,7 @@
 //  · Catálogo de servicios con precio (Logo, Campaña Meta mensual…).
 //  · Ingreso de una vez o mensual (con su día). El mensual crea solo su cobro cada mes, 5 días antes; el aviso de pago lo prepara Oficina (Avisos y proformas).
 //  · Recordatorios: el aviso vuelve a «por enviar» el día del pago y, si se atrasa, cada 3 días hasta que pague.
-//  · El cliente sube el voucher desde su panel de correo: llega aquí como «voucher por revisar»; al aprobarlo se registra el pago con su recibo.
+//  · El cliente sube el voucher desde su panel de correo o desde su Desk (4 dic): llega aquí como «voucher por revisar»; al aprobarlo se registra el pago con su recibo.
 // Los cobros son los mismos de siempre (oficina_pagos): caja, recibos, abonos, estados de cuenta y avisos funcionan igual.
 const DIAS_ANTES = 5;
 
@@ -30,6 +30,7 @@ module.exports = function crearIngresos({ client, registrar, A }) {
       usuario TEXT NOT NULL DEFAULT '', comprobante TEXT NOT NULL, comprobante_nombre TEXT NOT NULL DEFAULT '', monto NUMERIC(12,2), referencia TEXT NOT NULL DEFAULT '',
       metodo TEXT NOT NULL DEFAULT '', nota TEXT NOT NULL DEFAULT '', estado VARCHAR(12) NOT NULL DEFAULT 'pendiente', motivo TEXT NOT NULL DEFAULT '',
       creado TIMESTAMPTZ NOT NULL DEFAULT NOW(), revisado TIMESTAMPTZ, UNIQUE (empresa_id, origen, ext_id))`);
+    await client.query('ALTER TABLE oficina_vouchers ADD COLUMN IF NOT EXISTS avisado BOOLEAN NOT NULL DEFAULT FALSE');
     await generarRecurrentes().catch(e => console.log('Ingresos mensuales:', e.message));
     setInterval(() => { generarRecurrentes().catch(e => console.log('Ingresos mensuales:', e.message)); sincronizarPaneles().catch(e => console.log('Vouchers de clientes:', e.message)); }, 2 * 60 * 1000).unref();
     setTimeout(() => sincronizarPaneles().catch(() => {}), 15000).unref();
@@ -56,8 +57,38 @@ module.exports = function crearIngresos({ client, registrar, A }) {
   }
   const nombreMes = m => new Date(m + '-15T12:00:00Z').toLocaleDateString('es-DO', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
+  function datosPara(adms, e) {
+    const a = adms.get(e.administracion || 'kaizen') || {};
+    let b = {}; try { b = typeof a.recibo_banco === 'string' ? JSON.parse(a.recibo_banco || '{}') : (a.recibo_banco || {}); } catch (err) { b = {}; }
+    return [b.banco && 'Banco: ' + b.banco, b.tipo && 'Tipo: ' + b.tipo, b.cuenta && 'Cuenta: ' + b.cuenta, b.cci && 'CCI / interbancaria: ' + b.cci, b.titular && 'Titular: ' + b.titular, b.extra, a.recibo_condiciones].filter(Boolean).join('\n');
+  }
+  // Desk de cada empresa (4 dic): lo mismo, por el puente del panel del cliente.
+  async function sincronizarDesks() {
+    if (!A || !A.puente) return;
+    const lista = (await client.query(`SELECT a.slug, e.* FROM automatizacion_clientes a JOIN empresas e ON e.id = a.empresa_id
+      WHERE a.empresa_id IS NOT NULL AND NOT COALESCE(e.es_demo, FALSE)`).catch(() => ({ rows: [] }))).rows;
+    if (!lista.length) return;
+    const adms = new Map((await client.query('SELECT clave, nombre, recibo_banco, recibo_condiciones FROM oficina_administraciones')).rows.map(x => [x.clave, x]));
+    for (const e of lista) {
+      try {
+        const vs = (await A.puente.vouchers(e.slug)).vouchers || [];
+        for (const v of vs) {
+          await client.query(`INSERT INTO oficina_vouchers (empresa_id, origen, ext_id, usuario, comprobante, comprobante_nombre, monto, referencia, metodo, nota, creado)
+            VALUES ($1, 'desk', $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT DO NOTHING`,
+            [e.id, v.id, (v.nombre_usuario || v.usuario), v.comprobante, v.comprobante_nombre, v.monto, v.referencia, v.metodo, v.nota, v.creado]);
+        }
+        if (vs.length) await A.puente.vouchersImportados(e.slug, vs.map(v => v.id));
+        for (const v of (await client.query("SELECT ext_id, estado, motivo FROM oficina_vouchers WHERE empresa_id = $1 AND origen = 'desk' AND estado <> 'pendiente' AND revisado > NOW() - INTERVAL '30 days' AND NOT COALESCE(avisado, FALSE)", [e.id])).rows) {
+          await A.puente.voucherResultado(e.slug, v.ext_id, v.estado, v.motivo);
+          await client.query("UPDATE oficina_vouchers SET avisado = TRUE WHERE empresa_id = $1 AND origen = 'desk' AND ext_id = $2", [e.id, v.ext_id]);
+        }
+        await A.puente.datosPago(e.slug, datosPara(adms, e));
+      } catch (err) { /* Desk apagado o cuenta sin Desk: se intenta en la próxima vuelta */ }
+    }
+  }
   // Paneles de correo: traer los vouchers que subieron los clientes, devolverles el resultado y dejarles los datos para pagar.
   async function sincronizarPaneles() {
+    await sincronizarDesks().catch(e => console.log('Vouchers del Desk:', e.message));
     if (!A) return;
     const empresas = (await client.query("SELECT * FROM empresas WHERE NOT COALESCE(sin_panel, FALSE) AND COALESCE(base_datos, '') <> '' AND NOT COALESCE(es_demo, FALSE)")).rows;
     const adms = new Map((await client.query('SELECT clave, nombre, recibo_banco, recibo_condiciones FROM oficina_administraciones')).rows.map(x => [x.clave, x]));
@@ -76,9 +107,12 @@ module.exports = function crearIngresos({ client, registrar, A }) {
           for (const v of (await client.query("SELECT ext_id, estado, motivo FROM oficina_vouchers WHERE empresa_id = $1 AND origen = 'correo' AND estado <> 'pendiente' AND revisado > NOW() - INTERVAL '30 days'", [e.id])).rows) {
             await db.query("UPDATE zentralia_vouchers SET estado = $2, motivo = $3 WHERE id = $1 AND estado = 'enviado'", [v.ext_id, v.estado === 'aprobado' ? 'aprobado' : 'rechazado', v.motivo]);
           }
-          const a = adms.get(e.administracion || 'kaizen') || {};
-          let b = {}; try { b = typeof a.recibo_banco === 'string' ? JSON.parse(a.recibo_banco || '{}') : (a.recibo_banco || {}); } catch (err) { b = {}; }
-          const datos = [b.banco && 'Banco: ' + b.banco, b.tipo && 'Tipo: ' + b.tipo, b.cuenta && 'Cuenta: ' + b.cuenta, b.cci && 'CCI / interbancaria: ' + b.cci, b.titular && 'Titular: ' + b.titular, b.extra, a.recibo_condiciones].filter(Boolean).join('\n');
+          // Voucher aprobado en Oficina = ese mes está pagado: el panel quita el aviso «Pago vencido» (4 dic; también se pone al día con los ya aprobados).
+          const ult = (await client.query(`SELECT MAX(TO_CHAR(p.vence, 'YYYY-MM')) AS mes FROM oficina_vouchers v JOIN oficina_pagos p ON p.id = v.pago_id
+            WHERE v.empresa_id = $1 AND v.estado = 'aprobado' AND p.pagado_el IS NOT NULL`, [e.id])).rows[0].mes;
+          if (ult) await db.query(`UPDATE cuenta SET pagado = $1, pago = COALESCE(pago, '{}'::jsonb) - 'resta' - 'abonado', aviso_pago = '', actualizado = NOW()
+            WHERE id = 1 AND COALESCE(pagado, '') < $1`, [ult]).catch(() => {});
+          const datos = datosPara(adms, e);
           await db.query("CREATE TABLE IF NOT EXISTS zentralia_ajustes (clave TEXT PRIMARY KEY, valor TEXT NOT NULL DEFAULT '')");
           await db.query("INSERT INTO zentralia_ajustes (clave, valor) VALUES ('datos_pago', $1) ON CONFLICT (clave) DO UPDATE SET valor = EXCLUDED.valor", [datos]);
         });

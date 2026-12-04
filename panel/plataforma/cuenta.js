@@ -43,6 +43,8 @@ function fechaBonita(iso) {
 // pagado = último mes pagado (AAAA-MM). Cada mes vence el día "dia" (1 a 28).
 function etapaPago(pago, pagado, hoy = hoyLocal()) {
   if (!pago || !pago.activo || !pago.dia) return null;
+  // Nada que cobrar (monto 0 y sin saldo): no hay aviso de «US$ 0» (4 dic).
+  if (!(Number(String(pago.monto ?? '').replace(/[^0-9.]/g, '')) > 0) && !(Number(pago.resta) > 0)) return null;
   const dia = Math.min(28, Math.max(1, Number(pago.dia) || 1));
   // Desde el 3 dic: el aviso empieza 5 días antes como mínimo (decisión del dueño).
   const antes = Math.max(5, Number(pago.diasAntes ?? 5));

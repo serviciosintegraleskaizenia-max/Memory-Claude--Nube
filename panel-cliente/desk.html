@@ -828,7 +828,7 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
     if (puede('gastos')) gastosDelMes(MES()).filter(g => !gastoPagado(g, MES()) && num(g.dia) && num(g.dia) <= new Date().getDate() + 3).forEach(g => A.push(['📌', `${g.n} · ${dinero(g.m)} · día ${g.dia}`, 'Gastos por pagar', 'gastos']));
     if (verNomina()) D.nomina.forEach(w => { const p = proximoPago(w); if (p && p.estado !== 'Al día') A.push(['💸', `${p.estado === 'Vencido' ? 'Atrasado' : 'Pagar'}: ${w.n} ${dinero(p.monto)} · ${dm(p.f)}`, 'Nómina', 'gastos']); });
     D.tareas.filter(t => Number(t.para) === YO.id && t.estado !== 'Hecha').forEach(t => A.push(['✅', `Tarea: ${t.t}${t.vence ? ' · vence ' + dm(t.vence) : ''}`, 'Tareas del equipo', esGerente() ? 'gerente' : 'inicio']));
-    (INFO.recibos_pendientes || []).forEach(x => A.push(['💵', `Tu mensualidad de Zentralia: ${x.periodo}`, 'Aviso de Kaizen IA', 'kaizen']));
+    (INFO.recibos_pendientes || []).forEach(x => A.push(['💵', `Tu mensualidad de Zentralia: ${x.periodo}`, 'Pagar y subir el voucher', 'pagar']));
     (INFO.anuncios || []).forEach(x => A.push(['📣', x.titulo, 'Aviso de Kaizen IA', 'kaizen']));
     S.avisosIA.filter(a => !a.leido).forEach(a => A.unshift(['🧠', a.titulo, 'La IA · ' + dm(a.fecha), 'avisoia:' + a.id]));
     return A;
@@ -868,6 +868,32 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
     const p = $('#capa .modal input:not([type=checkbox]):not([type=radio]):not([type=color]), #capa .modal select, #capa .modal textarea'); if (p) p.focus();
   }
   const cerrarVentana = () => { $('#capa').innerHTML = ''; };
+  // 💵 Pagar la mensualidad de Zentralia (4 dic): datos para pagar que pone Kaizen + subir el voucher. Kaizen lo aprueba en Oficina → Ingresos.
+  async function ventanaPagoKaizen(reciboId) {
+    const d = await hacer(() => api('GET', '/api/desk/pago')); if (!d) return;
+    const porPagar = d.recibos.filter(x => x.estado !== 'Pagado');
+    const elegido = porPagar.find(x => String(x.id) === String(reciboId)) || porPagar[0];
+    const chipV = v => v.estado === 'aprobado' ? '<span class="chip ok">Aprobado</span>' : v.estado === 'rechazado' ? `<span class="chip warn" title="${esc(v.motivo)}">No aprobado</span>` : '<span class="chip">Enviado · Kaizen lo revisa</span>';
+    ventana('💵 Pagar la mensualidad de Zentralia', `
+      ${porPagar.length ? `<label class="campo">Recibo que pagas<select id="pkRecibo">${porPagar.map(x => `<option value="${x.id}" ${elegido && x.id === elegido.id ? 'selected' : ''}>${esc(x.periodo)} · US$ ${(num(x.monto_centavos) / 100).toFixed(2)}${x.vence ? ' · vence el ' + dma(x.vence) : ''}</option>`).join('')}</select></label>` : '<p class="sub">✅ No tienes recibos por pagar.</p>'}
+      <div class="caja" style="margin:8px 0;white-space:pre-line"><b>🏦 Datos para pagar</b><br>${d.datos_pago ? esc(d.datos_pago) : '<span class="sub">Kaizen todavía no cargó los datos. Escríbele y te los pasa.</span>'}</div>
+      ${porPagar.length ? `<div class="rej r2" style="gap:10px"><label class="campo">Monto que pagaste (US$)<input id="pkMonto" inputmode="decimal" value="${elegido ? (num(elegido.monto_centavos) / 100).toFixed(2) : ''}"></label>
+        <label class="campo">Forma de pago<select id="pkMetodo">${['Transferencia', 'Depósito', 'Yape / Plin', 'Tarjeta', 'Otro'].map(x => `<option>${x}</option>`).join('')}</select></label>
+        <label class="campo">N.º de operación o referencia<input id="pkRef" maxlength="80"></label><label class="campo">Nota (opcional)<input id="pkNota" maxlength="300"></label></div>
+        <label class="campo">Voucher (foto o PDF, hasta 2 MB)<input type="file" id="pkArchivo" accept="application/pdf,image/png,image/jpeg,image/webp"></label>` : ''}
+      ${d.vouchers.length ? `<h4 style="margin:12px 0 4px">Vouchers enviados</h4>${d.vouchers.map(v => `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:4px 0;border-top:1px solid var(--line)"><span class="sub">${esc(v.fecha)}</span><span>${v.monto ? 'US$ ' + Number(v.monto).toFixed(2) : ''}${v.referencia ? ' · Ref. ' + esc(v.referencia) : ''} · ${esc(v.nombre_usuario || '')}</span>${chipV(v)}${v.estado === 'rechazado' && v.motivo ? `<small class="sub">${esc(v.motivo)}</small>` : ''}</div>`).join('')}` : ''}`,
+      `<button class="btn sec" data-cerrar>Cerrar</button>${porPagar.length ? '<button class="btn" id="pkEnviar">Enviar voucher</button>' : ''}`, 640);
+    const btn = $('#pkEnviar'); if (!btn) return;
+    btn.onclick = async () => {
+      const f = $('#pkArchivo').files[0];
+      if (!f) return aviso('Elige la foto o el PDF del voucher.', true);
+      if (f.size > 2 * 1024 * 1024) return aviso('El archivo pesa más de 2 MB. Toma una captura más liviana.', true);
+      btn.disabled = true;
+      const datos = await hacer(async () => api('POST', '/api/desk/voucher', { recibo_id: Number(val('pkRecibo')), monto: val('pkMonto'), metodo: val('pkMetodo'), referencia: val('pkRef'), nota: val('pkNota'), comprobante: await leerArchivo(f), comprobante_nombre: f.name }), 'Voucher enviado. Kaizen lo revisa y te avisa.');
+      btn.disabled = false;
+      if (datos) cerrarVentana();
+    };
+  }
   const val = id => { const e = document.getElementById(id); return e ? e.value.trim() : ''; };
   const marcado = id => { const e = document.getElementById(id); return !!(e && e.checked); };
   $('#capa').addEventListener('click', e => { if (e.target.matches('[data-fondo]') || e.target.closest('[data-cerrar]')) cerrarVentana(); });
@@ -993,7 +1019,7 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
   function franjas() {
     const f = [];
     if (INFO.empresa.estado === 'pausada') f.push(`<div class="caja alerta">⏸️ <span><b>Servicio en pausa.</b> ${esc(INFO.empresa.motivo || 'La IA no responde mientras tanto.')}</span></div>`);
-    for (const x of INFO.recibos_pendientes || []) f.push(`<div class="caja alerta">💳 <span><b>Mensualidad de Zentralia · ${esc(x.periodo)}: US$ ${(num(x.monto_centavos) / 100).toFixed(2)}${x.vence ? ' · vence el ' + dma(x.vence) : ''}.</b>${x.mensaje ? '<br>' + esc(x.mensaje) : ''}</span>${x.documento_url ? `<a class="btn mini" href="${esc(x.documento_url)}" target="_blank" rel="noopener">📄 Ver aviso</a>` : ''}${x.enlace_pago ? `<a class="btn mini" href="${esc(x.enlace_pago)}" target="_blank" rel="noopener">Pagar</a>` : ''}</div>`);
+    for (const x of INFO.recibos_pendientes || []) f.push(`<div class="caja alerta">💳 <span><b>Mensualidad de Zentralia · ${esc(x.periodo)}: US$ ${(num(x.monto_centavos) / 100).toFixed(2)}${x.vence ? ' · vence el ' + dma(x.vence) : ''}.</b>${x.mensaje ? '<br>' + esc(x.mensaje) : ''}</span>${x.documento_url ? `<a class="btn mini" href="${esc(x.documento_url)}" target="_blank" rel="noopener">📄 Ver aviso</a>` : ''}${x.enlace_pago ? `<a class="btn mini" href="${esc(x.enlace_pago)}" target="_blank" rel="noopener">Pagar en línea</a>` : ''}<button class="btn mini" data-pagarkz="${esc(x.id)}">💵 Pagar y subir voucher</button></div>`);
     for (const a of INFO.anuncios || []) f.push(`<div class="caja alerta" style="border-color:var(--blue);background:var(--me)">📣 <span><b>${esc(a.titulo)}</b><br>${esc(a.texto)}</span></div>`);
     return f.join('');
   }
@@ -2121,6 +2147,7 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
     // Ventas
     if (b('#tabsVen button')) { S.tabVentas = b('#tabsVen button').dataset.t; return pintar(); }
     if (b('#tabsIA button')) { S.tabIA = b('#tabsIA button').dataset.t; return pintar(); }
+    if (b('[data-pagarkz]')) return ventanaPagoKaizen(b('[data-pagarkz]').dataset.pagarkz);
     if (t.id === 'guardarPais') {
       const p = pais(), tasa = num(val('fpTasa'));
       if (p.codigo === 'OT' && !val('fpN')) return aviso('Escribe el nombre del país.', true);
@@ -2248,7 +2275,7 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
     $('#dropAvisos').innerHTML = '<h3>Notificaciones</h3>' + (A.map(([i, t, s, v]) => `<div class="item" data-ir3="${v}" role="button" tabindex="0"><span>${i}</span><div>${esc(t)}<small>${esc(s)}</small></div></div>`).join('') || '<p class="sub" style="padding:8px 12px;margin:0">Todo al día ✅</p>');
   }
   $('#btnAvisos').addEventListener('click', e => { e.stopPropagation(); $('#dropYo').hidden = true; $('#dropAvisos').hidden = !$('#dropAvisos').hidden; if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {}); });
-  $('#dropAvisos').addEventListener('click', e => { const it = e.target.closest('[data-ir3]'); if (!it) return; $('#dropAvisos').hidden = true; if (it.dataset.ir3 === 'kaizen') { if (INFO.clasico) location.href = '/?clasico=1'; return; }
+  $('#dropAvisos').addEventListener('click', e => { const it = e.target.closest('[data-ir3]'); if (!it) return; $('#dropAvisos').hidden = true; if (it.dataset.ir3 === 'pagar') return ventanaPagoKaizen(); if (it.dataset.ir3 === 'kaizen') { if (INFO.clasico) location.href = '/?clasico=1'; return; }
     if (it.dataset.ir3.startsWith('avisoia:')) { const a = S.avisosIA.find(x => x.id === Number(it.dataset.ir3.slice(8))); if (a) { ventana(a.titulo, `<p class="sub" style="margin:0">${dma(a.fecha)} · lo preparó la IA</p><div class="cajita" style="white-space:pre-line">${esc(a.texto)}</div>`); leerAvisoIA(a.id); } return; }
     ir(it.dataset.ir3); });
   function pintarYo() {
