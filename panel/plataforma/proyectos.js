@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Oficina → Gastos → "Creación del sistema": lo que costó crear cada sistema, el cobro al cliente,
 // la comisión del banco, el reparto entre socios y los gastos mensuales de ahí en adelante.
 // Tablas propias: no toca oficina_gastos ni los totales del Inicio.

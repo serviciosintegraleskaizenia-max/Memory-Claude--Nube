@@ -28,7 +28,7 @@ echo "    OK  base panel_cliente lista"
 
 echo "== 3/4 Copiando el panel"
 mkdir -p "$APP" /srv/zentralia/datos
-cp "$D/index.html" "$D/desk.html" "$D/esquema.sql" "$D/package.json" "$D/LEEME.md" "$D/crear-cuenta.sh" "$D/plantillas-pex.json" "$D/modelos-negocio.json" "$APP/"
+cp "$D/index.html" "$D/desk.html" "$D/esquema.sql" "$D/package.json" "$D/LEEME.md" "$D/LICENCIA.md" "$D/crear-cuenta.sh" "$D/plantillas-pex.json" "$D/modelos-negocio.json" "$APP/"
 for f in "$D"/*.js; do case "$f" in *.prueba.js) ;; *) cp "$f" "$APP/";; esac; done
 # Antes de reiniciar: que el panel pueda cargar todos sus archivos (si falta uno, se avisa aquí y no se cae el servicio a ciegas).
 (cd "$APP" && node -e "require('./desk.js'); require('./redes.js'); require('./woocommerce.js')" ) || falla "al panel le falta un archivo: revisa el mensaje de arriba"

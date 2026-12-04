@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Puente de Oficina con el panel del cliente (panel-cliente/servidor.js), por dentro del servidor.
 // La clave interna se lee del archivo que creó el instalador del panel; nunca va en el repositorio ni al navegador.
 // Ajustes opcionales en config.js: panelCliente: { url: 'http://127.0.0.1:3110', archivoClave: '/srv/zentralia/datos/panel-cliente.env' }

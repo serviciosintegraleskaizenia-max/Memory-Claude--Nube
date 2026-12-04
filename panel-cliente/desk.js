@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Zentralia Desk: el panel de cada empresa, por trabajador (2 dic). Vive dentro del panel del cliente (mismo servidor y base).
 // Se enciende por cuenta desde Oficina (/api/interno/configurar → desk). El dueño entra con el usuario de la cuenta;
 // cada trabajador con el suyo. Chatwoot queda escondido como motor de la Bandeja.
@@ -205,6 +206,20 @@ module.exports = function instalarDesk(ctx) {
     if (!(tasa > 0)) return json(res, 404, { error: 'No hay tipo de cambio para ' + a + '.' });
     json(res, 200, { base: 'USD', a, tasa, fecha: fila.fuente_fecha, leido: fila.leido, fuente: 'ExchangeRate-API (open.er-api.com)' });
   });
+  // Sello de verificación (4 dic): cada documento que imprime el Desk pide su código y su QR.
+  // El emisor sale de los datos de la empresa (no del navegador); el resto describe el documento (tipo, número, fecha y total).
+  const empresaDe = async cuentaId => ((await pool.query("SELECT datos FROM desk_datos WHERE cuenta_id = $1 AND coleccion = 'config' AND id = 'empresa'", [cuentaId])).rows[0] || { datos: {} }).datos.valor || {};
+  ruta('POST', '/api/desk/sello', async (req, res) => {
+    const u = await quien(req, res); if (!u) return;
+    const f = await leerCuerpo(req);
+    if (!texto(f.tipo, 40)) return json(res, 400, { error: 'Falta el tipo de documento.' });
+    const emp = await empresaDe(u.cuenta_id);
+    try {
+      const s = await ctx.sello.emitir({ ambito: 'desk:' + u.cuenta_id, tipo: f.tipo, ref: f.ref, numero: f.numero, fecha: f.fecha, total: f.total,
+        emisor: [emp.nombre || u.nombre_empresa || '', emp.ruc ? (emp.docNombre || 'N.º fiscal') + ' ' + emp.ruc : ''].filter(Boolean).join(' · '), usuario: u.usuario || u.nombre || '' }, ctx.baseDe(req));
+      json(res, 200, { codigo: s.codigo, url: s.url, qr: s.qr, aviso: s.aviso });
+    } catch (e) { json(res, 500, { error: e.message }); }
+  });
   // PDF del cierre de caja (expediente diario): se arma con lo que quedó guardado al cerrar.
   ruta('GET', '/api/desk/cierres/:id/pdf', async (req, res, [id]) => {
     const u = await quien(req, res); if (!u) return;
@@ -235,7 +250,9 @@ module.exports = function instalarDesk(ctx) {
     if ((r.ventas || []).length) { t('subtitulo', 'Ventas del día'); for (const v of r.ventas) t('vineta', `${v.n} · ${v.cli || 'Cliente varios'} · ${v.comp || 'Boleta'} · ${d(v.monto)} · ${v.forma || ''}`); }
     if (c.nota) { t('subtitulo', 'Nota'); t('texto', c.nota); }
     t('nota', 'Documento interno de control de caja. Las tasas e impuestos son de referencia; los comprobantes electrónicos se emiten con la entidad fiscal cuando esté conectada.');
-    const pdf = crearPdf({ titulo: 'Cierre de caja ' + (c.f || ''), pie: `${emp.nombre || ''} · Cierre ${c.f || ''} · ${c.cajaN || ''}`, bloques: B });
+    const s = await ctx.sello.emitir({ ambito: 'desk:' + u.cuenta_id, tipo: 'Cierre de caja', ref: String(id), numero: c.cajaN || '', fecha: c.f || '', total: 'Contado ' + d(c.contado),
+      emisor: [emp.nombre || u.nombre_empresa || '', emp.ruc ? (emp.docNombre || 'N.º fiscal') + ' ' + emp.ruc : ''].filter(Boolean).join(' · '), usuario: u.usuario || '' }, ctx.baseDe(req)).catch(() => null);
+    const pdf = crearPdf({ titulo: 'Cierre de caja ' + (c.f || ''), pie: `${emp.nombre || ''} · Cierre ${c.f || ''} · ${c.cajaN || ''}`, bloques: B, sello: s, autor: emp.nombre || u.nombre_empresa || '' });
     res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename="cierre-${String(c.f || 'caja').replace(/[^\w-]/g, '')}-${String(c.caja || '').replace(/[^\w-]/g, '')}.pdf"`, 'X-Content-Type-Options': 'nosniff' });
     res.end(pdf);
   });

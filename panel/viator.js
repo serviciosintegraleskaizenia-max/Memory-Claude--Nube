@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Datos que Viator (bookings@) manda en "Notes" y que la IA no siempre separa:
 //   Inclusions: --- Roundtrip Transportation to your Hotel Horse-back Riding Use of Buggies Zip Line Quick Jump ---
 //   Questions and answers: --- Date of Birth : 2000-11-14, 1998-10-12 --- Booking languages: --- GUIDE : English  Viator amount: USD 154.4

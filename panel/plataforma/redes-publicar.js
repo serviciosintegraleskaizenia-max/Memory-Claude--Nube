@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Publicador de redes (3 dic): cada minuto Oficina pregunta a cada Desk qué publicaciones ya tocan, las publica en Instagram y
 // Facebook con la página conectada de esa empresa (meta_cuentas, la misma conexión de 📣 Redes sociales) y le devuelve el resultado.
 // Cada 15 minutos trae los «me gusta» y comentarios de lo publicado. Necesita en la app de Meta los permisos

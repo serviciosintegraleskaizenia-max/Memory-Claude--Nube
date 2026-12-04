@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Copia este archivo como config.js y llena los valores reales.
 // config.js NO se sube al repositorio (está en .gitignore).
 module.exports = {

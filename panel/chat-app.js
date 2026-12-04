@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 /* Mensajes para el celular: lo usan la app del chofer y la app de asesores.
    Uso: ChatApp.abrir({ base: '/api/app', swUrl: '/panel-sw.js', titulo: 'Mensajes' }) */
 (function () {

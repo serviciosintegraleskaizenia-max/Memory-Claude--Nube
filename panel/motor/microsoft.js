@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Microsoft 365 (Graph) con credenciales de aplicación: lo mismo que hacía n8n, pero desde el panel.
 const tokens = new Map();
 

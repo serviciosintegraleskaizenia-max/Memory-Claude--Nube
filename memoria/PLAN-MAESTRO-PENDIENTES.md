@@ -40,6 +40,14 @@ El detalle de Meta (historial, capturas, hallazgos) sigue en `CHECKLIST-META.md`
 **5 · Cortos del 2 dic (sin confirmar)**
 - [ ] Anuncio «Interacción» en pausa; catálogo de Kaizen con 1 producto; ¿bandeja de Messenger de Somos Viajes en Chatwoot?; contactos de Outlook «Traer ahora»; horario 9–18; `Servicios-Kaizen-para-el-asistente.docx` [COMPLETAR].
 
+**5b · Marca y autoría (4 dic)**
+- [x] Sello «© Kaizen Consulting IA · Zentralia App» + código ZEN + QR en documentos, PDF, imágenes de IA, correos del sistema, licencia y avisos en el código.
+- [ ] Tú + abogado: registrar «Zentralia App» y «Kaizen Consulting IA» en INDECOPI (clases 9, 42 y 35) y el software (Registro Virtual de Obras) → `memoria/documentos/GUIA-INDECOPI-MARCA-Y-SOFTWARE.md`.
+- [ ] Abogado: revisar `LICENCIA.md` y la cláusula de propiedad intelectual de los contratos.
+- [ ] Cuando llegue el registro: agregar ® (Claude, cambio chico).
+- [ ] Decidir: ¿las respuestas de los asesores a sus clientes llevan «Enviado con Zentralia App»? (hoy no).
+- [ ] Seguridad (de la revisión de arquitectura, sin apuro): cifrar el token de Chatwoot en Oficina, revisar la clave que va a n8n, sesiones del Desk con hash y `PANEL_CLIENTE_SEGURO=1` en el servidor.
+
 **6 · Al final**
 - [ ] Chat de las páginas web y TikTok; ideas guardadas (bloque F y CHECKLIST-META).
 

@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Importador de los Excel de Somos Viaje → Operaciones.
 // Reconoce solo cada formato por sus columnas:
 //   • Traslados por mercado (hoja TARIFA/RATES: RUTA | ADULTOS | MENORES | P1_6 | P7_21 | P22_33 | P34_54,

@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Redes sociales con IA (3 dic): cada empresa crea sus publicaciones (post, carrusel, historia, reel) con la voz de su negocio,
 // las revisa, las aprueba y las programa. Oficina las publica en Instagram y Facebook con la app de Meta de Kaizen
 // (la publica Oficina porque ahí están las páginas conectadas); el resultado y las métricas vuelven aquí.
@@ -7,6 +8,7 @@
 // Lo que se enciende por empresa (Oficina): «redes» (crear), «redes_publicar» (programar/publicar) y «video_ia».
 'use strict';
 const crypto = require('crypto');
+const { firmarImagen } = require('./sello');
 
 const FORMATOS = ['post', 'carrusel', 'historia', 'reel'];
 const REDES = ['instagram', 'facebook'];
@@ -158,7 +160,7 @@ module.exports = function instalarRedes({ ruta, pool, json, leerCuerpo, texto, c
       const url = ((msg.images || [])[0] || {}).image_url ? msg.images[0].image_url.url : '';
       const m = String(url || '').match(/^data:(image\/[a-z+]+);base64,(.+)$/);
       if (!m) return json(res, 502, { error: 'La IA no devolvió una imagen. Prueba con otra descripción.' });
-      const buf = Buffer.from(m[2], 'base64');
+      const buf = firmarImagen(Buffer.from(m[2], 'base64'));   // datos de autor dentro de la imagen (4 dic)
       const id = await guardarArchivo(u.cuenta_id, 'imagen-ia.' + (m[1].split('/')[1] || 'png'), m[1], buf, u.id);
       await pool.query('INSERT INTO desk_ia_uso (cuenta_id, usuario_id, parte) VALUES ($1, $2, $3)', [u.cuenta_id, u.id, 'redes-imagen']).catch(() => {});
       json(res, 200, { ok: true, id, url: '/api/desk/archivos/' + id });
@@ -183,7 +185,7 @@ module.exports = function instalarRedes({ ruta, pool, json, leerCuerpo, texto, c
       const url = ((msg.images || [])[0] || {}).image_url ? msg.images[0].image_url.url : '';
       const m = String(url || '').match(/^data:(image\/[a-z+]+);base64,(.+)$/);
       if (!m) throw new Error('La IA no devolvió una imagen.');
-      return { tipo: m[1], buf: Buffer.from(m[2], 'base64') };
+      return { tipo: m[1], buf: firmarImagen(Buffer.from(m[2], 'base64')) };
     } catch (e) { throw new Error(e.name === 'AbortError' ? 'La IA de imágenes tardó demasiado.' : e.message); } finally { clearTimeout(reloj); }
   }
   ruta('POST', '/api/desk/redes/diseno', async (req, res) => {

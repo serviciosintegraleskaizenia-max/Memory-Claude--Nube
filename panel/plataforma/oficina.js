@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Oficina de Kaizen IA: la pantalla de administración del dueño (solo en el panel central, solo el programador).
 // Clientes y cobros, gastos (servidor, dominio, IA, redes, automatizaciones...), calendario, estado de cada negocio
 // (panel, n8n, motor, IA, alertas), chat con la gente de cada negocio y enlaces.

@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // API de Zentralia para sistemas externos: solo lectura de reservas y operaciones.
 //
 // Oficina crea una llave por sistema y la guarda (solo su huella SHA-256) en la base de la empresa,

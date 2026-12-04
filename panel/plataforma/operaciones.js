@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Operaciones (reservas → choferes): lo que pasa después de que una reserva queda "Registrada".
 //   • Cada servicio registrado aparece solo en Operaciones como "Por asignar".
 //   • Operaciones elige chofer propio o transportista externo; avisa si no cabe o si se cruza con otro servicio.

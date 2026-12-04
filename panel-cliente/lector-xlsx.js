@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Lector de Excel (.xlsx) sin librerías externas: abre el zip, lee las hojas, textos, enlaces y fechas.
 // Devuelve, por hoja, las filas con sus celdas { columna: { v, enlace } } (como openpyxl: una celda
 // combinada solo trae el valor en la primera).

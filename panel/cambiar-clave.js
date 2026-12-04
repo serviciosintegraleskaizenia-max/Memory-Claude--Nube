@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 const bcrypt = require('bcryptjs');
 const { Client } = require('pg');
 // Con PANEL_CONFIG se usa el archivo de ajustes indicado (por ejemplo, el del panel central).

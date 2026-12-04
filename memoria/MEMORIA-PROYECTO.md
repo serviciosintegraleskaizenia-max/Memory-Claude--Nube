@@ -824,7 +824,26 @@ Decisiones del dueño: una caja por local · precio con IGV incluido (la factura
 - **Después de los arreglos: tanda completa otra vez, 36 archivos de pruebas en verde** (diseno-ia y redes piden el Desk con la IA falsa en 3394; desk3 y alta-clientes, en 3399). Paquete `zentralia-actualizacion.zip` del 4 dic (mañana) armado con todo esto + el instalador del Desk arreglado.
   Al instalar: revisar en Oficina → Ingresos que la mensualidad de Somos Viajes diga «🧾 mensualidad del sistema» (si dice «otro servicio», tocar «(cambiar)»).
 
-## 4 dic (13) · Idea nueva del dueño: registrar la marca y que todo lo que sale de la oficina «tenga dueño»
+## 4 dic (13) · Marca, sello de autoría y verificación de documentos (pedido del dueño: «que todo lo que sale de esta oficina tenga dueño»)
+Decisiones del dueño: **todo junto** · texto **«© Kaizen Consulting IA · Zentralia App»** (marcas a registrar: «Zentralia App» y «Kaizen Consulting IA») ·
+en documentos de clientes, chico abajo («Hecho con Zentralia App · © Kaizen Consulting IA») · sí a la guía para INDECOPI · cuando esté registrada, se agrega ®.
+- **QR propio sin librerías:** `panel/plataforma/qr.js` (copia en `panel-cliente/qr.js`). Probado leyendo con un lector real (OpenCV) todas las versiones 1–10 y las 8 máscaras.
+  (Copiar una librería de QR bajada de internet al repositorio fue bloqueado por seguridad → se escribió código propio.)
+- **Sello:** `panel/plataforma/sello.js` (copia en `panel-cliente/sello.js`): tabla `zentralia_sellos` en cada base, código `ZEN-XXXX-XXXX` (sin 0/O/1/I), huella SHA-256 de tipo+número+fecha+total+emisor (si cambia un dato, otro código),
+  página pública **`/v/<código>`** y **`/v?c=`** («✅ Documento auténtico» con tipo, número, emisor, fecha y total; sin datos del cliente final; noindex). Rutas: `POST /api/desk/sello` (Desk) y `POST /api/sello` (Oficina y paneles).
+- **Dónde va:** Desk (`imprimir()` → recibos, boletas, facturas, cotizaciones; PDF del cierre de caja), Oficina (recibos, avisos de pago, proformas con `conSello`; © en informes),
+  Operaciones (proformas, vouchers y boleta interna con `ventanaDoc`; diseño fijo de Somos Viaje: QR chico en la esquina de abajo a la derecha), manuales PDF del alta.
+- **Autoría:** PDF con autor/creador/asunto en sus propiedades y marca de agua opcional (`pdf-simple.js`: `sello`, `autor`, `marcaAgua`); imágenes creadas por la IA con Author/Copyright/Software (`firmarImagen`, solo las de IA, no las fotos del cliente);
+  correos del sistema con «© Kaizen Consulting IA · Zentralia App» (`conAutoria` en `servidor.js`; las respuestas de los asesores a clientes NO se tocaron: pendiente decidir);
+  © en las pantallas de entrada y el pie del Desk; **`LICENCIA.md`** (borrador de licencia de uso para el abogado, copia en `panel/` y `panel-cliente/`); aviso de autoría en la primera línea de cada archivo de código (61 .js y 11 .html).
+- **Documentos:** `memoria/documentos/ARQUITECTURA-ZENTRALIA.md` (arquitectura completa, hecha leyendo el código) y su **PDF `Arquitectura-Zentralia-App.pdf`** (24 páginas, portada, diagrama por capas en hoja horizontal);
+  **`GUIA-INDECOPI-MARCA-Y-SOFTWARE.md`** (marcas en clases 9, 42 y 35: 6 pagos ≈ S/ 3,209 o ≈ S/ 2,407 con tasa MYPE, según guías 2026 a verificar; registro del software en el Registro Virtual de Obras; preguntas para el abogado).
+- Prueba: `panel/plataforma/sello.prueba.js` 21/21 + revisión en el navegador (recibo del Desk, recibo de Oficina, proforma y vouchers de Operaciones, proforma de Somos Viaje).
+- **Hallazgos de la revisión de arquitectura (pendientes, no urgentes):** el token de Chatwoot de cada empresa se guarda sin cifrar en `empresas.chatwoot` (Oficina; el Desk sí lo cifra);
+  `/api/n8n/automatizacion` entrega la clave de OpenRouter a n8n protegida solo con `x-clave-n8n`; tokens de sesión del panel del cliente sin hash; instalador del Desk deja `PANEL_CLIENTE_SEGURO=0` (LEEME dice 1);
+  `panel/` no tiene `package.json` con versiones fijas; `caja.test.js` tiene nombres reales de socios.
+
+## 4 dic (13b) · Idea nueva del dueño (nota inicial, ya hecha arriba): registrar la marca y que todo lo que sale de la oficina «tenga dueño»
 Pedido (para pensarlo): registrar la marca y poner en el sistema un código / sello / firma en todo lo que sale de Zentralia.
 - Parte legal (la hace el dueño, con abogado de propiedad intelectual): **marca** en INDECOPI (Dirección de Signos Distintivos) para «Zentralia» y «Kaizen IA» (clases de Niza sugeridas: 9 software, 42 software en la nube/desarrollo, 35 publicidad y gestión); **derecho de autor del software** en INDECOPI (Dirección de Derecho de Autor, registro de programa de ordenador). Costos y requisitos: verificarlos en indecopi.gob.pe (no inventados aquí).
 - Parte técnica (la puede hacer Claude): aviso «© Kaizen IA · Zentralia® (cuando esté registrada)» en pantallas, PDF, correos y manuales; licencia propietaria en el repositorio y encabezado en los archivos; **código de verificación + QR** en cada PDF (recibos, vouchers, proformas, cierres de caja, manuales) que se comprueba en una página de Zentralia; metadatos de autor en PDF e imágenes; marca de agua opcional.

@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Herramienta del dueño para cuentas del panel del cliente. Solo el dueño la usa.
 // Ejemplos:
 //   node crear-cliente.js crear --usuario pexsolutions --clave "CLAVE-SEGURA" --nombre "PEX Solution"

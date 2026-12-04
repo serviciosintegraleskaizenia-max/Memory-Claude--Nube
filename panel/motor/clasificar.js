@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Clasificación con IA: mismo texto, mismas reglas y mismas capturas que los nodos de n8n
 // "Traducir correo", "Limpiar texto", "IA Claude" y "Code in JavaScript".
 

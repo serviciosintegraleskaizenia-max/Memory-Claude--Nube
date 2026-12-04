@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md. -->
 <html lang="es">
 <head>
 <meta charset="UTF-8">
@@ -1754,7 +1755,7 @@ function imprimirCreacion() {
       ${c.reales.map(([mm, x]) => `<tr><td>Pagado en ${esc(nombreMesC(mm))}</td><td>Mensual</td><td class="n">${dinero(x)}</td></tr>`).join('')}
       <tr class="tot"><td colspan="2">Total aproximado al mes</td><td class="n">${dinero(c.total)}</td></tr>
       ${c.socios.map(s => `<tr><td colspan="2">${esc(s.nombre)} · ${s.pct} %</td><td class="n">${dinero(redondo(c.total * s.pct / 100))}</td></tr>`).join('')}</table>
-    </body></html>`);
+    ${pieAutor()}</body></html>`);
   w.document.close();
 }
 document.addEventListener('click', ev => {
@@ -2321,7 +2322,7 @@ function informeSim() {
     <p style="font-size:12px;color:#64748b">Supuestos: un asesor atiende ${ROI.capSin} conversaciones al mes de principio a fin, o ${ROI.capCierre} cierres al mes (solo depósito y cobro). Los clientes son simulados; el costo por conversación es real.</p>
     <h2>Cómo trabaja el vendedor IA</h2><ul><li>Atiende 24/7 por WhatsApp, Instagram y Facebook, en español, inglés y portugués.</li><li>Descubre lo que el cliente necesita, recomienda, arma el paquete (traslado + excursiones + extras) y da el precio total con los tarifarios de la agencia.</li><li>Nunca inventa precios ni descuentos: los toma solo de los tarifarios. Puede buscar en internet información general (clima, parques, requisitos).</li><li>Cuando el cliente decide, pasa la venta al asesor con un resumen para cobrar el depósito.</li></ul>
     <h2>Ejemplos de conversaciones</h2>${res.conversaciones.filter(c => c.resultado === 'venta').slice(0, 3).map(c => `<h3 style="font-size:14px">${esc(c.titulo)} · ${esc(nombreModelo(c.modelo))} · ${dineroSim(c.costo)}</h3>${c.mensajes.map(m => `<div class="chat ${m.rol === 'cliente' ? 'cli' : 'ia'}"><b>${m.rol === 'cliente' ? 'Cliente' : 'Vendedor IA'}:</b> ${esc(m.texto).replace(/\n/g, '<br>')}</div>`).join('')}`).join('')}
-    </body></html>`);
+    ${pieAutor()}</body></html>`);
   w.document.close();
 }
 async function correrSim() {
@@ -5335,12 +5336,24 @@ async function verComprobante(id) {
 }
 // Recibo imprimible con el logo y los datos de la administración que cobra.
 // El recibo se ve dentro de Oficina y se comparte: PDF, WhatsApp, correo o enlace para verlo en línea.
+// Sello de verificación (4 dic): agrega al documento su código ZEN-XXXX-XXXX, el QR para verificarlo y «© Kaizen Consulting IA · Zentralia App».
+const AVISO_AUTOR = `© ${new Date().getFullYear()} Kaizen Consulting IA · Zentralia App`;
+const pieAutor = () => `<div style="text-align:center;font:10px 'Segoe UI',Arial,sans-serif;color:#94a3b8;margin-top:16px">${AVISO_AUTOR}</div>`;
+async function conSello(html, datos) {
+  const r = await api('/api/sello', datos).catch(() => null);
+  const s = r && r.ok ? r.data : null;
+  const pie = s && s.codigo
+    ? `<div style="display:flex;gap:12px;align-items:center;margin:18px auto 0;padding-top:8px;border-top:1px dashed #cbd5e1;font:11px/1.45 'Segoe UI',Arial,sans-serif;color:#475569;max-width:900px;page-break-inside:avoid"><div style="width:84px;flex:none">${s.qr.replace('<svg ', '<svg style="width:84px;height:84px;display:block" ')}</div><div><b>Documento verificable</b> · Código <b>${esc(s.codigo)}</b><br>Escanea el QR o entra a ${esc(s.url)}<br>${esc(s.aviso || AVISO_AUTOR)}</div></div>`
+    : pieAutor();
+  const i = html.toLowerCase().lastIndexOf('</body>');
+  return i >= 0 ? html.slice(0, i) + pie + html.slice(i) : html + pie;
+}
 async function abrirRecibo(id) {
   const r = await api(`/api/oficina/recibo/${id}`);
   if (!r.ok) return aviso(r.data.error || 'No se pudo abrir el recibo.');
   const rc = r.data.recibo, em = r.data.empresa || {};
-  const html = htmlRecibo(rc, r.data.administracion || {}, em, r.data);
-  const numero = numRecibo(rc);
+  const numero = numRecibo(rc), adm = r.data.administracion || {};
+  const html = await conSello(htmlRecibo(rc, adm, em, r.data), { tipo: rc.tipo === 'socio' ? 'Recibo a socio' : 'Recibo', ref: 'recibo:' + rc.id, numero, fecha: fechaCorta(rc.fecha), total: dinero(rc.monto, rc.moneda), emisor: adm.legal || adm.nombre || '' });
   const quien = rc.tipo === 'socio' ? (rc.socio || 'socio') : (em.nombre || '');
   abrirModal(`<h2>Recibo ${numero}</h2><p class="sub">${esc(quien)} · ${dinero(rc.monto, rc.moneda)} · ${fechaCorta(rc.fecha)}</p>
     <iframe id="recVista" sandbox="" title="Recibo ${numero}" style="width:100%;height:calc(100vh - 140px);min-height:420px;border:1px solid var(--borde);border-radius:8px;background:#fff"></iframe>
@@ -5462,7 +5475,8 @@ function htmlDocumento(d, a) {
 async function abrirDocumento(id) {
   await cargarDocs(adminVista);
   const d = (DOCS.documentos || []).find(x => x.id === id); if (!d) return aviso('Ese documento ya no existe.');
-  const a = admin(d.administracion), c = d.cliente || {}, html = htmlDocumento(d, a), num = numDoc(d);
+  const a = admin(d.administracion), c = d.cliente || {}, num = numDoc(d);
+  const html = await conSello(htmlDocumento(d, a), { tipo: d.tipo === 'aviso' ? 'Aviso de pago' : 'Proforma', ref: 'doc:' + d.id, numero: num, fecha: (d.fecha || d.creado) ? fechaCorta(d.fecha || d.creado) : '', total: dinero(d.total, d.moneda), emisor: a.legal || a.nombre || '' });
   const tel = String(c.telefono || '').replace(/\D/g, '');
   const texto = url => d.tipo === 'aviso' ? `Hola ${c.contacto || c.nombre || ''}, le recordamos su pago de ${dinero(d.total, d.moneda)} que vence el ${fechaCorta(d.vence)} (aviso ${num}): ${url}` : `Hola ${c.contacto || c.nombre || ''}, le comparto la proforma ${num} de su sistema: ${url}`;
   const acciones = d.tipo === 'aviso'
@@ -5818,7 +5832,7 @@ function vEstadosCuenta() {
 }
 function imprimirEstadoCuenta() {
   const w = window.open('', '_blank'); if (!w) return aviso('El navegador bloqueó la ventana: permite ventanas emergentes.');
-  w.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Estado de cuenta</title><style>body{font-family:'Segoe UI',Arial,sans-serif;color:#0f172a;max-width:900px;margin:24px auto;padding:0 18px}h3{color:#0b4f8a}h4{margin:18px 0 6px;color:#0b4f8a}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border-bottom:1px solid #e2e8f0;padding:5px 8px;text-align:left}th{background:#f1f5f9}.n{text-align:right;white-space:nowrap}tfoot td{border-top:2px solid #0b4f8a}@media print{button{display:none}}</style></head><body><button onclick="print()" style="float:right;padding:7px 12px">Imprimir / Guardar PDF</button>${htmlEstadoCuenta()}</body></html>`);
+  w.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Estado de cuenta</title><style>body{font-family:'Segoe UI',Arial,sans-serif;color:#0f172a;max-width:900px;margin:24px auto;padding:0 18px}h3{color:#0b4f8a}h4{margin:18px 0 6px;color:#0b4f8a}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border-bottom:1px solid #e2e8f0;padding:5px 8px;text-align:left}th{background:#f1f5f9}.n{text-align:right;white-space:nowrap}tfoot td{border-top:2px solid #0b4f8a}@media print{button{display:none}}</style></head><body><button onclick="print()" style="float:right;padding:7px 12px">Imprimir / Guardar PDF</button>${htmlEstadoCuenta()}${pieAutor()}</body></html>`);
   w.document.close(); w.focus(); setTimeout(() => w.print(), 400);
 }
 document.addEventListener('change', e => { if (e.target.id === 'selEstadoCuenta') { estadoCuentaMes = e.target.value; const c = document.getElementById('estadoCuenta'); if (c) c.innerHTML = htmlEstadoCuenta(); } });
@@ -6175,7 +6189,7 @@ function imprimirEstado(id) {
   </tbody></table>
   <div style="display:flex;justify-content:flex-end;margin-top:14px;font-size:13px;gap:30px"><span>Total cobrado <b>${dinero(pagado)}</b></span><span>Saldo pendiente <b style="color:#8a5a00">${dinero(total - pagado)}</b></span></div>
   <div style="margin-top:auto;font-size:11px;color:#5b6676;border-top:1px solid #e3e9f2;padding-top:10px">Pagos por transferencia o PayPal a nombre de ${esc(a.legal || a.nombre || '')}. Este documento es un estado de cuenta, no una factura.</div>
-  </div></body></html>`);
+  </div>${pieAutor()}</body></html>`);
   w.document.close(); setTimeout(() => w.print(), 400);
 }
 // Pago conjunto: un solo pago que cubre los cobros marcados. Se genera un recibo por cobro.

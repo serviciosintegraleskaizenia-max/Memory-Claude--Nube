@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Tienda WooCommerce → Zentralia Desk (3 dic). Sin plugins de pago: se usan los webhooks que trae WooCommerce
 // (WooCommerce → Ajustes → Avanzado → Webhooks). Cada aviso llega firmado con una clave secreta que genera Kaizen en Oficina.
 //   Pedido creado / actualizado → cliente (se busca por correo o teléfono; si no existe se crea) + venta «WEB-<n.º>» con su estado.

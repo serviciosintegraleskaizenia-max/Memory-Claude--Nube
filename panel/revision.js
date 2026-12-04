@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Revisión automática de reservas: marca lo que una asesora apurada puede no ver.
 // No usa IA (es gratis e instantánea) y solo AVISA: no cambia estados ni datos.
 //

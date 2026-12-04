@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Anuncios de Meta de cada empresa (pedido del dueño, 1 dic) · parte 1: conexión y reporte · parte 2: clientes potenciales → CRM
 // · parte 3: crear anuncios desde Oficina, SIEMPRE en pausa (no gastan hasta que alguien los active en Meta)
 // · parte 4: reglas automáticas por empresa (pausar campañas caras, subir presupuesto a las que rinden). Cada regla «solo avisa»

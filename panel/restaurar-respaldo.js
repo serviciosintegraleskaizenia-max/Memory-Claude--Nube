@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Abre una copia cifrada de Zentralia (.zip.cifrado o .tar.cifrado) y la deja como .zip o .tar normal.
 // Uso:  node restaurar-respaldo.js "C:\Respaldos Zentralia\zentralia-respaldo-2026-11-12_0200.tar.cifrado"
 // Pide la contraseña del respaldo. Si la contraseña es incorrecta o el archivo está dañado, no deja nada a medias.

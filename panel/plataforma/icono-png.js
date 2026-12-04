@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Icono PNG para la pantalla de inicio del celular (iPhone y Android), sin librerías:
 // fondo del color de la app y una letra en blanco dibujada con una fuente de 5 × 7 píxeles.
 

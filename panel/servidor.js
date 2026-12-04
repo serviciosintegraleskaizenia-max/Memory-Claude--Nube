@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -18,6 +19,9 @@ const facturas = require('./motor/facturas');
 const crearPush = require('./push');
 
 const client = new Client(config.db);
+// Sello de autoría y verificación (4 dic): código ZEN-XXXX-XXXX + QR en cada documento → página pública /v/<código>.
+const { crearSello, baseDe: baseSello } = require('./plataforma/sello');
+const sello = crearSello((q, p) => client.query(q, p));
 // Motor de correo dentro del panel (reemplaza al flujo de n8n cuando se active en config.js).
 const pushAvisos = crearPush({ client });
 const motorCorreo = crearMotor({
@@ -430,6 +434,7 @@ client.connect()
   .then(inicializarTablas)
   // Las partes nuevas no pueden tumbar el panel: si una falla, se anota y el resto sigue funcionando.
   .then(() => cuenta.preparar().catch(e => console.log('Cuenta (módulos y avisos):', e.message)))
+  .then(() => sello.preparar().catch(e => console.log('Sello de documentos:', e.message)))
   .then(() => motorCorreo.preparar().catch(e => console.log('Motor de correo:', e.message)))
   .then(() => central.preparar().catch(e => console.log('Panel central:', e.message)))
   .then(() => oficina.preparar().catch(e => console.log('Oficina:', e.message)))
@@ -1688,7 +1693,10 @@ async function chequearSaldo() {
 
 // Avisa por correo a las direcciones de config.alertas.correos: primero por Microsoft 365 (n8n) y, si no, por SMTP.
 // Correo del sistema a una dirección (por n8n/Microsoft o por SMTP, como las alertas).
+// Los correos que manda el sistema llevan la autoría (4 dic): «© Kaizen Consulting IA · Zentralia App».
+const conAutoria = texto => /Kaizen Consulting IA · Zentralia App/.test(String(texto || '')) ? texto : `${texto || ''}\n\n—\n© ${new Date().getFullYear()} Kaizen Consulting IA · Zentralia App`;
 async function correoSistema(para, asunto, texto) {
+  texto = conAutoria(texto);
   const errores = [];
   const ms = buzonesMicrosoftEnvio()[0];
   if (ms && config.n8n && config.n8n.enviarCorreo) {
@@ -1736,6 +1744,7 @@ function abrirSesion(res, req, u, extraCookies = []) {
 }
 
 async function correoDeAlerta(asunto, texto) {
+  texto = conAutoria(texto);
   const para = (AJUSTES_ALERTAS.correos || []).filter(x => /@/.test(x));
   if (!para.length) return 'sin destinatarios';
   const errores = [];
@@ -1896,6 +1905,9 @@ http.createServer(async (req, res) => {
       setTimeout(() => process.exit(0), 300);
       return;
     }
+
+    // Verificar un documento (público, sin sesión): lo abre quien escanea el QR de un recibo, voucher, proforma o manual.
+    if (req.method === 'GET' && (url === '/v' || url.startsWith('/v/'))) return await sello.pagina(req, res, url);
 
     if (req.method === 'GET' && (url === '/' || url === '/index.html')) {
       return archivo(res, path.join(CARPETA, 'index.html'), 'text/html; charset=utf-8');
@@ -2090,6 +2102,17 @@ http.createServer(async (req, res) => {
         if (!u) return json(res, 401, { error: 'Entra con tu código y PIN.' });
       }
       url = rutaApp;
+    }
+
+    // Código de verificación + QR para un documento que se va a imprimir (recibos, vouchers, proformas, cotizaciones, boletas).
+    if (req.method === 'POST' && url === '/api/sello') {
+      if (!u) return json(res, 401, { error: 'Sin sesión' });
+      const f = await leerCuerpo(req);
+      if (!String(f.tipo || '').trim()) return json(res, 400, { error: 'Falta el tipo de documento.' });
+      try {
+        const s = await sello.emitir({ ambito: 'panel', tipo: f.tipo, ref: f.ref, numero: f.numero, fecha: f.fecha, total: f.total, emisor: f.emisor, usuario: u.usuario }, baseSello(req));
+        return json(res, 200, { codigo: s.codigo, url: s.url, qr: s.qr, aviso: s.aviso });
+      } catch (e) { return json(res, 500, { error: e.message }); }
     }
 
     if (req.method === 'GET' && url === '/api/sesion') {

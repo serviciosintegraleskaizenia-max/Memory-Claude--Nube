@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Respaldo de Zentralia: bases de datos, n8n y los paneles en un solo .zip, copiado a 4 lugares:
 //   1. USB (la primera memoria USB conectada)   2. C:\Respaldos Zentralia   3. D:\Respaldos Zentralia
 //   4. Google Drive (carpeta "Mi unidad\Respaldos Zentralia"), CIFRADO con tu contraseña (AES-256-GCM)

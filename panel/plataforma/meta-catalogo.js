@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Catálogo de tours y servicios de cada empresa en Meta (decisión del dueño, 1 dic): se crea y se llena desde Oficina,
 // para mostrarlo en WhatsApp e Instagram cuando Meta apruebe, y para poder pedir el permiso catalog_management.
 //   - Usa la misma conexión de «Continuar con Facebook · anuncios» (token de usuario cifrado en meta_ads_conexion),

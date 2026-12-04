@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Ingresos (3 dic, pedido del dueño): todo lo que entra en una administración, en un solo lugar.
 //  · Base de clientes: las empresas de la administración y los «clientes de servicios» (no tienen programa ni panel; ej. alguien a quien le hiciste un logo).
 //  · Catálogo de servicios con precio (Logo, Campaña Meta mensual…).

@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Caja de cada administración (Kaizen IA / Zentralia): un libro de movimientos con las reglas del dueño.
 //  - Entradas: cada cobro pagado con voucher (lo que llegó).
 //  - Gastos: «creación del sistema», «gasto mensual» o «gasto del negocio». Nunca se mezclan.

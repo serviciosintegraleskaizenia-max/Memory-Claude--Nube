@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Prueba de precios del asistente: le hace preguntas reales y compara los precios que da con los de los Excel.
 // Uso (en la carpeta de la Oficina, C:\kaizen-pruebas):
 //   node probar-precios.js casos-precios.json

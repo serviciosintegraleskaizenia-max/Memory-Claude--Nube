@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Alta de clientes desde Oficina (4 dic, decisión del dueño): un solo asistente que deja a la empresa lista para entregar.
 //  1. Empresa en Oficina + su cliente de automatización (sin panel de correo).
 //  2. Zentralia Desk: cuenta principal, Desk encendido (modelo y programas), IA conectada y su gerente con usuario y clave.
@@ -334,7 +335,9 @@ module.exports = function crearAlta({ client, puente, registrar, cifrar, descifr
   }
 
   // ---------- Manuales PDF ----------
-  async function manual(slug, rol) {
+  const { crearSello, baseDe } = require('./sello');
+  const sello = crearSello((q, p) => client.query(q, p));
+  async function manual(slug, rol, req) {
     const a = await leerAlta(slug);
     if (!a) throw error('No existe esa alta.', 404);
     const dir = `https://${slug}.${(await cfAjustes()).dominio}`;
@@ -385,7 +388,8 @@ module.exports = function crearAlta({ client, puente, registrar, cifrar, descifr
       t('texto', 'Pídele a tu gerente que te dé el permiso en «Equipo y permisos». Si algo no funciona, avísale a tu gerente o a Kaizen IA.');
       t('nota', 'No compartas tu usuario ni tu contraseña. Cada persona entra con el suyo.');
     }
-    return { nombre: `Manual-${rol === 'gerente' ? 'gerente' : 'equipo'}-${slug}.pdf`, pdf: crearPdf({ titulo: `Manual ${rol} ${a.nombre}`, pie, bloques: B }) };
+    return { nombre: `Manual-${rol === 'gerente' ? 'gerente' : 'equipo'}-${slug}.pdf`, pdf: crearPdf({ titulo: `Manual ${rol} ${a.nombre}`, pie, bloques: B, autor: 'Kaizen Consulting IA',
+      sello: await sello.emitir({ ambito: 'panel', tipo: rol === 'gerente' ? 'Manual del gerente' : 'Manual del equipo', ref: 'manual:' + slug + ':' + rol, numero: a.nombre, emisor: 'Kaizen Consulting IA' }, req ? baseDe(req) : '').catch(() => null) }) };
   }
 
   // ---------- Conexiones (claves en Oficina) ----------
@@ -435,7 +439,7 @@ module.exports = function crearAlta({ client, puente, registrar, cifrar, descifr
       if (req.method === 'GET' && url === '/api/central/alta') return json(res, 200, { altas: await lista(), conexiones: await conexiones(), pasos: PASOS.map(([k, n]) => ({ clave: k, nombre: n })) });
       if (req.method === 'GET' && url === '/api/central/alta/ver') return json(res, 200, await resumen(texto(q.get('slug'), 30)));
       if (req.method === 'GET' && url === '/api/central/alta/manual') {
-        const m = await manual(texto(q.get('slug'), 30), q.get('rol') === 'gerente' ? 'gerente' : 'equipo');
+        const m = await manual(texto(q.get('slug'), 30), q.get('rol') === 'gerente' ? 'gerente' : 'equipo', req);
         res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="${m.nombre}"`, 'X-Content-Type-Options': 'nosniff' });
         return res.end(m.pdf);
       }

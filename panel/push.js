@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Avisos del navegador aunque el panel esté cerrado (Web Push con claves VAPID). Solo usa Node: sin librerías nuevas.
 // Guarda las claves y las suscripciones de cada usuario en la base; cifra el aviso (aes128gcm, RFC 8291) y lo manda
 // al servicio de notificaciones del navegador (Chrome/Edge usan el de Google/Microsoft).

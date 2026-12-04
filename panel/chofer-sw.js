@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // App del chofer: guarda la pantalla para abrirla rápido; los datos siempre se piden en vivo al servidor.
 const CACHE = 'chofer-v1';
 const BASICO = ['/chofer', '/iconos-op.js', '/chofer.webmanifest', '/chofer-icono.svg'];

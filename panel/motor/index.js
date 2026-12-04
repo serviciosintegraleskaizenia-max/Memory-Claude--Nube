@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Motor de correo: lee los buzones de Microsoft 365, clasifica con IA (texto + capturas) y guarda en el panel.
 // Hace lo mismo que el flujo de n8n "Correos - leer y clasificar", pero dentro del programa:
 // una mejora aquí llega a todas las agencias de una vez.

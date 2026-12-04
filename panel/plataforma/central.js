@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Panel central de Kaizen IA: pestaña Empresas (solo programador, solo si config.central.activo = true).
 // Crea empresas nuevas (base de datos propia + su panel en otro puerto), las enciende, pausa y cobra,
 // manda anuncios y maneja la demo de ventas con accesos de 48 horas.

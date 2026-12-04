@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Facebook e Instagram de cada empresa (pedido del dueño, 30 nov):
 //   - Conectar las páginas de Facebook (y su Instagram vinculado) con el inicio de sesión de Facebook de la app Zentralia WB.
 //   - Comentarios automáticos: a cada comentario nuevo, la IA de la empresa responde en público (corto) y, si la persona

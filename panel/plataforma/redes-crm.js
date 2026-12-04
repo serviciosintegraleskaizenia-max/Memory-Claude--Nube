@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Redes sociales → Clientes (CRM) por etapas, Resumen con «vendidos» y Reportes (rediseño del 1 dic, entregas 2 a 4).
 // El CRM vive en la base de cada empresa (crm.js): empresa con panel propio → su base; sin panel (ej. Kaizen) → la del central.
 //   - Tablero: etapas (Nuevo → Interesado → Cotizado → Vendido → Perdido) con el ORIGEN de cada cliente (anuncio, comentario,

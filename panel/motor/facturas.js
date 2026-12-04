@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Lectura de facturas de pago que llegan por correo (categoría FACTURA).
 // La IA propone los datos; nada se registra en Operaciones hasta que una persona lo confirme.
 //

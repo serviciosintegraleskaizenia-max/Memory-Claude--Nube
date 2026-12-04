@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // WhatsApp automático por empresa (dejado listo el 1 dic para el día que Meta apruebe WhatsApp). TODO APAGADO hasta que
 // alguien lo encienda en Oficina → Redes sociales → ⚙️ Conexiones → «🟢 WhatsApp automático», y cada envío necesita
 // su plantilla APROBADA por Meta (Oficina → Plantillas de WhatsApp). Si falta algo, no sale nada y la pantalla dice qué falta.

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Respaldo de Zentralia EN EL SERVIDOR (Linux). Lo corre systemd cada noche a las 2:00 a. m.
 // y también cuando se pulsa "Respaldar ahora" en la Oficina (la Oficina deja el archivo "pedir-respaldo").
 //

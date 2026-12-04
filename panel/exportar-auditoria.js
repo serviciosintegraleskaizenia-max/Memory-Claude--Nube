@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Exporta correos del panel para una auditoría: lo que leyó la IA (todos los servicios), el texto, el correo completo y sus imágenes.
 // Uso (en la carpeta del panel, p. ej. C:\panel-correos):
 //   node exportar-auditoria.js 1284 1292 1205        -> esas reservas (#), con todos los servicios de cada correo

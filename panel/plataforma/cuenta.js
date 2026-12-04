@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Cuenta de la empresa: lo que Kaizen IA controla desde la pestaña Empresas del panel central.
 //  - Módulos contratados (se encienden y apagan por empresa).
 //  - Cuenta pausada (nadie entra, salvo el programador).

@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Gmail, Google Workspace y correo de dominio propio (Zoho, Hostinger, GoDaddy, cPanel...) por IMAP.
 // Microsoft 365 va por microsoft.js (Microsoft ya no deja entrar por IMAP con contraseña).
 //

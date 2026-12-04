@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // CRM de Zentralia (servicio aparte, por cliente).
 // Lo ve el Programador siempre, y los demás usuarios solo si la empresa tiene el módulo "crm" contratado
 // y el usuario tiene el permiso "ver_crm". Tablas propias en la base de cada empresa.

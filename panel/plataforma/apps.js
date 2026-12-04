@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Apps de Oficina: aplicaciones instalables (PWA) para celular que se crean, se prueban con un link privado
 // y un código por probador, y se publican desde la Oficina. Tablas propias en la base del central.
 //

@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // PDF sencillo sin librerías (4 dic): texto con títulos, párrafos y viñetas, en Helvetica (acentos y ñ con WinAnsi).
 // Se usa para los manuales del alta de clientes. Los emojis no existen en esa fuente: se quitan.
 const ANCHO = 595, ALTO = 842, MARGEN = 56;
@@ -28,7 +29,10 @@ function cortar(texto, tam, ancho, negrita) {
 }
 
 // bloques: [{ tipo: 'titulo'|'subtitulo'|'texto'|'vineta'|'paso'|'nota', texto, n }]
-function crearPdf({ titulo = '', pie = '', bloques = [] }) {
+// sello (4 dic): { codigo, url, matriz, aviso } de sello.js → al final va el QR, el código para verificar y «© Kaizen Consulting IA · Zentralia App».
+// autor: quién hizo el documento (va dentro del archivo, en sus propiedades). marcaAgua: texto en diagonal muy claro en cada página (opcional).
+const AUTORIA = 'Kaizen Consulting IA - Zentralia App';
+function crearPdf({ titulo = '', pie = '', bloques = [], sello = null, autor = '', marcaAgua = '' }) {
   const paginas = [];
   let ops = [], y = ALTO - MARGEN;
   const nueva = () => { if (ops.length) paginas.push(ops); ops = []; y = ALTO - MARGEN; };
@@ -56,10 +60,26 @@ function crearPdf({ titulo = '', pie = '', bloques = [] }) {
     });
     y -= conf.despues;
   }
+  // Sello de verificación al final: si no entra en la última hoja, va en una nueva.
+  if (sello && sello.matriz) {
+    if (y < MARGEN + 120) nueva();
+    const lado = 78, x0 = ANCHO - MARGEN - lado, y0 = 46, n = sello.matriz.length, m = lado / n;
+    let q = '0 0 0 rg';
+    sello.matriz.forEach((fila, r) => fila.forEach((c, k) => { if (c) q += ` ${(x0 + k * m).toFixed(2)} ${(y0 + lado - (r + 1) * m).toFixed(2)} ${m.toFixed(2)} ${m.toFixed(2)} re`; }));
+    ops.push(q + ' f');
+    ops.push(`0.9 0.92 0.95 RG 0.8 w ${MARGEN} ${y0 + lado + 10} m ${ANCHO - MARGEN} ${y0 + lado + 10} l S`);
+    const lin = (txt, yy, tam, neg) => ops.push(`BT /${neg ? 'F2' : 'F1'} ${tam} Tf 0.2 0.22 0.28 rg ${MARGEN} ${yy} Td (${escapar(txt)}) Tj ET`);
+    lin('Documento verificable', y0 + lado - 8, 10, true);
+    lin('Código: ' + (sello.codigo || ''), y0 + lado - 24, 10, true);
+    lin('Escanea el QR o entra a:', y0 + lado - 40, 8.5);
+    lin(String(sello.url || ''), y0 + lado - 52, 8.5);
+    lin(sello.aviso || '', y0 + lado - 70, 8.5, true);
+  }
   nueva();
   // Encabezado y pie en cada página
   paginas.forEach((p, i) => {
     p.unshift(`0.06 0.35 0.62 rg ${MARGEN} ${ALTO - 34} ${ANCHO - 2 * MARGEN} 2 re f`);
+    if (marcaAgua) p.unshift(`q BT /F2 54 Tf 0.93 0.94 0.96 rg 0.7071 0.7071 -0.7071 0.7071 150 230 Tm (${escapar(marcaAgua)}) Tj ET Q`);
     p.push(`BT /F1 8.5 Tf 0.45 0.47 0.52 rg ${MARGEN} 30 Td (${escapar(pie)}) Tj ET`);
     p.push(`BT /F1 8.5 Tf 0.45 0.47 0.52 rg ${ANCHO - MARGEN - 60} 30 Td (${escapar('Página ' + (i + 1) + ' de ' + paginas.length)}) Tj ET`);
   });
@@ -77,7 +97,7 @@ function crearPdf({ titulo = '', pie = '', bloques = [] }) {
   }
   objs[catalogo - 1] = `<< /Type /Catalog /Pages ${arbol} 0 R >>`;
   objs[arbol - 1] = `<< /Type /Pages /Kids [${hijos.map(h => h + ' 0 R').join(' ')}] /Count ${hijos.length} >>`;
-  const info = agregar(`<< /Title (${escapar(titulo)}) /Producer (Zentralia) >>`);
+  const info = agregar(`<< /Title (${escapar(titulo)}) /Author (${escapar(autor || AUTORIA)}) /Creator (${escapar(AUTORIA)}) /Producer (Zentralia App) /Subject (${escapar(sello && sello.codigo ? 'Verificable: ' + sello.codigo : 'Documento de Zentralia App')}) /CreationDate (D:${new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14)}Z) >>`);
   const partes = [Buffer.from('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n', 'latin1')];
   let pos = partes[0].length;
   const xref = [];

@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Panel del cliente (PEX Solution y los que sigan). Servidor propio, en su propio puerto.
 // No comparte código ni sesiones con Oficina. Oficina lo controla por dentro del servidor con la clave interna.
 // Variables: PANEL_CLIENTE_PUERTO (3110), PANEL_CLIENTE_DB (postgres://...), PANEL_CLIENTE_INTERNO (clave para Oficina),
@@ -19,6 +20,9 @@ const EN_LINEA_MS = 2 * 60 * 1000;
 const OPENROUTER = process.env.PANEL_CLIENTE_OPENROUTER || 'https://openrouter.ai/api/v1/chat/completions';   // solo las pruebas lo cambian
 const MODELO_POR_DEFECTO = 'anthropic/claude-haiku-5.5';
 const pool = new Pool({ connectionString: process.env.PANEL_CLIENTE_DB || 'postgres://localhost/panel_cliente' });
+// Sello de autoría y verificación de documentos (4 dic): código ZEN-XXXX-XXXX + QR → página pública /v/<código>.
+const { crearSello, baseDe } = require('./sello');
+const sello = crearSello((q, p) => pool.query(q, p));
 const intentos = new Map();
 
 // Secciones del panel que Oficina enciende o apaga. Si Oficina no dijo nada, están encendidas.
@@ -88,6 +92,7 @@ function descifrar(t) {
 async function prepararBase() {
   const sql = fs.readFileSync(path.join(__dirname, 'esquema.sql'), 'utf8');
   await pool.query(sql);
+  await sello.preparar();
   // Archivos de antes (sin estado): se vuelven a leer con los lectores nuevos y se parten para buscar (en segundo plano).
   // Así se leen los PDF que antes quedaban sin texto; los escaneados, fotos y planos pasan a la cola de la IA con visión.
   setTimeout(async () => {
@@ -1374,7 +1379,7 @@ ruta('POST', '/api/interno/avisos/leidos', async (req, res) => {
 
 // ---------- Zentralia Desk ----------
 const woo = require('./woocommerce')({ ruta, pool, json, texto, cifrar, descifrar });
-const desk = require('./desk')({ ruta, pool, json, leerCuerpo, texto, cookies, hashClave, claveCorrecta, cifrar, descifrar, SEGURO, llamarIA, ajustesDe, OPENROUTER, leerArchivo, contextoAprendido, bloqueMaestro, respaldoIA });
+const desk = require('./desk')({ ruta, pool, json, leerCuerpo, texto, cookies, hashClave, claveCorrecta, cifrar, descifrar, SEGURO, llamarIA, ajustesDe, OPENROUTER, leerArchivo, contextoAprendido, bloqueMaestro, respaldoIA, sello, baseDe });
 // Redes sociales con IA (3 dic): crear, aprobar y programar publicaciones; Oficina las publica en Meta.
 const redes = require('./redes')({ ruta, pool, json, leerCuerpo, texto, cifrar, descifrar, desk, llamarIA, ajustesDe, OPENROUTER, contextoAprendido, bloqueMaestro, internoOk, cuentaInterna, leerArchivo });
 ruta('GET', '/api/interno/desk-modelos', async (req, res) => {
@@ -1409,6 +1414,8 @@ function moduloDeRuta(ruta) { const m = RUTA_MODULO.find(([pre]) => ruta === pre
 const servidor = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
+    // Verificar un documento (público, sin sesión): lo abre quien escanea el QR del documento.
+    if (req.method === 'GET' && (url.pathname === '/v' || url.pathname.startsWith('/v/'))) return await sello.pagina(req, res, url.pathname);
     // Programador de Kaizen: elegir la empresa (lista) y entrar a una.
     if (req.method === 'GET' && (url.pathname === '/desk/elegir' || url.pathname === '/desk/programador')) {
       const pagina = (cuerpo, codigo = 200) => { res.writeHead(codigo, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end(`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Elegir empresa · Zentralia Desk</title><style>body{font-family:system-ui,sans-serif;background:#f1f5f9;margin:0;padding:24px;color:#0f172a}main{max-width:620px;margin:0 auto}h1{font-size:22px}a.e{display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px 16px;margin:8px 0;color:inherit;text-decoration:none;font-weight:600}a.e:hover{border-color:#f08a1c}small{color:#64748b;font-weight:400}</style></head><body><main>${cuerpo}</main></body></html>`); };

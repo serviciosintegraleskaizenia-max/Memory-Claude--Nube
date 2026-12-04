@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Simulación de ventas del asistente (Oficina → Base del asistente → 🧪 Simulación).
 // Una IA hace de CLIENTE (15 perfiles: Punta Cana y Orlando, familias, parejas, grupos, regateo, otros idiomas...) y conversa
 // con el asistente REAL de la empresa (sus tarifarios, su búsqueda en internet) usando el prompt de VENDEDOR y el modelo elegido.

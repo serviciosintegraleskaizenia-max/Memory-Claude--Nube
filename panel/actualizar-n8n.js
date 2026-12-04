@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Cambia el código de los nodos del flujo de n8n "Correos - leer y clasificar" usando la API de n8n,
 // sin abrir n8n. Antes de tocar nada guarda una copia del flujo. Lo llama actualizar-todo.ps1.
 //

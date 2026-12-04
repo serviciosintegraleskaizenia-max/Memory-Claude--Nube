@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Base de conocimiento del asistente de redes (solo en el panel central, la maneja el programador desde la Oficina).
 //
 // El programador sube los tarifarios (Excel), las fichas (PDF) o una nota escrita de cada empresa.

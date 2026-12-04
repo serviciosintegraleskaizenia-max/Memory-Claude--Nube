@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Extras del panel de correo (pedidos del dueño, 2 dic):
 //   - Textos rápidos para responder: un botón pega un texto armado (ej. «Entrega de documentos» con voucher y proforma).
 //     La empresa los edita en Herramientas → Empresa. Si no hay ninguno, se carga el de Somos Viaje que dio el dueño.

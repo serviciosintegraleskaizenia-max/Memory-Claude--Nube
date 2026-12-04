@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Respuesta automática fuera de horario (pedido del dueño, 28 nov).
 // A quien manda una reserva (o un cambio de reserva) a operaciones@ fuera del horario de atención se le responde,
 // dentro de la misma conversación, que la recibimos y que mañana (o el lunes) un asesor la revisa.

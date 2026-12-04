@@ -1,3 +1,4 @@
+// © 2026 Kaizen Consulting IA · Zentralia App. Software propietario con licencia de uso: ver LICENCIA.md (no se copia ni se distribuye sin permiso).
 // Conector con Chatwoot (redes sociales): cada mensaje nuevo de un cliente en Facebook, Instagram o WhatsApp
 // llega aquí (webhook de Chatwoot). El asistente prepara la respuesta con la base de la sede de esa bandeja y:
 //   - modo "nota": la deja como NOTA PRIVADA para el asesor (al cliente no le llega nada),
