@@ -861,3 +861,13 @@ Pedido (para pensarlo): registrar la marca y poner en el sistema un código / se
 - Esa IA pide a Claude una «auditoría técnica» de 6 partes (código, infraestructura, bases, APIs, funciones comerciales, seguridad). Casi todo ya está hecho: `memoria/documentos/ARQUITECTURA-ZENTRALIA.md` (+ PDF), la revisión de código del 4 dic y las pruebas completas.
 - El PDF tiene 41 páginas pero **de la 11 a la 41 están en blanco**: la «orden de trabajo» se corta en el punto 1 (contexto). Hay que pedir el resto al dueño.
 - **Ojo con el nombre:** en ese PDF sale «Kaizer Consulting IA» (y antes «Carcel», por dictado de voz); hoy el dueño escribió «Kaizen Consulting IA». Hay que confirmarlo antes de registrar la marca.
+
+## 4 dic (16) · ✅ «BAJA» en WhatsApp programado (lo prometían las páginas de privacidad; importante para Meta)
+- Módulo nuevo `panel/plataforma/bajas.js` (tabla `whatsapp_bajas`, por empresa y teléfono; se compara por los últimos 9 dígitos). Palabras: BAJA, STOP, «darme de baja», «no me escriban más», «no molestar», unsubscribe…
+  Para volver: ALTA / START. «Cancelar», «para» o «baja el precio» NO cuentan (pueden ser de una reserva o una consulta).
+- Por dónde llega: (1) aviso de Meta a Oficina (`central.js` `manejarWhatsapp`) → se anota, queda en la auditoría (`wa_baja`/`wa_alta`) y se le confirma con un texto (`enviarTextoWa`, dentro de las 24 h);
+  (2) Bandeja de Chatwoot (`redes.js` `revisarBaja` antes de la IA) → se anota por el teléfono del contacto, se confirma si la IA está encendida en esa bandeja y siempre queda una nota privada para el equipo; la IA no contesta ese mensaje.
+- Qué bloquea: cualquier plantilla (`enviarPlantillaWa` → 409 con el motivo) y todo lo de WhatsApp automático (`whatsapp-auto.js` `enviar` → «saltado»: bienvenidas, recordatorios, encuestas, reporte, envíos a mano). Si el cliente escribe una consulta, igual se le contesta.
+- Oficina → WhatsApp automático: lista «🚫 Pidieron BAJA» (número tapado). Páginas `web-kaizenia/politica-privacidad.html` y `eliminacion-datos.html` ahora dicen STOP y ALTA (el dueño las sube a la web).
+- Pruebas: `bajas.prueba.js` 13/13 (aviso firmado de Meta de verdad contra la Oficina de prueba) y `bajas-bandeja.prueba.js` 6/6 (Chatwoot simulado); whatsapp-auto 20, redes-bandeja 13, redes-crm 17, meta-social 38, meta-anuncios 138, ingresos 31, central-meta 12 siguen bien.
+

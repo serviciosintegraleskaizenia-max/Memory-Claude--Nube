@@ -37,7 +37,7 @@ function ahoraEn(zona = ZONA) {
 }
 const masDias = (iso, n) => new Date(Date.parse(iso + 'T12:00:00Z') + n * 86400000).toISOString().slice(0, 10);
 
-module.exports = function crearWhatsappAuto({ client, registrar, A, enviarPlantilla, resumenAnuncios, reloj = ahoraEn }) {
+module.exports = function crearWhatsappAuto({ client, registrar, A, enviarPlantilla, resumenAnuncios, bajas, reloj = ahoraEn }) {
   const activo = Boolean(A);
 
   async function preparar() {
@@ -70,6 +70,11 @@ module.exports = function crearWhatsappAuto({ client, registrar, A, enviarPlanti
   async function enviar(empresaId, a, { tipo, ref, destino, plantilla, variables, usuario = 'automático' }) {
     const tel = soloNumeros(destino);
     if (!/^\d{8,15}$/.test(tel)) return { saltado: 'teléfono no válido' };
+    // BAJA (4 dic): si el cliente pidió no recibir mensajes de esta empresa, no sale nada.
+    if (bajas) {
+      const slug = ((await client.query('SELECT slug FROM empresas WHERE id = $1', [empresaId])).rows[0] || {}).slug || '';
+      if (await bajas.tiene(slug, tel).catch(() => null)) return { saltado: 'el cliente pidió BAJA (para volver a recibir, que responda ALTA)' };
+    }
     const nuevo = await client.query(`INSERT INTO wa_auto_envios (empresa_id, tipo, ref, destino, plantilla, estado, usuario) VALUES ($1, $2, $3, $4, $5, 'enviando', $6)
       ON CONFLICT (empresa_id, tipo, ref) DO NOTHING RETURNING id`, [empresaId, tipo, String(ref).slice(0, 200), tel, plantilla, usuario]);
     if (!nuevo.rowCount) return { saltado: 'ya enviado' };
@@ -149,7 +154,12 @@ module.exports = function crearWhatsappAuto({ client, registrar, A, enviarPlanti
     const envios = (await client.query('SELECT tipo, destino, plantilla, estado, detalle, usuario, creado FROM wa_auto_envios WHERE empresa_id = $1 ORDER BY creado DESC LIMIT 20', [empresaId])).rows
       .map(x => ({ ...x, destino: x.destino.slice(0, 4) + '…' + x.destino.slice(-3) }));
     const plantillas = Object.entries(PLANTILLAS).map(([nombre, p]) => ({ nombre, cuerpo: p.cuerpo, estado_meta: ok[nombre] || '' }));
-    return { ajustes: a, plantillas, envios };
+    let listaBajas = [];
+    if (bajas) {
+      const slug = ((await client.query('SELECT slug FROM empresas WHERE id = $1', [empresaId]).catch(() => ({ rows: [] }))).rows[0] || {}).slug || '';
+      listaBajas = (await bajas.lista(slug, 100).catch(() => [])).map(x => ({ ...x, telefono: x.telefono.slice(0, 4) + '…' + x.telefono.slice(-3) }));
+    }
+    return { ajustes: a, plantillas, envios, bajas: listaBajas };
   }
   async function guardar(empresaId, f, u) {
     const numero = soloNumeros(f.numero_id);
@@ -205,5 +215,5 @@ module.exports = function crearWhatsappAuto({ client, registrar, A, enviarPlanti
     }
   }
 
-  return { activo, preparar, manejarOficina, revisarTodo, revisarEmpresa, PLANTILLAS, _probar: { fechaISO, masDias, ahoraEn } };
+  return { activo, preparar, manejarOficina, revisarTodo, revisarEmpresa, PLANTILLAS, _probar: { fechaISO, masDias, ahoraEn, enviar }, datosPantalla };
 };

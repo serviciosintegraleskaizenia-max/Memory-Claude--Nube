@@ -77,6 +77,8 @@ module.exports = function crearCentral({ client, config, registrar, CARPETA }) {
   const CARPETA_EMPRESAS = path.resolve(aj.carpeta);
   const fallos = new Map();
   const puente = crearPuente(config);
+  // «BAJA» de WhatsApp (4 dic): quien la pide deja de recibir mensajes automáticos de esa empresa (ver bajas.js).
+  const bajas = require('./bajas')({ client });
 
   // Plantillas base para empezar. Son borradores: nadie las usa hasta que una persona las marque como buenas.
   const PLANTILLAS_BASE = [
@@ -202,6 +204,7 @@ module.exports = function crearCentral({ client, config, registrar, CARPETA }) {
       texto TEXT NOT NULL, creado TIMESTAMPTZ NOT NULL DEFAULT NOW())`);
     setTimeout(() => revisarWhatsapp().catch(e => console.log('WhatsApp revisión:', e.message)), 5 * 60e3).unref();
     setInterval(() => revisarWhatsapp().catch(e => console.log('WhatsApp revisión:', e.message)), 60 * 60e3).unref();
+    await bajas.preparar();
     // Mensajes de WhatsApp que llegan desde Meta, esperando que el CRM del cliente los tome.
     await client.query(`CREATE TABLE IF NOT EXISTS whatsapp_entrantes (
       id SERIAL PRIMARY KEY, meta_id TEXT UNIQUE NOT NULL, slug TEXT NOT NULL DEFAULT '', numero_id TEXT NOT NULL DEFAULT '',
@@ -591,6 +594,14 @@ module.exports = function crearCentral({ client, config, registrar, CARPETA }) {
             VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (meta_id) DO NOTHING`,
             [texto(m.id, 120), slug, numero, texto(m.from, 40), texto(nombres[m.from], 120), texto(m.type, 20), texto((m.text || {}).body, 2000)]);
           guardados += r.rowCount;
+          // BAJA / ALTA: se anota y se le confirma al cliente (está dentro de las 24 h porque acaba de escribir).
+          if (r.rowCount && m.type === 'text') {
+            const b = await bajas.procesar({ slug, telefono: m.from, texto: (m.text || {}).body, canal: 'whatsapp' }).catch(() => null);
+            if (b) {
+              await registrar({ usuario: 'whatsapp', nombre: 'WhatsApp' }, b.accion === 'baja' ? 'wa_baja' : 'wa_alta', 'whatsapp', slug || numero, '', '', String(m.from || '').slice(0, 4) + '…' + String(m.from || '').slice(-3)).catch(() => {});
+              await enviarTextoWa(numero, m.from, b.respuesta).catch(e => console.log('WhatsApp: no se pudo confirmar la', b.accion, '-', e.message));
+            }
+          }
         }
       }
     }
@@ -676,10 +687,28 @@ module.exports = function crearCentral({ client, config, registrar, CARPETA }) {
     return fila ? fila.clave.replace(/^token_wa_/, '') : '';
   }
   // Envía una plantilla aprobada a un número de WhatsApp, usando la API de Meta.
+  // Mensaje de texto libre (solo vale dentro de las 24 h desde el último mensaje del cliente). Se usa para confirmar BAJA / ALTA.
+  async function enviarTextoWa(numero, destino, cuerpo) {
+    const token = await tokenNumero(numero);
+    const tel = String(destino || '').replace(/\D/g, '');
+    if (!token || !/^\d{8,15}$/.test(tel)) return false;
+    const r = await fetch(`https://graph.facebook.com/${VERSION_META}/${encodeURIComponent(numero)}/messages`, {
+      method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messaging_product: 'whatsapp', to: tel, type: 'text', text: { body: String(cuerpo).slice(0, 1000) } }), signal: AbortSignal.timeout(20000) });
+    const d = await r.json().catch(() => ({}));
+    await client.query('INSERT INTO whatsapp_envios (numero_id, destino, plantilla, idioma, estado, respuesta) VALUES ($1, $2, $3, $4, $5, $6)',
+      [numero, tel, '(texto)', '', r.ok ? 'enviado' : 'error', r.ok ? 'confirmación BAJA/ALTA' : ((d.error && d.error.message) || ('Meta respondió ' + r.status))]).catch(() => {});
+    return r.ok;
+  }
   async function enviarPlantillaWa(u, f) {
     let numero = String(f.numero_id || '').trim();
     if (!numero) numero = await numeroPorDefecto();
     const destino = String(f.destino || '').replace(/\D/g, '');
+    // BAJA: a quien la pidió no se le manda ninguna plantilla de esa empresa (hasta que responda ALTA).
+    if (/^\d{8,15}$/.test(destino)) {
+      const baja = await bajas.tiene(await clientePorNumero(numero), destino).catch(() => null);
+      if (baja) throw Object.assign(new Error(`Este cliente pidió BAJA el ${new Date(baja).toLocaleDateString('es-PE')}: no se le envían mensajes. Si quiere volver a recibirlos, que responda ALTA.`), { codigo: 409 });
+    }
     const plantilla = String(f.plantilla || '').trim();
     const idioma = String(f.idioma || 'es_PE').trim();
     const variables = Array.isArray(f.variables) ? f.variables.map(v => String(v ?? '').slice(0, 1024)) : [];
@@ -2034,5 +2063,5 @@ module.exports = function crearCentral({ client, config, registrar, CARPETA }) {
     return enviarPlantillaWa({ usuario: 'crm', nombre: 'CRM' }, f);
   }
   const alta = require('./alta-clientes')({ client, puente, registrar, cifrar: cifrarAuto, descifrar: descifrarAuto, leerConfig: leerConfigAuto, claveIA: claveIAGeneral });
-  return { activo, deskDelCorreo, deskEntrarCorreo, preparar, iniciar, manejar, manejarN8n, manejarWhatsapp, ayudantes, enviarPlantilla, _probar: { alertasDe, revisarPlantilla, variablesDe, payloadPlantillaMeta } };
+  return { activo, deskDelCorreo, deskEntrarCorreo, preparar, iniciar, manejar, manejarN8n, manejarWhatsapp, ayudantes, enviarPlantilla, bajas, _probar: { alertasDe, revisarPlantilla, variablesDe, payloadPlantillaMeta } };
 };

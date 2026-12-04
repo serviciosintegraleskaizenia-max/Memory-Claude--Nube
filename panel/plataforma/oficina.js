@@ -123,7 +123,7 @@ module.exports = function crearOficina({ client, config, registrar, central, cor
   const metaAnuncios = crearMetaAnuncios({ client, registrar, A: activo ? A : null, social: metaSocial.interno, correo });
   const metaCatalogo = crearMetaCatalogo({ client, registrar, A: activo ? A : null, social: metaSocial.interno });
   const redesCrm = crearRedesCrm({ client, registrar, A: activo ? A : null });
-  const whatsAuto = crearWhatsappAuto({ client, registrar, A: activo ? A : null, enviarPlantilla: f => central.enviarPlantilla(f), resumenAnuncios: id => metaAnuncios.resumenParaPanel(id) });
+  const whatsAuto = crearWhatsappAuto({ client, registrar, A: activo ? A : null, enviarPlantilla: f => central.enviarPlantilla(f), resumenAnuncios: id => metaAnuncios.resumenParaPanel(id), bajas: central.bajas });
   // Quien comenta y recibe respuesta privada entra al CRM de la empresa con origen «Comentario».
   metaSocial.interno.alComentario(d => redesCrm.registrarContacto(d.empresa_id, { canal: d.red === 'instagram' ? 'instagram' : 'messenger', identificador: d.autor_id || d.autor,
     nombre: d.autor, origen: 'Comentario en publicación de ' + (d.red === 'instagram' ? 'Instagram' : 'Facebook'), etiquetas: ['comentario'], nota: 'Comentó: «' + String(d.texto || '').slice(0, 300) + '»' }));

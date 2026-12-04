@@ -190,10 +190,44 @@ module.exports = function crearRedes({ client, registrar, central, conocimiento 
   }
 
   // ---------- Atender un mensaje del cliente ----------
+  // Si el último mensaje del cliente es BAJA o ALTA: se anota por su teléfono (o su contacto), se le confirma y queda una nota para el equipo.
+  async function revisarBaja(e, aj, conv, b) {
+    const msgs = lista(await cw(aj, 'GET', `/conversations/${conv}/messages`)).filter(m => !m.private && (m.message_type === 0 || m.message_type === 'incoming'));
+    const ult = msgs.sort((x, y) => x.id - y.id).slice(-1)[0];
+    if (!ult) return false;
+    const { esBaja, esAlta } = require('./bajas');
+    if (!esBaja(ult.content) && !esAlta(ult.content)) return false;
+    const marca = e.id + ':' + conv + ':' + ult.id;
+    if (bajasVistas.has(marca)) return true;
+    bajasVistas.add(marca); if (bajasVistas.size > 5000) bajasVistas.clear();
+    const c = await cw(aj, 'GET', `/conversations/${conv}`).catch(() => null);
+    const quien = (c && c.meta && c.meta.sender) || {};
+    const telefono = String(quien.phone_number || '').replace(/\D/g, '') || ('contacto-' + (quien.id || conv));
+    const r = await central.bajas.procesar({ slug: e.slug, telefono, texto: ult.content, canal: 'bandeja' });
+    if (!r) return false;
+    await registrar({ usuario: 'bandeja', nombre: 'Bandeja' }, r.accion === 'baja' ? 'wa_baja' : 'wa_alta', 'empresa', e.slug, '', '', telefono.slice(0, 4) + '…' + telefono.slice(-3)).catch(() => {});
+    // Con la IA encendida en la bandeja se confirma solo; si está apagada, el equipo ve la nota y confirma a mano.
+    if (b && b.modo && b.modo !== 'apagado') {
+      const m = await cw(aj, 'POST', `/conversations/${conv}/messages`, { content: r.respuesta, message_type: 'outgoing', private: false });
+      if (m && m.id) propios.add(String(m.id));
+    }
+    const nota = r.accion === 'baja'
+      ? '🚫 El cliente pidió BAJA: ya no recibirá mensajes automáticos de la empresa (bienvenidas, recordatorios, encuestas ni plantillas). Si escribe una consulta, igual se le contesta.'
+      : '✅ El cliente pidió ALTA: vuelve a recibir los mensajes de la empresa.';
+    const n = await cw(aj, 'POST', `/conversations/${conv}/messages`, { content: nota, message_type: 'outgoing', private: true });
+    if (n && n.id) propios.add(String(n.id));
+    return true;
+  }
+  const bajasVistas = new Set();
   async function atender(empresaId, bandeja, conv) {
     const e = await empresa(empresaId);
     const aj = ajustes(e);
     const b = aj.bandejas[String(bandeja)];
+    // BAJA / ALTA (4 dic): se atiende aunque la IA esté apagada en esa bandeja; no pasa por la IA.
+    if (central && central.bajas) {
+      const hechoBaja = await revisarBaja(e, aj, conv, b).catch(err => { console.log('Redes: BAJA -', err.message); return false; });
+      if (hechoBaja) return;
+    }
     if (!b || !b.modo || b.modo === 'apagado') return;
     const sede = b.sede || '';
     let fila;
@@ -488,5 +522,5 @@ module.exports = function crearRedes({ client, registrar, central, conocimiento 
     return json(res, 404, { error: 'Ruta no encontrada' });
   }
 
-  return { activo, preparar, manejarPublico, manejarOficina, revisarTodo, _probar: { parecido, resultadoDe } };
+  return { activo, preparar, manejarPublico, manejarOficina, revisarTodo, _probar: { parecido, resultadoDe, atender } };
 };

@@ -3268,7 +3268,10 @@ function htmlWhatsappAuto() {
     ${chk('a_reporte', '📊 Reporte de anuncios los lunes', 'Gasto, mensajes y clientes de la semana a los teléfonos de arriba.')}
     ${esProg ? `<label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input type="checkbox" id="a_activo" ${a.activo ? 'checked' : ''}> <b>Encender WhatsApp automático para esta empresa</b></label><button class="btn" data-k="wa-guardar">Guardar</button>` : ''}
     <h3 style="margin:14px 0 6px">Plantillas que usa</h3><table><tbody>${WAA.plantillas.map(p => `<tr><td><b>${esc(WA_NOMBRES[p.nombre] || p.nombre)}</b><br><small style="color:var(--suave)">${esc(p.nombre)} · ${esc(p.cuerpo)}</small></td><td>${est(p.estado_meta)}</td></tr>`).join('')}</tbody></table>
-    ${envios ? `<h3 style="margin:14px 0 6px">Últimos envíos</h3><table><tbody>${envios}</tbody></table>` : ''}</div>`;
+    ${envios ? `<h3 style="margin:14px 0 6px">Últimos envíos</h3><table><tbody>${envios}</tbody></table>` : ''}
+    <h3 style="margin:14px 0 6px">🚫 Pidieron BAJA (${(WAA.bajas || []).length})</h3>
+    <p class="sub" style="margin:0 0 6px">Quien responde BAJA (o STOP) deja de recibir mensajes automáticos y plantillas de esta empresa. Si responde ALTA, vuelve a recibirlos. Si escribe una consulta, igual se le contesta.</p>
+    ${(WAA.bajas || []).length ? `<table><tbody>${WAA.bajas.map(x => `<tr><td><small>${fechaZ(x.creado)}</small></td><td>${esc(x.telefono)}</td><td><small>${esc(x.canal === 'bandeja' ? 'Bandeja' : 'WhatsApp')} · «${esc(x.texto)}»</small></td></tr>`).join('')}</tbody></table>` : '<p class="sub">Nadie por ahora.</p>'}</div>`;
 }
 // Envío a mano desde la ficha de la Bandeja: enlace de pago, encuesta o retomar (plantillas aprobadas).
 function formWaMano(tipo) {
