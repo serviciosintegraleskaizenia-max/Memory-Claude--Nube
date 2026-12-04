@@ -519,6 +519,12 @@ Pedido del dueño: que todo lo que sale del sistema «tenga dueño». Código pr
 - Autoría en: correos del sistema (`servidor.js`, `conAutoria`), imágenes creadas por la IA (`firmarImagen`: textos Author/Copyright/Software en PNG y comentario en JPEG), pantallas de entrada, pie del Desk, cabecera de cada archivo de código y `LICENCIA.md` (licencia de uso, borrador para el abogado).
 - Rutas: `POST /api/desk/sello` (Desk, con sesión), `POST /api/sello` (Oficina y paneles, con sesión). Prueba: `panel/plataforma/sello.prueba.js`.
 
+### 8.7 «BAJA» en WhatsApp (4 dic)
+
+- `panel/plataforma/bajas.js`: tabla `whatsapp_bajas` (empresa + teléfono). Palabras BAJA/STOP/«no me escriban más»… y ALTA/START para volver.
+- Entradas: aviso de Meta (`central.js` `manejarWhatsapp`, confirma con `enviarTextoWa`) y Bandeja de Chatwoot (`redes.js` `revisarBaja`, antes de la IA; nota privada al equipo).
+- Bloqueos: `enviarPlantillaWa` (409) y `whatsapp-auto.js` `enviar` (saltado). Oficina → WhatsApp automático muestra la lista. Pruebas: `bajas.prueba.js`, `bajas-bandeja.prueba.js`.
+
 ## 9. Pruebas
 
 | Tipo | Cómo se corren | Archivos |
