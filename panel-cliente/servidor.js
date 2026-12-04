@@ -967,7 +967,7 @@ async function resumenCuenta(c) {
     mensajes_sin_leer: await n("SELECT count(*)::int AS n FROM mensajes_kaizen WHERE cuenta_id = $1 AND de = 'cliente' AND leido = FALSE"),
     recibos_por_pagar: await n("SELECT count(*)::int AS n FROM recibos WHERE cuenta_id = $1 AND estado <> 'Pagado'"),
     desk: await desk.estadoInterno(c),
-    prompt_maestro: (await ajustesDe(c.id)).prompt_maestro || '',
+    prompt_maestro: (await ajustesDe(c.id)).prompt_maestro || '', ia_modelo_imagen: (await ajustesDe(c.id)).ia_modelo_imagen || '',
     desk_dominio: c.desk_dominio || '', desk_correo: !!(c.desk_correo_url && c.desk_correo_clave),
     woo: await woo.estado(c)
   };
@@ -1033,6 +1033,7 @@ ruta('POST', '/api/interno/configurar', async (req, res) => {
     if (typeof f.ia.prompt_base === 'string') await pool.query('UPDATE ajustes SET prompt_base = $2 WHERE cuenta_id = $1', [c.id, texto(f.ia.prompt_base, 60000)]);
     if (typeof f.ia.bienvenida_base === 'string') await pool.query('UPDATE ajustes SET bienvenida_base = $2 WHERE cuenta_id = $1', [c.id, texto(f.ia.bienvenida_base, 500)]);
     if (typeof f.ia.prompt_maestro === 'string') await pool.query('UPDATE ajustes SET prompt_maestro = $2 WHERE cuenta_id = $1', [c.id, texto(f.ia.prompt_maestro, 60000)]);
+    if (typeof f.ia.modelo_imagen === 'string') await pool.query('UPDATE ajustes SET ia_modelo_imagen = $2 WHERE cuenta_id = $1', [c.id, texto(f.ia.modelo_imagen, 120).replace(/[^\w.:\/-]/g, '')]);
     if (typeof f.ia.modelo === 'string') await pool.query('UPDATE ajustes SET ia_modelo = $2 WHERE cuenta_id = $1', [c.id, texto(f.ia.modelo, 100)]);
     if (typeof f.ia.clave === 'string') {
       const clave = f.ia.clave.trim();

@@ -1354,6 +1354,23 @@ module.exports = function crearCentral({ client, config, registrar, CARPETA }) {
       return json(res, 200, { ok: true });
     }
     if (req.method === 'GET' && accion === 'desk-modelos') return json(res, 200, await puente.deskModelos());
+    // Modelos que crean imágenes en OpenRouter (4 dic): la lista real del día, para elegir el de cada empresa.
+    if (req.method === 'GET' && accion === 'modelos-imagen') {
+      let r = null; try { r = await fetch(process.env.OPENROUTER_MODELOS || 'https://openrouter.ai/api/v1/models', { signal: AbortSignal.timeout(20000) }); } catch (e) { r = null; }
+      const d = r && r.ok ? await r.json().catch(() => ({})) : {};
+      const modelos = (Array.isArray(d.data) ? d.data : []).filter(m => ((m.architecture || {}).output_modalities || []).includes('image'))
+        .map(m => ({ id: texto(m.id, 120), nombre: texto(m.name, 120), salida: Number((m.pricing || {}).completion) || 0 })).sort((x, y) => x.nombre.localeCompare(y.nombre));
+      return json(res, 200, { modelos, error: r && r.ok ? '' : 'No se pudo leer la lista de OpenRouter (¿hay internet en el servidor?). Puedes escribir el modelo a mano.' });
+    }
+    if (req.method === 'POST' && accion === 'desk-modelo-imagen') {
+      const f = await leerCuerpo(req);
+      const c = await clienteAuto(f.slug);
+      const modelo = texto(f.modelo, 120);
+      if (modelo && !/^[\w.:/-]+$/.test(modelo)) return json(res, 400, { error: 'El nombre del modelo no es válido (ej. google/gemini-2.5-flash-image).' });
+      await puente.configurar({ usuario: c.slug, ia: { modelo_imagen: modelo } });
+      await registrar(u, 'desk_modelo_imagen', 'automatizacion', c.slug, '', modelo || '(el de siempre)', '');
+      return json(res, 200, { ok: true });
+    }
     if (req.method === 'POST' && accion === 'desk-modelo-guardar') {
       const f = await leerCuerpo(req);
       const r = await puente.deskGuardarModelo(f.modelo || {});

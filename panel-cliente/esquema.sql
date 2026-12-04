@@ -118,6 +118,8 @@ ALTER TABLE cuentas ADD COLUMN IF NOT EXISTS estado TEXT NOT NULL DEFAULT 'activ
 ALTER TABLE cuentas ADD COLUMN IF NOT EXISTS redes JSONB NOT NULL DEFAULT '{}'::jsonb;
 ALTER TABLE ajustes ADD COLUMN IF NOT EXISTS ia_clave TEXT NOT NULL DEFAULT '';
 ALTER TABLE ajustes ADD COLUMN IF NOT EXISTS ia_modelo TEXT NOT NULL DEFAULT '';
+-- Modelo de imágenes de cada empresa (4 dic): lo elige Kaizen en Oficina (lista de OpenRouter). Vacío = el de siempre.
+ALTER TABLE ajustes ADD COLUMN IF NOT EXISTS ia_modelo_imagen TEXT NOT NULL DEFAULT '';
 ALTER TABLE recibos ADD COLUMN IF NOT EXISTS mensaje TEXT NOT NULL DEFAULT '';
 ALTER TABLE recibos ADD COLUMN IF NOT EXISTS enlace_pago TEXT NOT NULL DEFAULT '';
 

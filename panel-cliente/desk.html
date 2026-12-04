@@ -1028,6 +1028,9 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
 
   /* ---------- Vistas ---------- */
   const V = {};
+  // Contador de caracteres debajo de los campos largos (ej. Voz de la marca).
+  function contarCaracteres() { $$('[data-cuenta]').forEach(x => { const t = document.getElementById(x.dataset.cuenta); if (t) x.textContent = `${t.value.length.toLocaleString('es')} / ${Number(x.dataset.max).toLocaleString('es')} caracteres`; }); }
+  document.addEventListener('input', e => { if (e.target.id && document.querySelector(`[data-cuenta="${e.target.id}"]`)) contarCaracteres(); });
   /* ---------- ⚙️ Ajustes (4 dic): empresa y logo, pantalla de entrada, redes, país y hora, equipo ---------- */
   const REDES_AJ = [['whatsapp', 'WhatsApp', '#25d366', 'W', 'Número con código de país o enlace wa.me'], ['instagram', 'Instagram', '#e1306c', 'IG', 'instagram.com/tuempresa'], ['facebook', 'Facebook', '#1877f2', 'f', 'facebook.com/tuempresa'],
     ['tiktok', 'TikTok', '#111', 'TT', 'tiktok.com/@tuempresa'], ['youtube', 'YouTube', '#ff0000', '▶', 'youtube.com/@tuempresa'], ['linkedin', 'LinkedIn', '#0a66c2', 'in', 'linkedin.com/company/tuempresa'], ['web', 'Página web', '#475569', '🌐', 'www.tuempresa.com']];
@@ -1995,7 +1998,7 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
         <div class="campo">Redes<div class="chips-sel">${chips('redes', [['instagram', 'Instagram'], ['facebook', 'Facebook']], true)}</div></div>
         <div class="campo">Objetivo<div class="chips-sel">${chips('objetivo', [['vender', 'Vender'], ['educar', 'Educar'], ['confianza', 'Confianza'], ['promocion', 'Promoción'], ['evento', 'Evento']], false)}</div></div>
         <label class="campo">Usa del catálogo (opcional)<select id="rdProds" multiple size="4">${prods.map(p => `<option value="${esc(p.id)}" ${b.productos.includes(p.id) ? 'selected' : ''}>${esc(p.n)}${p.precio ? ' · ' + esc(dinero(p.precio)) : ''}</option>`).join('')}</select></label>
-        <div class="campo">Imágenes<div class="chips-sel">${chips('estilo', [['marca', '🎨 Con mis colores'], ['foto', '📷 Foto con IA'], ['ilustracion', '✏️ Ilustración con IA'], ['propias', '📁 Mis fotos']], false)}</div></div>
+        <div class="campo">Imágenes<div class="chips-sel">${chips('estilo', [['diseno', '✨ Diseño completo con IA'], ['marca', '🎨 Con mis colores'], ['foto', '📷 Foto con IA'], ['ilustracion', '✏️ Ilustración con IA'], ['propias', '📁 Mis fotos']], false)}</div></div>
         <div class="acciones" style="margin-top:10px"><button class="btn" id="rdGenerar" ${RD.cargando ? 'disabled' : ''}>${RD.cargando ? '🧠 Creando…' : '✨ Crear con IA'}</button>${b.texto ? '<button class="btn sec" id="rdOtra">🔁 Otra versión</button>' : ''}</div>
         <p class="sub" style="margin:8px 0 0">🧠 Escribe con la voz de ${esc(INFO.empresa.nombre)}: su prompt, sus documentos${cfgR.voz ? ' y la «Voz de la marca»' : ''}.</p></div>
       <div class="caja"><h3>2 · Revisa</h3>
@@ -2004,8 +2007,10 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
         ${esVideo ? `<div class="campo">Video del reel<div class="acciones">${d.programas.video ? `<button class="btn sec mini" id="rdVideoIA" ${RD.video ? 'disabled' : ''}>${RD.video ? '🎬 Creando video… (' + esc(RD.video.estado) + ')' : '🎬 Crear video con IA'}</button>` : ''}<button class="btn sec mini" id="rdSubirVideo">📁 Subir mi video</button><button class="btn sec mini" id="rdReelFotos">🖼️ Reel con las láminas</button></div>${b.guion ? `<p class="sub" style="white-space:pre-line;margin:6px 0 0"><b>Guion:</b> ${esc(b.guion)}</p>` : ''}</div>` : ''}
         <div class="campo">${b.formato === 'carrusel' ? 'Láminas' : 'Imagen'}${laminas.map((l, i) => `<div class="rd-lam" data-rdlam="${i}"><b>${b.formato === 'carrusel' ? i + 1 : ''}</b>
           <div style="flex:1;display:grid;gap:4px"><input data-rdl="titulo" value="${esc(l.titulo)}" placeholder="Título corto"><input data-rdl="texto" value="${esc(l.texto)}" placeholder="Frase corta">
-          <div class="acciones">${b.estilo !== 'propias' ? `<button class="btn sec mini" data-rdimgia="${i}" title="${esc(l.prompt_imagen || '')}">🪄 Fondo con IA</button>` : ''}<button class="btn sec mini" data-rdfoto="${i}">📷 Mi foto</button>${l.fondo ? `<span class="chip">✔ fondo</span><button class="btn sec mini" data-rdsinfondo="${i}">Quitar fondo</button>` : ''}</div></div></div>`).join('')}
-          <div class="acciones" style="margin-top:6px"><button class="btn sec" id="rdArmar">🎨 Armar ${b.formato === 'carrusel' ? 'láminas' : 'imagen'} con mi marca</button>${b.formato === 'carrusel' && b.laminas.length < 10 ? '<button class="btn sec mini" id="rdMasLam">+ Lámina</button>' : ''}</div></div>
+          <div class="acciones">${b.estilo === 'diseno' ? `<button class="btn mini" data-rddiseno="${i}" title="La IA crea varias opciones terminadas; tú eliges una">✨ Crear diseños con IA</button>` : b.estilo !== 'propias' ? `<button class="btn sec mini" data-rdimgia="${i}" title="${esc(l.prompt_imagen || '')}">🪄 Fondo con IA</button>` : ''}<button class="btn sec mini" data-rdfoto="${i}">📷 Mi foto</button>${l.fondo ? `<span class="chip">✔ fondo</span><button class="btn sec mini" data-rdsinfondo="${i}">Quitar fondo</button>` : ''}</div></div></div>`).join('')}
+          ${b.estilo === 'diseno' ? `<div class="rej r2" style="gap:10px;margin-top:6px"><label class="campo">Opciones por diseño<select id="rdOpc">${[1, 2, 3, 4].map(n => `<option ${n === (RD.opciones || 2) ? 'selected' : ''}>${n}</option>`).join('')}</select></label><label class="campo">Texto del botón<input id="rdBoton" maxlength="40" value="${esc(RD.boton || 'Escríbenos hoy')}"></label></div>
+          <p class="sub" style="margin:4px 0 0">Cada opción es una imagen de IA. Abajo se pone sola la franja con tu logo, teléfono, redes y web (⚙️ Ajustes).</p>` : ''}
+          <div class="acciones" style="margin-top:6px;${b.estilo === 'diseno' ? 'display:none' : ''}"><button class="btn sec" id="rdArmar">🎨 Armar ${b.formato === 'carrusel' ? 'láminas' : 'imagen'} con mi marca</button>${b.formato === 'carrusel' && b.laminas.length < 10 ? '<button class="btn sec mini" id="rdMasLam">+ Lámina</button>' : ''}</div></div>
         ${media ? `<div class="campo">Lo que se publica<div class="rd-medias">${media}</div></div>` : ''}
         <label class="campo">¿Cuándo?<input type="datetime-local" id="rdCuando" value="${esc(cuando)}"></label>
         <div class="acciones" style="margin-top:8px;flex-wrap:wrap"><button class="btn sec" data-rdguardar="borrador">💾 Borrador</button>
@@ -2048,15 +2053,15 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
   function rdVoz() {
     const c = RD.datos.config;
     return `<div class="rej r2"><div class="caja"><h3>Voz de la marca</h3><p class="sub" style="margin-top:0">La IA la usa en cada publicación, junto con lo que ya le enseñaste (prompt y documentos).</p>
-      <label class="campo">Cómo habla tu marca<textarea id="rvVoz" rows="5" placeholder="Ej.: cercana y técnica, tuteamos, frases cortas, emojis con medida, siempre invitamos a escribir por WhatsApp">${esc(c.voz)}</textarea></label>
-      <label class="campo">A quién le hablamos<textarea id="rvPublico" rows="2" placeholder="Ej.: constructores y maestros de obra en Costa Rica">${esc(c.publico)}</textarea></label>
-      <label class="campo">Nunca decir o hacer<textarea id="rvEvitar" rows="2" placeholder="Ej.: no prometer precios, no hablar de la competencia">${esc(c.evitar)}</textarea></label>
-      <label class="campo">Hashtags de la marca<input id="rvTags" value="${esc(c.hashtags)}" placeholder="#PEXSolutions #Plomería"></label>
-      <label class="campo">🎨 Estilo de las imágenes (lo usan «Foto con IA» e «Ilustración con IA» en cada imagen)<textarea id="rvEstiloImg" rows="4" maxlength="1500" placeholder="Ej.: fotografía realista y moderna de negocios latinoamericanos, luz natural, tonos azul marino y naranja, limpio y profesional, espacio libre para el título">${esc(c.estilo_imagen || '')}</textarea></label>
-      <label class="campo">Llamado a la acción<input id="rvCta" value="${esc(c.cta)}" placeholder="Escríbenos por WhatsApp y te cotizamos hoy"></label></div>
+      <label class="campo">Cómo habla tu marca<textarea id="rvVoz" rows="12" maxlength="20000" style="resize:vertical;min-height:220px" placeholder="Ej.: cercana y técnica, tuteamos, frases cortas, emojis con medida, siempre invitamos a escribir por WhatsApp">${esc(c.voz)}</textarea></label><small class="sub" data-cuenta="rvVoz" data-max="20000" style="display:block;text-align:right;margin-top:-6px"></small>
+      <label class="campo">A quién le hablamos<textarea id="rvPublico" rows="4" maxlength="4000" style="resize:vertical" placeholder="Ej.: constructores y maestros de obra en Costa Rica">${esc(c.publico)}</textarea></label><small class="sub" data-cuenta="rvPublico" data-max="4000" style="display:block;text-align:right;margin-top:-6px"></small>
+      <label class="campo">Nunca decir o hacer<textarea id="rvEvitar" rows="4" maxlength="4000" style="resize:vertical" placeholder="Ej.: no prometer precios, no hablar de la competencia">${esc(c.evitar)}</textarea></label><small class="sub" data-cuenta="rvEvitar" data-max="4000" style="display:block;text-align:right;margin-top:-6px"></small>
+      <label class="campo">Hashtags de la marca<input id="rvTags" maxlength="1000" value="${esc(c.hashtags)}" placeholder="#PEXSolutions #Plomería"></label>
+      <label class="campo">🎨 Estilo de las imágenes (lo usan «Foto con IA» e «Ilustración con IA» en cada imagen)<textarea id="rvEstiloImg" rows="6" maxlength="4000" style="resize:vertical" placeholder="Ej.: fotografía realista y moderna de negocios latinoamericanos, luz natural, tonos azul marino y naranja, limpio y profesional, espacio libre para el título">${esc(c.estilo_imagen || '')}</textarea></label><small class="sub" data-cuenta="rvEstiloImg" data-max="4000" style="display:block;text-align:right;margin-top:-6px"></small>
+      <label class="campo">Llamado a la acción<input id="rvCta" maxlength="600" value="${esc(c.cta)}" placeholder="Escríbenos por WhatsApp y te cotizamos hoy"></label></div>
       <div class="caja"><h3>Diseño y reglas</h3>
       <div class="rej r3" style="gap:10px"><label class="campo">Fondo<input type="color" id="rvFondo" value="${esc(c.colores.fondo)}"></label><label class="campo">Acento<input type="color" id="rvAcento" value="${esc(c.colores.acento)}"></label><label class="campo">Letra<input type="color" id="rvLetra" value="${esc(c.colores.texto)}"></label></div>
-      <p class="sub">El logo sale de «Negocio → Datos e imagen de la empresa».</p>
+      <p class="sub">El logo, el teléfono y las redes salen de «⚙️ Ajustes».</p>
       <label class="campo">Antes de publicar<select id="rvAprob"><option value="gerente" ${c.aprobacion !== 'sola' ? 'selected' : ''}>La aprueba el gerente</option><option value="sola" ${c.aprobacion === 'sola' ? 'selected' : ''}>Sale sola a su hora (sin aprobar)</option></select></label>
       <label class="campo">Mejores horas para publicar (24 h, separadas por coma)<input id="rvHoras" value="${esc((c.horas || []).join(', '))}" placeholder="12:30, 18:30"></label>
       <button class="btn" id="rvGuardar" style="margin-top:8px">Guardar</button></div></div>`;
@@ -2079,6 +2084,53 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
     x.font = '500 46px system-ui, sans-serif'; y += 24; for (const t of sl) { y += 60; x.fillText(t, 70, y); }
     x.font = '700 30px system-ui, sans-serif'; x.globalAlpha = .85; x.fillText(INFO.empresa.nombre || '', 70, H - 50); x.globalAlpha = 1;
     return cv.toDataURL('image/png');
+  }
+  // ---------- ✨ Diseño completo con IA (4 dic) ----------
+  const usuarioRed = url => { try { const u = new URL(url), seg = u.pathname.split('/').filter(Boolean).pop() || ''; return seg ? (/facebook|linkedin/.test(u.hostname) ? '/' + seg : '@' + seg.replace(/^@/, '')) : u.hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
+  const telDe = em => em.telefono || (((em.redes || {}).whatsapp || '').match(/wa\.me\/(\d{7,})/) || [])[1] || '';
+  // Franja de abajo con los datos reales: logo, teléfono / WhatsApp, redes y web (la IA dejó ese espacio libre).
+  async function componerDiseno(src, alto) {
+    const W = 1080, H = alto ? 1920 : 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+    const c = RD.datos.config.colores, em = empresa(), im = await cargarImg(src), logo = await cargarImg(logoEmpresa());
+    if (im) { const e = Math.max(W / im.width, H / im.height); x.drawImage(im, (W - im.width * e) / 2, (H - im.height * e) / 2, im.width * e, im.height * e); }
+    const Hb = Math.round(H * 0.14), y0 = H - Hb;
+    x.fillStyle = c.fondo; x.fillRect(0, y0, W, Hb); x.fillStyle = c.acento; x.fillRect(0, y0, W, 8);
+    let xt = 44;
+    if (logo) { const lh = Hb - 56, lw = Math.min(300, logo.width * lh / logo.height); x.fillStyle = '#fff'; x.beginPath(); x.roundRect(36, y0 + 24, lw + 28, lh + 16, 18); x.fill(); x.drawImage(logo, 50, y0 + 32, lw, lh); xt = 36 + lw + 28 + 32; }
+    const redes = em.redes || {}, tel = telDe(em);
+    const lineas = [];
+    lineas.push([tel ? '📞 ' + tel : (em.nombre || INFO.empresa.nombre || ''), 800, 44]);
+    const hs = [['instagram', 'IG'], ['facebook', 'FB'], ['tiktok', 'TikTok'], ['youtube', 'YouTube'], ['linkedin', 'in']].filter(([k]) => redes[k]).map(([k, a]) => a + ' ' + usuarioRed(redes[k]));
+    if (hs.length) lineas.push([hs.join('   ·   '), 600, 28]);
+    if (redes.web) lineas.push(['🌐 ' + usuarioRed(redes.web).replace(/^@/, ''), 600, 28]);
+    const ancho = W - xt - 36, total = lineas.reduce((t, [, , z]) => t + z * 1.3, 0);
+    let y = y0 + 8 + (Hb - 8 - total) / 2;
+    x.fillStyle = c.texto; x.textAlign = 'left'; x.textBaseline = 'top';
+    for (let [t, peso, z] of lineas) { x.font = `${peso} ${z}px system-ui, sans-serif`; while (x.measureText(t).width > ancho && z > 16) { z -= 2; x.font = `${peso} ${z}px system-ui, sans-serif`; } x.fillText(t, xt, y); y += z * 1.3; }
+    return cv.toDataURL('image/png');
+  }
+  async function crearDisenos(i) {
+    const l = RD.b.laminas[i]; if (!l) return;
+    RD.opciones = Number(val('rdOpc')) || 2; RD.boton = val('rdBoton');
+    if (!l.titulo && !RD.b.idea) return aviso('Escribe la idea o el título primero.', true);
+    const alto = ['historia', 'reel'].includes(RD.b.formato);
+    ventana('✨ Creando diseños con IA', `<p>La IA está creando <b>${RD.opciones}</b> ${RD.opciones === 1 ? 'opción' : 'opciones'}. Tarda entre 20 segundos y 1 minuto…</p>`, '<button class="btn sec" data-cerrar>Cerrar</button>');
+    const r = await hacer(() => api('POST', '/api/desk/redes/diseno', { titulo: l.titulo, texto: l.texto, boton: RD.boton, visual: [l.prompt_imagen, RD.b.idea].filter(Boolean).join('. '), formato: alto ? '9:16' : RD.b.formato === 'carrusel' ? '1:1' : '4:5', opciones: RD.opciones }));
+    if (!r) return cerrarVentana();
+    RD.b.con_ia = true;
+    ventana('✨ Elige tu diseño', `<p class="sub" style="margin-top:0">Al elegir, se le pone abajo la franja con tu logo, teléfono, redes y web.${r.errores && r.errores.length ? ' (' + r.errores.length + ' opción no salió: ' + esc(r.errores[0]) + ')' : ''}</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px">${r.opciones.map(o => `<div style="display:grid;gap:6px"><img src="${esc(o.url)}" alt="Opción de diseño" style="width:100%;border-radius:10px;border:1px solid var(--line)"><button class="btn mini" data-rdelegir="${esc(o.id)}" data-lam="${i}">Elegir esta</button></div>`).join('')}</div>`,
+      `<button class="btn sec" data-cerrar>Cerrar</button><button class="btn sec" data-rddiseno="${i}">🔁 Otras opciones</button>`, 900);
+  }
+  async function elegirDiseno(id, i) {
+    const alto = ['historia', 'reel'].includes(RD.b.formato);
+    aviso('🎨 Poniendo tu logo y tus datos…');
+    const r = await hacer(async () => subirDataUrl(await componerDiseno(urlArchivo(id), alto), `diseno-${i + 1}.png`)); if (!r) return;
+    const item = { id: r.id, tipo: 'image/png' };
+    if (RD.b.formato === 'carrusel') { const m = RD.b.media.filter(x => /^image\//.test(x.tipo)); m[i] = item; RD.b.media = m.filter(Boolean); }
+    else if (RD.b.formato === 'reel') RD.b.media = [...RD.b.media.filter(m => /^video\//.test(m.tipo)), item];
+    else RD.b.media = [item];
+    cerrarVentana(); aviso('Listo: así se publica.'); pintar();
   }
   async function subirDataUrl(dataUrl, nombre) { return api('POST', '/api/desk/archivos', { nombre, datos: dataUrl, ambito: 'redes' }); }
   // Reel con las láminas: cada una 3 segundos; MP4 si el navegador lo graba, si no WebM (Facebook lo acepta; para Instagram mejor MP4).
@@ -2107,6 +2159,11 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
     if ($('#rdProds')) b.productos = [...$('#rdProds').selectedOptions].map(o => o.value);
     $$('[data-rdlam]').forEach(el => { const l = b.laminas[Number(el.dataset.rdlam)]; if (!l) return; l.titulo = el.querySelector('[data-rdl="titulo"]').value; l.texto = el.querySelector('[data-rdl="texto"]').value; });
   }
+  $('#capa').addEventListener('click', e => {
+    const el = e.target.closest('[data-rdelegir],[data-rddiseno]'); if (!el || !RD.b) return;
+    if (el.dataset.rdelegir) return elegirDiseno(el.dataset.rdelegir, Number(el.dataset.lam));
+    return crearDisenos(Number(el.dataset.rddiseno));
+  });
   async function fondoIA(i) {
     const l = RD.b.laminas[i]; if (!l) return;
     const prompt = l.prompt_imagen || [l.titulo, l.texto, RD.b.idea].filter(Boolean).join('. ');
@@ -2137,6 +2194,7 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
     }
     if (t.id === 'rdMasLam') { leerFormRedes(); RD.b.laminas.push({ titulo: '', texto: '', fondo: '' }); return pintar(); }
     if (b('[data-rdimgia]')) { leerFormRedes(); return fondoIA(Number(b('[data-rdimgia]').dataset.rdimgia)); }
+    if (b('[data-rddiseno]') && !b('#capa')) { leerFormRedes(); return crearDisenos(Number(b('[data-rddiseno]').dataset.rddiseno)); }
     if (b('[data-rdfoto]')) { leerFormRedes(); const i = Number(b('[data-rdfoto]').dataset.rdfoto), f = await elegirArchivo('image/*'); if (!f) return; const r = await hacer(() => subir(f, 'redes')); if (r) { RD.b.laminas[i].fondo = r.id; pintar(); } return; }
     if (b('[data-rdsinfondo]')) { leerFormRedes(); RD.b.laminas[Number(b('[data-rdsinfondo]').dataset.rdsinfondo)].fondo = ''; return pintar(); }
     if (b('[data-rdquitarmedia]')) { leerFormRedes(); RD.b.media.splice(Number(b('[data-rdquitarmedia]').dataset.rdquitarmedia), 1); return pintar(); }
@@ -2225,6 +2283,7 @@ html[data-modelo] .hero.con-foto { background: linear-gradient(100deg, rgba(8,18
   function pintar() {
     const v = S.vista;
     $('#contenido').innerHTML = `<section class="vista v-${v}" ${v === 'bandeja' ? 'style="padding-block:12px"' : ''}>${V[v]()}</section>`;
+    contarCaracteres();
     if (v === 'bandeja') pintarBandeja();
     if (v === 'agenda') pintarCal();
     if (v === 'clientes' && S.tabClientes === 'todos') pintarTablaCli();

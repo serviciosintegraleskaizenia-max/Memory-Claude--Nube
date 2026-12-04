@@ -82,10 +82,10 @@ module.exports = function instalarRedes({ ruta, pool, json, leerCuerpo, texto, c
     if (!esGerente(u)) return json(res, 403, { error: 'Solo el gerente cambia la voz de la marca.' });
     const f = await leerCuerpo(req), { config: antes } = await configDe(u.cuenta_id);
     const c = {
-      voz: texto(f.voz ?? antes.voz, 6000), publico: texto(f.publico ?? antes.publico, 1000), evitar: texto(f.evitar ?? antes.evitar, 1000),
-      hashtags: texto(f.hashtags ?? antes.hashtags, 500), cta: texto(f.cta ?? antes.cta, 300),
+      voz: texto(f.voz ?? antes.voz, 20000), publico: texto(f.publico ?? antes.publico, 4000), evitar: texto(f.evitar ?? antes.evitar, 4000),
+      hashtags: texto(f.hashtags ?? antes.hashtags, 1000), cta: texto(f.cta ?? antes.cta, 600),
       // Estilo de las imágenes (4 dic): lo usan «Foto con IA» e «Ilustración con IA» siempre, y la IA lo tiene en cuenta al proponer cada imagen.
-      estilo_imagen: texto(f.estilo_imagen ?? antes.estilo_imagen ?? '', 1500),
+      estilo_imagen: texto(f.estilo_imagen ?? antes.estilo_imagen ?? '', 4000),
       colores: { fondo: color((f.colores || {}).fondo, antes.colores.fondo), acento: color((f.colores || {}).acento, antes.colores.acento), texto: color((f.colores || {}).texto, antes.colores.texto) },
       aprobacion: f.aprobacion === 'sola' ? 'sola' : 'gerente',
       horas: (Array.isArray(f.horas) ? f.horas : antes.horas).filter(h => /^\d{2}:\d{2}$/.test(h)).slice(0, 6)
@@ -150,7 +150,7 @@ module.exports = function instalarRedes({ ruta, pool, json, leerCuerpo, texto, c
     const control = new AbortController(); const reloj = setTimeout(() => control.abort(), 120000);
     try {
       const r = await fetch(OPENROUTER, { method: 'POST', signal: control.signal, headers: { Authorization: 'Bearer ' + clave, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model: texto(f.modelo, 100) || MODELO_IMAGEN, modalities: ['image', 'text'], image_config: { aspect_ratio: formato },
+        body: JSON.stringify({ model: texto(f.modelo, 100) || a.ia_modelo_imagen || MODELO_IMAGEN, modalities: ['image', 'text'], image_config: { aspect_ratio: formato },
           messages: [{ role: 'user', content: `${estilo}, ${prompt}.${marca ? ' Brand visual style: ' + marca + '.' : ''} Aspect ratio ${formato}. No text, no letters, no logos, no watermarks.` }] }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) return json(res, 502, { error: 'La IA de imágenes no respondió (código ' + r.status + (d.error && d.error.message ? ': ' + String(d.error.message).slice(0, 160) : '') + ').' });
@@ -163,6 +163,61 @@ module.exports = function instalarRedes({ ruta, pool, json, leerCuerpo, texto, c
       await pool.query('INSERT INTO desk_ia_uso (cuenta_id, usuario_id, parte) VALUES ($1, $2, $3)', [u.cuenta_id, u.id, 'redes-imagen']).catch(() => {});
       json(res, 200, { ok: true, id, url: '/api/desk/archivos/' + id });
     } catch (e) { json(res, 502, { error: 'La IA de imágenes tardó demasiado o no se pudo conectar.' }); } finally { clearTimeout(reloj); }
+  });
+
+  // ---------- ✨ Diseño completo con IA (4 dic) ----------
+  // La IA arma la pieza terminada (foto, título, frase y botón) en varias opciones; deja libre la franja de abajo,
+  // donde el Desk pone el logo, el teléfono, las redes y la web exactos (la IA no escribe números ni dibuja logos).
+  const ESCENAS = ['a real Latin American small business owner working with a laptop or phone, close-up, warm natural light',
+    'a modern office or shop scene with a team attending customers, wide shot, bright and clean',
+    'bold editorial layout with a large striking photo and strong typography, magazine style',
+    'clean minimal design with abstract shapes in the brand colors and a smaller lifestyle photo'];
+  async function imagenOpenRouter(clave, modelo, contenido, formato) {
+    const control = new AbortController(); const reloj = setTimeout(() => control.abort(), 150000);
+    try {
+      const r = await fetch(OPENROUTER, { method: 'POST', signal: control.signal, headers: { Authorization: 'Bearer ' + clave, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: modelo, modalities: ['image', 'text'], image_config: { aspect_ratio: formato }, messages: [{ role: 'user', content: contenido }] }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error('La IA de imágenes no respondió (código ' + r.status + (d.error && d.error.message ? ': ' + String(d.error.message).slice(0, 160) : '') + ').');
+      const msg = (d.choices && d.choices[0] && d.choices[0].message) || {};
+      const url = ((msg.images || [])[0] || {}).image_url ? msg.images[0].image_url.url : '';
+      const m = String(url || '').match(/^data:(image\/[a-z+]+);base64,(.+)$/);
+      if (!m) throw new Error('La IA no devolvió una imagen.');
+      return { tipo: m[1], buf: Buffer.from(m[2], 'base64') };
+    } catch (e) { throw new Error(e.name === 'AbortError' ? 'La IA de imágenes tardó demasiado.' : e.message); } finally { clearTimeout(reloj); }
+  }
+  ruta('POST', '/api/desk/redes/diseno', async (req, res) => {
+    const u = await quienRedes(req, res); if (!u) return;
+    const f = await leerCuerpo(req);
+    const titulo = texto(f.titulo, 90), frase = texto(f.texto, 180), boton = texto(f.boton, 40), visual = texto(f.visual, 700);
+    if (!titulo && !visual) return json(res, 400, { error: 'Escribe un título o la idea primero.' });
+    const a = await ajustesDe(u.cuenta_id), clave = descifrar(a.ia_clave);
+    if (!clave) return json(res, 400, { error: 'La IA todavía no está conectada. Kaizen la conecta desde Oficina.' });
+    const { config } = await configDe(u.cuenta_id), col = config.colores || {};
+    const formato = ['1:1', '4:5', '9:16'].includes(f.formato) ? f.formato : '4:5';
+    const n = Math.min(4, Math.max(1, Number(f.opciones) || 2));
+    const modelo = a.ia_modelo_imagen || MODELO_IMAGEN;
+    const base = [
+      `Professional, agency-quality social media ad design (${formato}) for the brand "${u.nombre_empresa}".`,
+      titulo ? `Large bold headline in Spanish, spelled exactly: "${titulo}".` : '',
+      frase ? `Short subheadline in Spanish, spelled exactly: "${frase}".` : '',
+      boton ? `A rounded call-to-action button with the Spanish text, spelled exactly: "${boton}".` : '',
+      visual ? `Visual idea: ${visual}.` : '',
+      config.estilo_imagen ? `Brand visual style: ${config.estilo_imagen}.` : '',
+      `Brand colors: background ${col.fondo || '#0f766e'}, accent ${col.acento || '#f59e0b'}, text ${col.texto || '#ffffff'}.`,
+      `IMPORTANT: keep the bottom 14% of the image as an empty, plain area in the color ${col.fondo || '#0f766e'} (the logo and contact details will be added there later).`,
+      'Do not draw any logo, phone number, website, email or social media handle. No watermarks. Modern, clean layout with generous margins and high contrast so the text is easy to read.'
+    ].filter(Boolean).join(' ');
+    const hechas = await Promise.allSettled(Array.from({ length: n }, (_, k) => imagenOpenRouter(clave, modelo, `${base} Composition for option ${k + 1}: ${ESCENAS[k % ESCENAS.length]}.`, formato)));
+    const opciones = [], errores = [];
+    for (const h of hechas) {
+      if (h.status !== 'fulfilled') { errores.push(h.reason.message); continue; }
+      const id = await guardarArchivo(u.cuenta_id, 'diseno-ia.' + (h.value.tipo.split('/')[1] || 'png'), h.value.tipo, h.value.buf, u.id);
+      opciones.push({ id, url: '/api/desk/archivos/' + id });
+      await pool.query('INSERT INTO desk_ia_uso (cuenta_id, usuario_id, parte) VALUES ($1, $2, $3)', [u.cuenta_id, u.id, 'redes-diseno']).catch(() => {});
+    }
+    if (!opciones.length) return json(res, 502, { error: errores[0] || 'La IA no devolvió diseños.' });
+    json(res, 200, { ok: true, opciones, errores, modelo });
   });
 
   // ---------- Video con IA (fal.ai, en cola) ----------

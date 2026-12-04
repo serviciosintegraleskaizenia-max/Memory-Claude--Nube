@@ -4408,6 +4408,7 @@ function vAccesos() {
       ${est.desk.programas ? `<div class="prog-desk"><b>🧩 Programas de este Desk</b><span class="sub">Marca lo que esta empresa compró; aparece en su menú y su gerente decide quién lo usa.</span>
         <div class="prog-desk-l">${Object.entries(est.desk.programas_nombres || {}).map(([k, n]) => `<label><input type="checkbox" class="dprog-chk" data-dprog="${esc(dk.slug)}" data-prog-k="${k}" ${est.desk.programas[k] ? 'checked' : ''}> ${esc(n)}</label>`).join('')}</div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><button class="btn-mini" data-dimportar="${esc(dk.slug)}">🧠 Pasar el entrenamiento de Oficina a este Desk</button><span class="sub">Todos los documentos de 🧠 Conocimiento (también borradores), las reglas del Entrenamiento del panel de correo, las instrucciones del asistente y las respuestas aprobadas → «Entrenamiento» del Desk. Se puede repetir: no duplica.</span></div>
+        <button class="btn-mini" data-dmodeloimg="${esc(dk.slug)}" data-actual="${esc(est.ia_modelo_imagen || '')}" data-nombre="${esc(e.nombre || '')}" style="margin-top:6px">🖼️ Modelo de imágenes: ${esc(est.ia_modelo_imagen || 'el de siempre (Gemini 2.5 Flash Image)')}</button>
         ${est.desk.programas.video_ia ? `<button class="btn-mini" data-dvideo="${esc(dk.slug)}" data-nombre="${esc(e.nombre || '')}" style="margin-top:6px">${est.desk.video_ia && est.desk.video_ia.conectado ? '🎬 Video IA conectado' : '🔑 Clave de video IA'}</button>` : ''}</div>` : ''}
       <div class="fila2" style="align-items:end">${campo('accDominio', 'Dirección del Desk de esta empresa (en Cloudflare → http://localhost:3110)', `<input id="accDominio" value="${esc(est.desk_dominio || '')}" placeholder="ej. ${esc(dk.slug)}.kaizenia.app">`)}<div style="display:flex;gap:8px;padding-bottom:12px"><button class="btn-sec" data-acc="dominio">Guardar dirección</button>${est.desk_dominio ? `<a class="btn-sec" href="https://${esc(est.desk_dominio)}" target="_blank" rel="noopener">Abrir ↗</a>` : ''}</div></div>
       <div class="tabla-wrap"><table><thead><tr><th>Nombre</th><th>Usuario</th><th>Cargo</th><th>Qué ve</th><th title="Ve IA del negocio → Entrenamiento: chat de prueba, documentos y memoria">🧠 Entrenamiento</th><th title="Cambia ⚙️ Ajustes: logo, datos fiscales, pantalla de entrada, redes, país y hora">⚙️ Ajustes</th><th>Viene de</th><th>Estado</th><th></th></tr></thead><tbody>
@@ -4552,6 +4553,23 @@ document.addEventListener('click', async ev => {
     const r = await api('/api/central/panel-cliente/desk-video', { slug: b.dataset.dvideo, clave, modelo: v('dvModelo') });
     if (!r.ok) { document.getElementById('errForm').textContent = r.data.error || 'No se pudo guardar.'; return; }
     cerrarModal(); DPROG = null; if (vista === 'accesos') { await cargarAccesosEmpresa(); } pintar(); aviso('Listo.');
+  };
+});
+// Modelo de imágenes de cada Desk (4 dic): lista real de OpenRouter; vacío = el de siempre.
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-dmodeloimg]'); if (!b) return;
+  abrirModal(`<h2>🖼️ Modelo de imágenes · ${esc(b.dataset.nombre || '')}</h2><p class="sub">Lo usan «Foto con IA», «Ilustración con IA» y «✨ Diseño completo con IA» del Desk. Se cobra en la clave de OpenRouter de esta empresa (o la general de Kaizen).</p><div class="vacio">Leyendo la lista de OpenRouter…</div>`);
+  const r = await api('/api/central/panel-cliente/modelos-imagen');
+  const lista = (r.ok && r.data.modelos) || [], actual = b.dataset.actual || '';
+  abrirModal(`<h2>🖼️ Modelo de imágenes · ${esc(b.dataset.nombre || '')}</h2><p class="sub">Lo usan «Foto con IA», «Ilustración con IA» y «✨ Diseño completo con IA» del Desk. Se cobra en la clave de OpenRouter. El precio exacto de cada imagen lo ves en OpenRouter → Activity.</p>
+    ${r.ok && r.data.error ? `<p class="sub" style="color:var(--rojo)">${esc(r.data.error)}</p>` : ''}
+    ${campo('miSel', 'Modelos que crean imágenes hoy en OpenRouter', `<select id="miSel"><option value="">El de siempre (google/gemini-2.5-flash-image)</option>${lista.map(m => `<option value="${esc(m.id)}" ${m.id === actual ? 'selected' : ''}>${esc(m.nombre)} · ${esc(m.id)}${m.salida ? ' · salida US$ ' + (m.salida * 1e6).toFixed(2) + ' / millón de tokens' : ''}</option>`).join('')}</select>`)}
+    ${campo('miOtro', 'O escríbelo a mano (si no está en la lista)', `<input id="miOtro" value="${esc(actual && !lista.some(m => m.id === actual) ? actual : '')}" placeholder="google/…">`)}${pieModal(false)}`);
+  document.getElementById('fGuardar').onclick = async () => {
+    const modelo = v('miOtro') || v('miSel');
+    const x = await api('/api/central/panel-cliente/desk-modelo-imagen', { slug: b.dataset.dmodeloimg, modelo });
+    if (!x.ok) { document.getElementById('errForm').textContent = x.data.error || 'No se pudo guardar.'; return; }
+    cerrarModal(); if (vista === 'accesos') { await cargarAccesosEmpresa(); } pintar(); aviso('Modelo de imágenes guardado.');
   };
 });
 function vProgramas() {
