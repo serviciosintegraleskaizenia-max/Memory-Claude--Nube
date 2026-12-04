@@ -8,44 +8,39 @@ El detalle de Meta (historial, capturas, hallazgos) sigue en `CHECKLIST-META.md`
 
 ---
 
-## 📋 TODO LO PENDIENTE AL 4 DIC (pedido del dueño: «todo lo que está pendiente por hacer»)
-**1 · Tú, ahora (lo hecho del 3–4 dic que falta instalar y activar)**
-- [ ] Instalar el último paquete (4 dic) y recargar con Ctrl + F5 (panel de correo, Oficina y Desk).
-- [ ] Oficina → 👥 Usuarios y accesos → cada empresa → «🧩 Programas de este Desk»: encender lo que tiene cada una (Redes, Catálogo con IA…).
-- [ ] Somos Viajes: «🧠 Pasar el entrenamiento de Oficina a este Desk».
-- [ ] Desk de cada empresa: Redes sociales → «🎨 Voz de la marca»; Equipo y permisos → marcar 📣 Redes a quien corresponda.
-- [ ] Ingresos: «⚙️ Datos para pagar» (banco, cuenta, titular), registrar la mensualidad de noviembre de Somos Viajes (US$ 750) y cargar los servicios del catálogo.
-- [ ] Operaciones: agencias con país y tipo; cargar el tarifario (está vacío) con «Subir Excel»; Hoy → ordenar y 🔒 fijar.
-- [x] Permitir «git commit» y «git push» (hecho el 4 dic: ya guarda en el repositorio).
-- [ ] Instalar el paquete del 4 dic (3): Somos Viajes → volver a «Pasar el entrenamiento» (ahora trae también el panel de correo); PEX → marcar «🧠 Entrenamiento» a andres.pexconsulting.
+## 📋 TODO LO PENDIENTE (al cierre del 4 dic)
+**1 · Tú: instalar y dejar configurado (todo ya está programado)**
+- [ ] Instalar el último paquete del 4 dic y recargar con Ctrl + F5 (Oficina, panel de correo y Desk).
+- [ ] Oficina → Usuarios y accesos → cada empresa → «🧩 Programas»: encender lo de cada una (Entrenamiento, Redes, Catálogo con IA…).
+- [ ] Oficina → Usuarios y accesos → Kaizen → «🖼️ Modelo de imágenes»: elegir el de Google más nuevo (≈ Nano Banana 2.1) y probar «✨ Diseño completo con IA».
+- [ ] Desk → ⚙️ Ajustes: logo, RUC y dirección, teléfono, redes, país (Perú, S/, Lima, AM/PM) y 💱 tipo de cambio.
+- [ ] Desk → Redes → Voz de la marca: completar textos (cambiar «[Perú / Latinoamérica]») y el «🎨 Estilo de las imágenes» (el portafolio de servicios va en «Cómo habla tu marca», no en estilo de imágenes).
+- [ ] Desk → Ventas → 💵 Caja: crear la caja del local y probar abrir, vender y cerrar.
+- [ ] Somos Viajes: «🧠 Pasar el entrenamiento de Oficina a este Desk». PEX: revisar programa Entrenamiento encendido y 🧠 de Andrés.
+- [ ] Ingresos: «⚙️ Datos para pagar» y la mensualidad de Somos Viajes; Operaciones: tarifario con «Subir Excel» y agencias con país y tipo.
 
-**2 · Claves y servicios que pones tú (nunca en el chat)**
-- [ ] Clave de fal.ai para el video con IA (Oficina → la empresa → «🔑 Clave de video IA»).
+**2 · Meta (lo que decide las fechas)**
+- [x] `pages_manage_posts` agregado y Kaizen reconectada; ✅ primera publicación real desde el Desk (4 dic) → ya hay llamadas de los permisos de publicar.
+- [ ] **3.ª solicitud** (anuncios, clientes potenciales, catálogo): ya hay 2019 llamadas de anuncios con 100 % de éxito → enviarla (guía paso a paso).
+- [ ] Videos en inglés (modo guía) de anuncios, clientes potenciales, catálogo y comentarios.
+- [ ] ~16 dic: respuesta de la 1.ª (WhatsApp) → publicar la app, números con coexistencia, método de pago, plantillas, WhatsApp automático.
+- [ ] Mensajes reales de Instagram y Messenger (uno de más de 24 h), videos y **2.ª solicitud** (incluir los permisos de publicar).
+- [ ] Al aprobar: conectar páginas e Instagram de los clientes y la Bandeja con su Chatwoot.
 
-**3 · Meta**
-- [ ] Pedir `instagram_content_publish` y `pages_manage_posts` (publicar desde el Desk). Luego cada empresa vuelve a conectar su página.
-- [ ] Esperar la 1.ª solicitud (~16 dic) → publicar la app → WhatsApp: coexistencia, método de pago, plantillas, WhatsApp automático.
-- [ ] 500 llamadas de anuncios → 3.ª solicitud (anuncios, clientes potenciales, catálogo).
-- [ ] Mensajes reales de Instagram y Messenger, uno de más de 24 h, grabar los videos y enviar la 2.ª solicitud.
-- [ ] Activar la Bandeja con el Chatwoot real de cada empresa; conectar páginas e Instagram de los clientes cuando aprueben.
+**3 · Claves que pones tú (nunca en el chat)**
+- [ ] fal.ai para video con IA (Oficina → la empresa → «🔑 Clave de video IA»).
+- [x] Cloudflare y Chatwoot para el alta de clientes (4 dic).
 
-**4 · Pendientes cortos del 2 dic (sin confirmar si se hicieron)**
-- [ ] Anuncio «Interacción» en pausa con una publicación hecha a mano; luego Mensajes + imagen.
-- [ ] Catálogo de Kaizen con 1 producto de prueba.
-- [ ] ¿Somos Viajes tiene bandeja de Messenger en Chatwoot? (si tiene, reconectarla con la app nueva).
-- [ ] Contactos de Outlook «Traer ahora»; fuera de horario 9:00–18:00; acceso de socio de prueba con «Mi contraseña».
-- [ ] `documentos/Servicios-Kaizen-para-el-asistente.docx`: completar los [COMPLETAR]; mandar la guía de acceso de socio a los clientes.
-- [ ] Pruebas: reenviar un correo a tu Gmail; comentar una publicación de Instagram desde otra cuenta.
+**4 · Yo (Claude)**
+- [ ] Pruebas completas de todo el sistema con Kaizen y la demo + arreglos (H7, plan 14–15 dic; se puede adelantar).
+- [ ] Probar Redes/video contra Meta y fal.ai de verdad cuando estén los permisos y la clave.
+- [ ] Primera alta real de un cliente con «Probar todo» (cuando el dueño diga).
+- [ ] Factura/boleta electrónica real con la entidad fiscal (hoy los comprobantes de la caja son internos).
 
-**5 · Lo que me falta a mí (Claude)**
-- [x] Pagar desde el Desk (hecho el 4 dic: voucher desde el Desk → Oficina → Ingresos).
-- [ ] Probar Redes contra Meta y fal.ai de verdad cuando estén los permisos y la clave (hoy probado con servicios simulados).
-- [ ] H7 del plan: pruebas completas con Kaizen y la demo, y manuales cortos para los trabajadores.
-- [x] Alta de clientes desde Oficina (hecho el 4 dic: 🚀 Alta de clientes, Probar todo y manuales PDF).
-- [x] Token de Cloudflare y Platform App de Chatwoot puestos en Oficina (4 dic).
-- [ ] Primera alta real juntos + «Probar todo».
+**5 · Cortos del 2 dic (sin confirmar)**
+- [ ] Anuncio «Interacción» en pausa; catálogo de Kaizen con 1 producto; ¿bandeja de Messenger de Somos Viajes en Chatwoot?; contactos de Outlook «Traer ahora»; horario 9–18; `Servicios-Kaizen-para-el-asistente.docx` [COMPLETAR].
 
-**6 · Al final (recordatorio)**
+**6 · Al final**
 - [ ] Chat de las páginas web y TikTok; ideas guardadas (bloque F y CHECKLIST-META).
 
 ## ✅ CHECKLIST AL DÍA (2 dic, pedido del dueño) — lo primero que se mira
