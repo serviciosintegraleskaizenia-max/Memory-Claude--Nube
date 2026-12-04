@@ -21,7 +21,7 @@
 4. **El problema principal no es lo que falta, sino lo que está repetido.** Los datos comerciales de Kaizen hoy viven en **4 lugares**: el CRM de Oficina, los «Clientes» del Desk de Kaizen, los contactos de Chatwoot y la lista de Empresas. Antes de construir hay que decidir **un solo CRM maestro** (recomendado: el CRM de Oficina).
 5. **Lo que falta de verdad:** formulario web que llegue al sistema (hoy solo abre el correo del visitante), diagnóstico comercial, puntaje de calificación, propuesta escrita con IA, tablero del embudo completo y el correo como canal.
 6. **Ventaja del uso interno:** con las cuentas de Meta de Kaizen ya funcionan Instagram, Messenger, comentarios y anuncios; solo **WhatsApp espera a Meta (~16 dic)**.
-7. **Antes de construir (P0):** «BAJA» de WhatsApp (en curso hoy), decidir el CRM maestro, completar la orden de trabajo (el PDF se corta en la página 10), cerrar 5 pendientes de seguridad y escribir el consentimiento para los datos de los prospectos.
+7. **Antes de construir (P0):** «BAJA» de WhatsApp (✅ hecho hoy, falta instalar), decidir el CRM maestro, completar la orden de trabajo (el PDF se corta en la página 10), cerrar 5 pendientes de seguridad y escribir el consentimiento para los datos de los prospectos.
 8. **Recomendación:** Kaizen Comercial como **una sección nueva «💼 Comercial» dentro de Oficina**, sobre la misma base y los mismos módulos. Sin servidor nuevo, sin base nueva y sin otro CRM.
 
 ---
@@ -30,7 +30,7 @@
 
 | Punto | Lo que supuso la otra IA | Lo real (con evidencia) |
 |---|---|---|
-| Nombre | «Kaizer Consulting IA» | **Kaizen Consulting IA** (pie de `web-kaizenia/index.html`, sello `panel/plataforma/sello.js`). Confirmar la grafía antes del trámite en INDECOPI (`memoria/MEMORIA-PROYECTO.md`, 4 dic (15)). |
+| Nombre | «Kaizer Consulting IA» | **Kaizen Consulting IA** (pie de `web-kaizenia/index.html`, sello `panel/plataforma/sello.js`). Confirmado por el dueño el 4 dic: **Kaizen** (no Kaizer) (`memoria/MEMORIA-PROYECTO.md`, 4 dic (15)). |
 | Hosting | «Nube» | **Un solo servidor Linux propio** con systemd (`zentralia-central`, `zentralia-somosviajes`, `zentralia-panel-cliente`), y Docker para PostgreSQL, n8n y Chatwoot. Se publica por **Cloudflare Tunnel**, sin puertos abiertos (`ARQUITECTURA-ZENTRALIA.md` §3.2; `panel/servidor/respaldo-servidor.js`). No usa servicios administrados de AWS, GCP ni Azure. Proveedor y país del servidor: **no verificado**. |
 | Base de datos | «Desconocida» | **PostgreSQL**, un solo contenedor (`chatwoot-postgres-1`) con varias bases: la de Oficina (central), **una por empresa con panel de correo** (`panel_<slug>`, creada en `central.js`), **`panel_cliente`** (todas las cuentas del Desk, separadas por `cuenta_id`, `panel-cliente/esquema.sql`) y la de Chatwoot. Las tablas se crean al arrancar con `CREATE TABLE IF NOT EXISTS`. |
 | APIs | «Desconocidas» | Meta Graph (WhatsApp Cloud, Facebook, Instagram, Anuncios, Catálogo), Chatwoot (API de cuenta y de plataforma), OpenRouter (IA), fal.ai (video), Microsoft Graph e IMAP/SMTP (correo), Cloudflare (alta de clientes), WooCommerce (webhooks), tipo de cambio. API propia `/api/v1` de solo lectura (`panel/plataforma/api-externa.js`). Detalle en `ARQUITECTURA-ZENTRALIA.md` §7. |
@@ -185,7 +185,7 @@ En pocas palabras: **dos programas Node.js, un servidor, una instancia de Postgr
 
 ## 8. ¿Qué riesgos debemos resolver antes de construir?
 
-1. **«BAJA» en WhatsApp no estaba programado** aunque la política de privacidad lo promete (`MANYCHAT-LECCIONES-PARA-ZENTRALIA.md` A1). **Hoy otra sesión lo está programando** (`bajas.js` nuevo, `central.js`, `redes.js`, `whatsapp-auto.js`, `oficina.html`). Kaizen Comercial no debe mandar ni un seguimiento automático antes de que esté instalado.
+1. **«BAJA» en WhatsApp no estaba programado** aunque la política de privacidad lo promete (`MANYCHAT-LECCIONES-PARA-ZENTRALIA.md` A1). **✅ Ya quedó programado hoy** (`bajas.js` nuevo, `central.js`, `redes.js`, `whatsapp-auto.js`, `oficina.html`). Kaizen Comercial no debe mandar ni un seguimiento automático antes de que esté instalado.
 2. **Cuatro fuentes de verdad para un mismo cliente**: CRM del central, «Clientes» del Desk de Kaizen, contactos de Chatwoot y `empresas` / `oficina_altas`. Hay que **decidir cuál manda** antes de programar.
 3. **Orden de trabajo incompleta**: el PDF «Resumen negocio IA» tiene en blanco las páginas 11 a 41; la orden se corta en el contexto (`MEMORIA-PROYECTO.md`, 4 dic (15)).
 4. **Pendientes de seguridad** (`MEMORIA-PROYECTO.md`, 4 dic (13); `PLAN-MAESTRO` 5b), todos confirmados en el código:
@@ -198,7 +198,7 @@ En pocas palabras: **dos programas Node.js, un servidor, una instancia de Postgr
 5. **Consentimiento de los prospectos** (Ley 29733): Kaizen es el *responsable* de los datos de sus propios prospectos (web, anuncios, WhatsApp). La política de privacidad debe cubrirlos, nombrar a los proveedores (`MANYCHAT-LECCIONES-PARA-ZENTRALIA.md` A3 y A4) y guardar prueba del permiso para escribir por WhatsApp.
 6. **Dependencia de Meta**: WhatsApp (~16 dic) y la 3.ª solicitud. Lo que se construya para WhatsApp debe quedar apagado hasta la aprobación, como ya hace `whatsapp-auto.js`.
 7. **Un solo servidor**: hay respaldo diario cifrado, pero no un segundo servidor. Es aceptable para uso interno; hay que tenerlo en cuenta si se vende.
-8. **Dependencias sin versión fija en `panel/`** (no tiene `package.json`): un equipo limpio no puede correr ni las pruebas unitarias. Comprobado hoy con `central-meta.test.js`.
+8. **Dependencias sin versión fija en `panel/`** (no tiene `package.json`): un equipo limpio no puede correr ni las pruebas unitarias. (En el equipo de pruebas corre bien con las librerías aparte: `central-meta.test.js` 12/12.)
 9. **Calendario de diciembre**: los hitos con clientes (H7 pruebas 14–15 dic, H8 WhatsApp ~16 dic, H10 WhatsApp en vivo ~18–19 dic) mandan sobre el orden (`PLAN-DICIEMBRE.md`). Kaizen Comercial no debe quitarles tiempo.
 
 ---
@@ -241,7 +241,7 @@ Piezas:
 
 | Fase | Qué | Cuándo (orientativo; manda `PLAN-DICIEMBRE.md`) |
 |---|---|---|
-| 0 | Cerrar los P0 (abajo). Decisiones del dueño: CRM maestro, orden de trabajo completa, nombre. | Ya (BAJA, hoy) y en los huecos del 7 al 11 de diciembre |
+| 0 | Cerrar los P0 (abajo). Decisiones del dueño: CRM maestro, orden de trabajo completa, nombre. | BAJA ya hecho (4 dic); el resto en los huecos del 7 al 11 de diciembre |
 | 1 | **Base del CRM**: 9 etapas, línea, persona única, formulario web → CRM, tablero mínimo. Con datos de prueba. | Después de H7 (14–15 dic) o en paralelo si el dueño lo prefiere |
 | 2 | **Calificar y diagnosticar**: puntaje, preguntas por línea, diagnóstico guiado con resumen de la IA. | 2.ª quincena de diciembre |
 | 3 | **Cotizar → cerrar → implementar**: proforma desde la ficha, conversión, «Crear alta». | Fin de diciembre |
@@ -260,9 +260,9 @@ Regla para cada fase: un solo paquete `zentralia-actualizacion.zip`, su `*.prueb
 
 | # | Qué | Por qué | Quién | Esfuerzo | Depende de |
 |---|---|---|---|---|---|
-| P0-1 | «BAJA» en WhatsApp (**en curso hoy**, otra sesión) | Lo promete la privacidad; Meta lo exige; sin esto no puede haber seguimientos automáticos | Claude | M | — |
+| P0-1 | «BAJA» en WhatsApp (**✅ hecho el 4 dic**: `bajas.js`, pruebas 13/13 y 6/6; falta instalar el paquete) | Lo promete la privacidad; Meta lo exige; sin esto no puede haber seguimientos automáticos | Claude | M | — |
 | P0-2 | Decidir el **CRM maestro** (recomendado: `crm.js` de Oficina) | Hoy hay 4 fuentes de verdad | Dueño | S | — |
-| P0-3 | Mandar la orden de trabajo completa (páginas 11–41) y confirmar el nombre «Kaizen Consulting IA» | No se puede construir sobre una orden cortada; la marca va a INDECOPI | Dueño | S | — |
+| P0-3 | Mandar la orden de trabajo completa (páginas 11–41). El nombre «Kaizen Consulting IA» ya está confirmado (4 dic) | No se puede construir sobre una orden cortada; la marca va a INDECOPI | Dueño | S | — |
 | P0-4 | Seguridad: cifrar `empresas.chatwoot`; no entregar la clave de IA a n8n (o limitarla); sesiones con hash; `PANEL_CLIENTE_SEGURO=1`; usuario de base propio, no `postgres` | El central va a guardar datos de prospectos | Claude (código) + dueño (servidor) | M | — |
 | P0-5 | Privacidad para prospectos + casilla de consentimiento + lista de proveedores | Ley 29733; revisión de Meta | Claude (borrador) + abogado | M | P0-1 |
 | P0-6 | Confirmar en el servidor lo no verificado (por dónde entra el WhatsApp de Kaizen, Chatwoot de Kaizen conectado, usuario de base de Oficina) | Para no programar sobre supuestos | Dueño + Claude (guía) | S | — |

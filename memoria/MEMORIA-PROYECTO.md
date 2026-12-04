@@ -871,3 +871,11 @@ Pedido (para pensarlo): registrar la marca y poner en el sistema un código / se
 - Oficina → WhatsApp automático: lista «🚫 Pidieron BAJA» (número tapado). Páginas `web-kaizenia/politica-privacidad.html` y `eliminacion-datos.html` ahora dicen STOP y ALTA (el dueño las sube a la web).
 - Pruebas: `bajas.prueba.js` 13/13 (aviso firmado de Meta de verdad contra la Oficina de prueba) y `bajas-bandeja.prueba.js` 6/6 (Chatwoot simulado); whatsapp-auto 20, redes-bandeja 13, redes-crm 17, meta-social 38, meta-anuncios 138, ingresos 31, central-meta 12 siguen bien.
 
+
+## 4 dic (17) · Auditoría y diagnóstico de «Kaizen Comercial» (las 10 preguntas del dueño + matriz P0–P3)
+- `memoria/documentos/AUDITORIA-KAIZEN-COMERCIAL.md` y su PDF `Auditoria-Kaizen-Comercial.pdf` (16 páginas). Revisado contra el código (formulario web con `mailto`, `/api/oficina/documentos/convertir`, Desk entrando como usuario `postgres`, CRM único por `(canal, identificador)`).
+- Conclusión: no se construye desde cero. De los 9 pasos del embudo, 5 se reutilizan (Registrar, Presentar, Cotizar, Cerrar, Implementar), 3 se adaptan (Captar, Calificar, Fidelizar) y falta Diagnosticar.
+  Recomendado: sección nueva **«💼 Comercial» dentro de Oficina**, con `crm.js` como CRM maestro (hoy los clientes de Kaizen están en 4 lugares).
+- P0 abiertos: decidir el CRM maestro (dueño), mandar la orden de trabajo completa (págs. 11–41 en blanco), seguridad (token de Chatwoot sin cifrar, clave de IA a n8n, sesiones sin hash, `PANEL_CLIENTE_SEGURO=1`, usuario de base propio en vez de `postgres`),
+  privacidad para prospectos con casilla de consentimiento (Ley 29733), confirmar en el servidor por dónde entra el WhatsApp de Kaizen. P0-1 (BAJA) ya hecho.
+- Otro hallazgo: zona horaria por defecto Santo Domingo (1 h más que Lima) en `whatsapp-auto.js` y notas de `meta-anuncios.js` → P1.
