@@ -42,7 +42,8 @@ El detalle de Meta (historial, capturas, hallazgos) sigue en `CHECKLIST-META.md`
 - [ ] Probar Redes contra Meta y fal.ai de verdad cuando estén los permisos y la clave (hoy probado con servicios simulados).
 - [ ] H7 del plan: pruebas completas con Kaizen y la demo, y manuales cortos para los trabajadores.
 - [x] Alta de clientes desde Oficina (hecho el 4 dic: 🚀 Alta de clientes, Probar todo y manuales PDF).
-- [ ] **Tú:** token de Cloudflare y Platform App de Chatwoot → Oficina → 🚀 Alta de clientes → Conexiones (nunca en el chat). Luego la primera alta real juntos.
+- [x] Token de Cloudflare y Platform App de Chatwoot puestos en Oficina (4 dic).
+- [ ] Primera alta real juntos + «Probar todo».
 
 **6 · Al final (recordatorio)**
 - [ ] Chat de las páginas web y TikTok; ideas guardadas (bloque F y CHECKLIST-META).
