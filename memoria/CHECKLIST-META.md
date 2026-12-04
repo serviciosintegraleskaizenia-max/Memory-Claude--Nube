@@ -122,3 +122,8 @@ Para que funcione de verdad hacen falta estos pasos, en orden:
    - 50 publicaciones cada 24 h por cuenta de Instagram; el carrusel cuenta como 1.
    - Los reels se procesan antes de salir (el publicador espera hasta 4 min).
    - Las historias de Facebook todavía no: por ahora salen solo en Instagram.
+
+## Estado al 4 dic (noche, capturas del dueño)
+- **Revisión de la aplicación:** solo está la 1.ª (whatsapp_business_messaging, whatsapp_business_management, business_management) «Revisión en curso» y **no hay botón para abrir otra** → la 3.ª (anuncios, clientes potenciales, catálogo) se envía cuando Meta responda la 1.ª (~16 dic). Mientras tanto se graban los videos 6–9.
+- **Tests:** WhatsApp, Messenger y los 3 de anuncios «Test completado». Instagram «en curso» porque `instagram_business_manage_comments` pide 1 llamada (y los otros `instagram_business_*` en 0; decidimos no pedirlos → quitarlos del caso de uso cuando se arme la 2.ª). «Administra todo en tu página» «en curso» por `pages_manage_posts` 0/1 aunque ya se publicó de verdad desde el Desk el 4 dic (Meta tarda hasta 24 h en contar). Catálogo: `catalog_management` 679 llamadas, sin etiqueta de «completado».
+- `instagram_content_publish` ya «Completada». Human Agent en 0 (se activa con el video de un mensaje de más de 24 h).

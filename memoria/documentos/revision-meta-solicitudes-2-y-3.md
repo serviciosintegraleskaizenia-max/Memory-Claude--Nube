@@ -25,12 +25,13 @@ español es para ti.
 **2.ª solicitud (ahora):** `pages_messaging`, `pages_manage_metadata`, `pages_show_list`, `pages_read_engagement`,
 `pages_read_user_content`, `pages_manage_engagement`, **Human Agent**, `instagram_basic`, `instagram_manage_messages`,
 `instagram_manage_comments` (y `business_management` si no quedó aprobado en la 1.ª).
+**Agregado el 4 dic:** `instagram_content_publish` y `pages_manage_posts` (publicar desde el Desk; ya probado con una publicación real de Kaizen el 4 dic). Video: Desk → Redes sociales → crear → programar → «Publicado» con los logos de Facebook e Instagram y abrir la publicación.
 
 **3.ª solicitud (al llegar a 500 llamadas de anuncios):** `ads_management`, `ads_read`, `pages_manage_ads`,
 `leads_retrieval`, `catalog_management` y la función **Ads Management Standard Access**.
 
 **No pedir:** `instagram_business_basic`, `instagram_business_manage_messages`, `instagram_business_manage_comments`,
-`instagram_content_publish`, insights, branded content, marketplace, email, mensajes de marketing.
+insights, branded content, marketplace, email, mensajes de marketing.
 
 ---
 
