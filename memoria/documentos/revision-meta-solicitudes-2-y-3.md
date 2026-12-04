@@ -85,6 +85,17 @@ We read new comments on the business's own Instagram posts and publish the busin
 information, the business sends that person one private reply with the details. We only read and reply to comments on the
 business's own media.
 
+### instagram_content_publish — Video 10 (2.ª solicitud, agregado 4 dic)
+Businesses create posts, carousels, stories and reels inside Zentralia (with their own text and images, optionally
+generated with AI and always reviewed by the business). When the business approves and schedules a post, we use
+instagram_content_publish to publish it on the business's own Instagram professional account at the chosen time, and we
+show the published post and its link inside Zentralia. We only publish content the business approved, only on its own account.
+
+### pages_manage_posts — Video 10 (2.ª solicitud, agregado 4 dic)
+The same approved and scheduled post is published on the business's own Facebook Page with pages_manage_posts. The
+business can see the post as "Published" in Zentralia with a link to Facebook, and delete it from its Page if needed.
+We never post without the business's approval and never post on Pages the business does not manage.
+
 ### business_management — Video 1
 Many businesses give our agency partner access to their Meta assets in Business Manager. We use business_management to
 read the Pages, Instagram accounts, ad accounts and catalogs shared with us, so we can connect each asset to the right
@@ -153,6 +164,13 @@ los cartelitos en inglés explican cada paso. No hace falta hablar.
 4. Muestra en Facebook la respuesta pública bajo el comentario y el mensaje privado recibido.
 
 **Video 5 · Comentarios de Instagram** — igual que el 4, con una publicación de @kaizenconsultor.ia.
+
+**Video 10 · Publicar en Instagram y Facebook (2.ª solicitud, agregado 4 dic)**
+1. Zentralia Desk de Kaizen → Marketing → Social media → **Create**: idea, format «Post», networks Instagram + Facebook.
+2. «Create with AI» → «Full design with AI» → choose one option (the brand strip with logo and contact is added).
+3. Set the time to now → **Schedule** (or «Send for approval» → the manager approves).
+4. Tab **Posts**: after 1–2 minutes it shows **Published** with the Facebook and Instagram logos → click each one and show
+   the post live on the Page and on @kaizenconsultor.ia.
 
 **Video 6 · Crear campaña (3.ª solicitud)**
 1. Oficina → Redes sociales → Anuncios → **➕ Nueva campaña**.
